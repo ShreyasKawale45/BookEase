@@ -1,0 +1,72 @@
+using System.Net.Http.Headers;
+using System.Net.Http.Json;
+using System.Text.Json;
+using System.Text.Json.Serialization;
+using BookEase.Infrastructure.Persistence;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+
+namespace BookEase.IntegrationTests;
+
+/// <summary>Runs the real API in-process against a throwaway SQL Server database (LocalDB by default;
+/// override the server with BOOKEASE_TEST_SQL, e.g. for Docker SQL Server in CI).</summary>
+public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
+{
+    public const string DemoPassword = "Demo@12345";
+    private readonly string _connectionString;
+
+    public ApiFactory()
+    {
+        var server = Environment.GetEnvironmentVariable("BOOKEASE_TEST_SQL")
+                     ?? @"Server=(localdb)\MSSQLLocalDB;Trusted_Connection=True;TrustServerCertificate=True";
+        _connectionString = $"{server};Database=BookEase_IT_{Guid.NewGuid():N}";
+    }
+
+    protected override void ConfigureWebHost(IWebHostBuilder builder)
+    {
+        builder.UseEnvironment("Testing");
+        // UseSetting feeds host configuration, which Program.cs reads before Build().
+        builder.UseSetting("ConnectionStrings:Default", _connectionString);
+        builder.UseSetting("Jwt:SigningKey", "integration-tests-only-signing-key-0123456789abcdef");
+        builder.UseSetting("Database:MigrateOnStartup", "true");
+        builder.UseSetting("Seed:Enabled", "true");
+        builder.UseSetting("Seed:DemoPassword", DemoPassword);
+        builder.UseSetting("Auth:RefreshCookieSecure", "false"); // TestServer is plain http
+        builder.UseSetting("RateLimiting:AuthPermitPerMinute", "1000");
+    }
+
+    public Task InitializeAsync() => Task.CompletedTask;
+
+    public new async Task DisposeAsync()
+    {
+        using (var scope = Services.CreateScope())
+            await scope.ServiceProvider.GetRequiredService<AppDbContext>().Database.EnsureDeletedAsync();
+        await base.DisposeAsync();
+    }
+
+    public static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web)
+    {
+        Converters = { new JsonStringEnumConverter(JsonNamingPolicy.CamelCase) }
+    };
+}
+
+public static class HttpExtensions
+{
+    public static async Task<T> ReadAs<T>(this HttpResponseMessage response)
+    {
+        var body = await response.Content.ReadAsStringAsync();
+        if (!response.IsSuccessStatusCode) throw new HttpRequestException($"{(int)response.StatusCode}: {body}");
+        return JsonSerializer.Deserialize<T>(body, ApiFactory.Json)!;
+    }
+
+    public static Task<HttpResponseMessage> PostJson(this HttpClient c, string url, object body) =>
+        c.PostAsJsonAsync(url, body, ApiFactory.Json);
+
+    public static Task<HttpResponseMessage> PutJson(this HttpClient c, string url, object body) =>
+        c.PutAsJsonAsync(url, body, ApiFactory.Json);
+
+    public static void UseToken(this HttpClient c, string token) =>
+        c.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
+}

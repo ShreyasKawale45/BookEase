@@ -1,0 +1,57 @@
+/**
+ * API DTOs (BookEase API v1).
+ *
+ * Generated from the API's Swagger by NSwag (`npm run gen:api` → api.generated.ts) and re-exported here
+ * under the names the app uses, so frontend and backend can't drift: change the API, regenerate, and
+ * `ng build` flags every mismatch. Do not hand-edit api.generated.ts.
+ */
+import type * as Api from './api.generated';
+import type { TradeId } from '../../themes/types';
+
+export type Trade = Api.Trade;
+export type DepositType = Api.DepositType;
+
+// ---------- Auth ----------
+export type RegisterRequest = Api.AuthController_RegisterRequest;
+export type LoginRequest = Api.AuthController_LoginRequest;
+export type BusinessSummaryDto = Api.BusinessSummaryDto;
+export type MeDto = Api.MeDto;
+export type AuthResponse = Api.AuthResponse;
+
+// ---------- Hours ----------
+/** weekday: 0 = Sunday … 6 = Saturday; start/end "HH:mm". A closed day has no ranges. */
+export type HoursRangeDto = Api.HoursRangeDto;
+
+// ---------- Onboarding ----------
+export type SlugCheckResponse = Api.SlugCheckDto;
+export type OnboardingServiceInput = Api.ServicePresetInput;
+export type CreateBusinessRequest = Api.CreateBusinessCommand;
+
+// ---------- Services ----------
+export type ServiceDto = Api.ServiceDto;
+export type ServiceUpsert = Api.ServiceUpsertRequest;
+
+// ---------- Staff ----------
+export type StaffDto = Api.StaffDto;
+export type StaffUpsert = Api.StaffUpsertRequest;
+
+// ---------- Settings ----------
+export type BusinessProfileDto = Api.BusinessProfileDto;
+export type BusinessProfileUpdate = Api.UpdateProfileCommand;
+export type UpdateBusinessHoursRequest = Api.SetBusinessHoursCommand;
+
+// Compile-time guard: the API's trade enum and the theme registry must list the same trades.
+type Same<A, B> = [A] extends [B] ? ([B] extends [A] ? true : never) : never;
+export const TRADES_MATCH_API: Same<Trade, TradeId> = true;
+
+// ---------- Errors ----------
+/** RFC 7807 ProblemDetails (+ ValidationProblemDetails.errors). */
+export interface ProblemDetails {
+  type?: string;
+  title?: string;
+  status?: number;
+  detail?: string;
+  instance?: string;
+  errors?: Record<string, string[]>;
+  [key: string]: unknown;
+}

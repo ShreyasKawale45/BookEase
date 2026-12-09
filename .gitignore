@@ -1,0 +1,22 @@
+# .NET
+bin/
+obj/
+*.user
+*.suo
+.vs/
+TestResults/
+logs/
+# Secrets / local config
+.env
+appsettings.*.local.json
+*.pfx
+# Editors / OS
+.idea/
+.vscode/*
+!.vscode/extensions.json
+Thumbs.db
+.DS_Store
+# Angular (also see web/.gitignore)
+web/node_modules/
+web/dist/
+web/.angular/
