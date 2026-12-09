@@ -35,6 +35,12 @@ services:
       Seed__DemoPassword: ${SEED_DEMO_PASSWORD:-}
       Cors__AllowedOrigins__0: http://localhost:8080
       Auth__RefreshCookieSecure: "true"
+      # Razorpay webhook URL shown in Settings → Payments (set to your tunnel/public URL).
+      Payments__PublicApiBaseUrl: ${PUBLIC_API_BASE_URL:-http://localhost:5080}
+      # Keys that encrypt per-business payment secrets: keep them across container rebuilds.
+      DataProtection__KeysPath: /keys
+    volumes:
+      - dpkeys:/keys
     ports:
       - "5080:8080"
 
@@ -49,3 +55,4 @@ services:
 
 volumes:
   sqldata:
+  dpkeys:

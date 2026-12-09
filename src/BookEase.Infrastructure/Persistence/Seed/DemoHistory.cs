@@ -117,6 +117,41 @@ public sealed partial class DemoSeeder
         logger.LogInformation("Seeded {Count} demo bookings for {Slug}", created, slug);
     }
 
+    /// <summary>Demo money for past visits: most completed bookings paid at the venue (cash or UPI to the owner), a few
+    /// still owing so "To collect" has entries. Runs once per business (skipped when it already has payments).</summary>
+    private async Task SeedPaymentsAsync(string slug, int index, CancellationToken ct)
+    {
+        var business = await db.Businesses.FirstOrDefaultAsync(b => b.Slug == slug, ct);
+        if (business is null) return;
+        var bid = business.Id;
+        if (await db.Payments.IgnoreQueryFilters().AnyAsync(p => p.BusinessId == bid, ct)) return;
+
+        var now = clock.GetUtcNow();
+        var rng = new Random(104729 * (index + 1));
+        var done = await db.Bookings.IgnoreQueryFilters()
+            .Where(b => b.BusinessId == bid && b.Status == BookingStatus.Completed && b.PaidAmount == 0 && b.EndAt <= now)
+            .OrderBy(b => b.StartAt).ToListAsync(ct);
+
+        var created = 0;
+        foreach (var b in done)
+        {
+            if (b.TotalAmount <= 0 || rng.NextDouble() < 0.08) continue; // a few left to collect
+            var upi = rng.NextDouble() < 0.45;
+            db.Payments.Add(new Payment
+            {
+                BusinessId = bid, BookingId = b.Id, Provider = upi ? PaymentProviderType.UpiManual : PaymentProviderType.Cash,
+                Method = upi ? PaymentMethod.Upi : PaymentMethod.Cash, Amount = b.TotalAmount, Currency = business.Currency,
+                Status = PaymentStatus.Succeeded, PaidAt = b.EndAt, CreatedAt = b.EndAt,
+                PaymentRaw = """[{"source":"demo_seed"}]"""
+            });
+            b.PaidAmount = b.TotalAmount;
+            b.PaymentStatus = PaymentStatusSummary.Paid;
+            created++;
+        }
+        await db.SaveChangesAsync(ct);
+        logger.LogInformation("Seeded {Count} demo payments for {Slug}", created, slug);
+    }
+
     private static BookingStatus PickStatus(Random rng, DateTimeOffset start, DateTimeOffset end, DateTimeOffset now)
     {
         var roll = rng.NextDouble();

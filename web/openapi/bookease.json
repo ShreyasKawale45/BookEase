@@ -526,6 +526,37 @@
         }
       }
     },
+    "/api/bookings/{id}/payments": {
+      "get": {
+        "tags": [
+          "Bookings"
+        ],
+        "summary": "Money for one booking: total, deposit, paid, due and every payment (for the booking drawer).",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BookingPaymentsDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/clients": {
       "get": {
         "tags": [
@@ -979,6 +1010,260 @@
         }
       }
     },
+    "/api/payments": {
+      "get": {
+        "tags": [
+          "Payments"
+        ],
+        "summary": "Transactions, newest first. from/to filter on CreatedAt (to exclusive); search matches booking ref, client, gateway ids, UTR.",
+        "parameters": [
+          {
+            "name": "from",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "schema": {
+              "type": "array",
+              "items": {
+                "$ref": "#/components/schemas/PaymentStatus"
+              }
+            }
+          },
+          {
+            "name": "provider",
+            "in": "query",
+            "schema": {
+              "allOf": [
+                {
+                  "$ref": "#/components/schemas/PaymentProviderType"
+                }
+              ]
+            }
+          },
+          {
+            "name": "method",
+            "in": "query",
+            "schema": {
+              "allOf": [
+                {
+                  "$ref": "#/components/schemas/PaymentMethod"
+                }
+              ]
+            }
+          },
+          {
+            "name": "search",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 1
+            }
+          },
+          {
+            "name": "pageSize",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 50
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PagedResultOfPaymentListItemDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/payments/summary": {
+      "get": {
+        "tags": [
+          "Payments"
+        ],
+        "summary": "Totals, method breakdown, daily cash summary, balances to collect and UPI payments awaiting confirmation.\r\n            from/to are business-local dates (yyyy-MM-dd, inclusive); default = the last 7 days.",
+        "parameters": [
+          {
+            "name": "from",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaymentsSummaryDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/payments/{bookingId}/mark-paid": {
+      "post": {
+        "tags": [
+          "Payments"
+        ],
+        "summary": "Record cash/UPI/card-machine money for a booking, or confirm a pending manual-UPI payment.",
+        "parameters": [
+          {
+            "name": "bookingId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/MarkPaidRequest"
+                  }
+                ]
+              }
+            },
+            "text/json": {
+              "schema": {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/MarkPaidRequest"
+                  }
+                ]
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/MarkPaidRequest"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BookingPaymentsDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/payments/{id}/refund": {
+      "post": {
+        "tags": [
+          "Payments"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/RefundRequest"
+                  }
+                ]
+              }
+            },
+            "text/json": {
+              "schema": {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/RefundRequest"
+                  }
+                ]
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/RefundRequest"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BookingPaymentsDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/public/b/{slug}": {
       "get": {
         "tags": [
@@ -1260,6 +1545,179 @@
                 "allOf": [
                   {
                     "$ref": "#/components/schemas/RescheduleBookingRequest"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicBookingDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/public/bookings/{reference}/pay": {
+      "post": {
+        "tags": [
+          "Public"
+        ],
+        "summary": "Start (or retry) an online payment: the deposit or the balance.",
+        "parameters": [
+          {
+            "name": "reference",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/PayBookingRequest"
+                  }
+                ]
+              }
+            },
+            "text/json": {
+              "schema": {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/PayBookingRequest"
+                  }
+                ]
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/PayBookingRequest"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicBookingDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/public/bookings/{reference}/upi-reference": {
+      "post": {
+        "tags": [
+          "Public"
+        ],
+        "summary": "Customer's UTR / transaction reference for a manual UPI payment (the owner still confirms receipt).",
+        "parameters": [
+          {
+            "name": "reference",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/UpiReferenceRequest"
+                  }
+                ]
+              }
+            },
+            "text/json": {
+              "schema": {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/UpiReferenceRequest"
+                  }
+                ]
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/UpiReferenceRequest"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicBookingDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/public/payments/razorpay/verify": {
+      "post": {
+        "tags": [
+          "Public"
+        ],
+        "summary": "Razorpay Checkout success callback (secondary check; the webhook is the source of truth).",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/RazorpayVerifyRequest"
+                  }
+                ]
+              }
+            },
+            "text/json": {
+              "schema": {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/RazorpayVerifyRequest"
+                  }
+                ]
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/RazorpayVerifyRequest"
                   }
                 ]
               }
@@ -1636,6 +2094,161 @@
                   "items": {
                     "$ref": "#/components/schemas/HoursRangeDto"
                   }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/settings/payments": {
+      "get": {
+        "tags": [
+          "Settings"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaymentSettingsDto"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "Settings"
+        ],
+        "summary": "Razorpay secrets are write-only: null keeps the stored value, \"\" removes it.",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/UpdatePaymentSettingsCommand"
+                  }
+                ]
+              }
+            },
+            "text/json": {
+              "schema": {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/UpdatePaymentSettingsCommand"
+                  }
+                ]
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/UpdatePaymentSettingsCommand"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaymentSettingsDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/settings/payments/razorpay/check": {
+      "post": {
+        "tags": [
+          "Settings"
+        ],
+        "summary": "Checks the stored Razorpay keys against Razorpay (no money moves).",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RazorpayCheckDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/settings/policies": {
+      "get": {
+        "tags": [
+          "Settings"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BookingPoliciesDto"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "Settings"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/UpdatePoliciesCommand"
+                  }
+                ]
+              }
+            },
+            "text/json": {
+              "schema": {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/UpdatePoliciesCommand"
+                  }
+                ]
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/UpdatePoliciesCommand"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BookingPoliciesDto"
                 }
               }
             }
@@ -2071,6 +2684,63 @@
         },
         "additionalProperties": false
       },
+      "BookingDueDto": {
+        "required": [
+          "bookingId",
+          "clientName",
+          "clientPhone",
+          "due",
+          "paid",
+          "ref",
+          "serviceName",
+          "startAt",
+          "status",
+          "total"
+        ],
+        "type": "object",
+        "properties": {
+          "bookingId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "ref": {
+            "type": "string"
+          },
+          "clientName": {
+            "type": "string"
+          },
+          "clientPhone": {
+            "type": "string"
+          },
+          "serviceName": {
+            "type": "string"
+          },
+          "startAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "status": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/BookingStatus"
+              }
+            ]
+          },
+          "total": {
+            "type": "number",
+            "format": "double"
+          },
+          "paid": {
+            "type": "number",
+            "format": "double"
+          },
+          "due": {
+            "type": "number",
+            "format": "double"
+          }
+        },
+        "additionalProperties": false
+      },
       "BookingEventDto": {
         "required": [
           "action",
@@ -2099,8 +2769,10 @@
           "clientName",
           "clientPhone",
           "createdAt",
+          "depositAmount",
           "durationMin",
           "endAt",
+          "holdExpiresAt",
           "id",
           "notes",
           "paidAmount",
@@ -2200,6 +2872,124 @@
           "createdAt": {
             "type": "string",
             "format": "date-time"
+          },
+          "depositAmount": {
+            "type": "number",
+            "format": "double"
+          },
+          "holdExpiresAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "BookingPaymentsDto": {
+        "required": [
+          "bookingId",
+          "bookingStatus",
+          "currency",
+          "deposit",
+          "due",
+          "paid",
+          "payments",
+          "paymentStatus",
+          "ref",
+          "total"
+        ],
+        "type": "object",
+        "properties": {
+          "bookingId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "ref": {
+            "type": "string"
+          },
+          "currency": {
+            "type": "string"
+          },
+          "total": {
+            "type": "number",
+            "format": "double"
+          },
+          "deposit": {
+            "type": "number",
+            "format": "double"
+          },
+          "paid": {
+            "type": "number",
+            "format": "double"
+          },
+          "due": {
+            "type": "number",
+            "format": "double"
+          },
+          "paymentStatus": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PaymentStatusSummary"
+              }
+            ]
+          },
+          "bookingStatus": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/BookingStatus"
+              }
+            ]
+          },
+          "payments": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PaymentListItemDto"
+            }
+          }
+        },
+        "additionalProperties": false
+      },
+      "BookingPoliciesDto": {
+        "required": [
+          "autoConfirm",
+          "autoRefundOnCancel",
+          "freeCancellationHours",
+          "keepDepositOnCancel",
+          "leadTimeMinutes",
+          "maxAdvanceDays",
+          "paymentHoldMinutes",
+          "slotStepMinutes"
+        ],
+        "type": "object",
+        "properties": {
+          "leadTimeMinutes": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "maxAdvanceDays": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "slotStepMinutes": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "autoConfirm": {
+            "type": "boolean"
+          },
+          "freeCancellationHours": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "autoRefundOnCancel": {
+            "type": "boolean"
+          },
+          "keepDepositOnCancel": {
+            "type": "boolean"
+          },
+          "paymentHoldMinutes": {
+            "type": "integer",
+            "format": "int32"
           }
         },
         "additionalProperties": false
@@ -2742,6 +3532,7 @@
           "client",
           "intake",
           "notes",
+          "payment",
           "serviceId",
           "staffId",
           "startAt",
@@ -2781,6 +3572,46 @@
           "website": {
             "type": "string",
             "nullable": true
+          },
+          "payment": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PaymentChoice"
+              }
+            ],
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "DailyTotalDto": {
+        "required": [
+          "cash",
+          "date",
+          "online",
+          "refunds",
+          "upi"
+        ],
+        "type": "object",
+        "properties": {
+          "date": {
+            "type": "string"
+          },
+          "cash": {
+            "type": "number",
+            "format": "double"
+          },
+          "upi": {
+            "type": "number",
+            "format": "double"
+          },
+          "online": {
+            "type": "number",
+            "format": "double"
+          },
+          "refunds": {
+            "type": "number",
+            "format": "double"
           }
         },
         "additionalProperties": false
@@ -2909,6 +3740,39 @@
         },
         "additionalProperties": false
       },
+      "MarkPaidRequest": {
+        "required": [
+          "amount",
+          "method",
+          "paymentId",
+          "reference"
+        ],
+        "type": "object",
+        "properties": {
+          "amount": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          },
+          "method": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PaymentMethod"
+              }
+            ]
+          },
+          "reference": {
+            "type": "string",
+            "nullable": true
+          },
+          "paymentId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
       "MeDto": {
         "required": [
           "business",
@@ -2942,6 +3806,32 @@
               }
             ],
             "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "MethodTotalDto": {
+        "required": [
+          "amount",
+          "count",
+          "method"
+        ],
+        "type": "object",
+        "properties": {
+          "method": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PaymentMethod"
+              }
+            ]
+          },
+          "amount": {
+            "type": "number",
+            "format": "double"
+          },
+          "count": {
+            "type": "integer",
+            "format": "int32"
           }
         },
         "additionalProperties": false
@@ -3049,6 +3939,332 @@
         },
         "additionalProperties": false
       },
+      "PagedResultOfPaymentListItemDto": {
+        "required": [
+          "items",
+          "page",
+          "pageSize",
+          "total"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PaymentListItemDto"
+            }
+          },
+          "total": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "page": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "pageSize": {
+            "type": "integer",
+            "format": "int32"
+          }
+        },
+        "additionalProperties": false
+      },
+      "PayBookingRequest": {
+        "required": [
+          "method",
+          "option"
+        ],
+        "type": "object",
+        "properties": {
+          "method": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PaymentMethod"
+              }
+            ]
+          },
+          "option": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PaymentOption"
+              }
+            ]
+          }
+        },
+        "additionalProperties": false
+      },
+      "PaymentChoice": {
+        "required": [
+          "method",
+          "option"
+        ],
+        "type": "object",
+        "properties": {
+          "method": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PaymentMethod"
+              }
+            ]
+          },
+          "option": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PaymentOption"
+              }
+            ]
+          }
+        },
+        "additionalProperties": false
+      },
+      "PaymentInstructionsDto": {
+        "required": [
+          "amount",
+          "currency",
+          "expiresAt",
+          "method",
+          "paymentId",
+          "provider",
+          "razorpay",
+          "upi"
+        ],
+        "type": "object",
+        "properties": {
+          "paymentId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "provider": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PaymentProviderType"
+              }
+            ]
+          },
+          "method": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PaymentMethod"
+              }
+            ]
+          },
+          "amount": {
+            "type": "number",
+            "format": "double"
+          },
+          "currency": {
+            "type": "string"
+          },
+          "expiresAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "razorpay": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/RazorpayCheckoutDto"
+              }
+            ],
+            "nullable": true
+          },
+          "upi": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/UpiInstructionsDto"
+              }
+            ],
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "PaymentListItemDto": {
+        "required": [
+          "amount",
+          "bookingId",
+          "bookingRef",
+          "bookingStartAt",
+          "clientName",
+          "createdAt",
+          "id",
+          "method",
+          "paidAt",
+          "provider",
+          "providerOrderId",
+          "providerPaymentId",
+          "reference",
+          "refundedAmount",
+          "serviceName",
+          "status"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "bookingId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "bookingRef": {
+            "type": "string"
+          },
+          "clientName": {
+            "type": "string"
+          },
+          "serviceName": {
+            "type": "string"
+          },
+          "bookingStartAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "provider": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PaymentProviderType"
+              }
+            ]
+          },
+          "method": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PaymentMethod"
+              }
+            ]
+          },
+          "amount": {
+            "type": "number",
+            "format": "double"
+          },
+          "refundedAmount": {
+            "type": "number",
+            "format": "double"
+          },
+          "status": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PaymentStatus"
+              }
+            ]
+          },
+          "providerOrderId": {
+            "type": "string",
+            "nullable": true
+          },
+          "providerPaymentId": {
+            "type": "string",
+            "nullable": true
+          },
+          "reference": {
+            "type": "string",
+            "nullable": true
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "paidAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "PaymentMethod": {
+        "enum": [
+          "cash",
+          "upi",
+          "card",
+          "netbanking",
+          "wallet",
+          "other"
+        ],
+        "type": "string"
+      },
+      "PaymentOption": {
+        "enum": [
+          "deposit",
+          "full"
+        ],
+        "type": "string"
+      },
+      "PaymentProviderType": {
+        "enum": [
+          "cash",
+          "upiManual",
+          "razorpay",
+          "stripe"
+        ],
+        "type": "string"
+      },
+      "PaymentSettingsDto": {
+        "required": [
+          "acceptCod",
+          "currency",
+          "onlineMethods",
+          "razorpayKeyId",
+          "razorpayKeySecretSet",
+          "razorpayMode",
+          "razorpayWebhookSecretSet",
+          "requireDeposit",
+          "upiId",
+          "webhookUrl"
+        ],
+        "type": "object",
+        "properties": {
+          "acceptCod": {
+            "type": "boolean"
+          },
+          "requireDeposit": {
+            "type": "boolean"
+          },
+          "onlineMethods": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PaymentMethod"
+            }
+          },
+          "upiId": {
+            "type": "string",
+            "nullable": true
+          },
+          "razorpayKeyId": {
+            "type": "string",
+            "nullable": true
+          },
+          "razorpayKeySecretSet": {
+            "type": "boolean"
+          },
+          "razorpayWebhookSecretSet": {
+            "type": "boolean"
+          },
+          "razorpayMode": {
+            "type": "string",
+            "nullable": true
+          },
+          "webhookUrl": {
+            "type": "string"
+          },
+          "currency": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      },
+      "PaymentStatus": {
+        "enum": [
+          "created",
+          "pending",
+          "succeeded",
+          "failed",
+          "refunded"
+        ],
+        "type": "string"
+      },
       "PaymentStatusSummary": {
         "enum": [
           "unpaid",
@@ -3057,6 +4273,79 @@
           "refunded"
         ],
         "type": "string"
+      },
+      "PaymentsSummaryDto": {
+        "required": [
+          "awaitingConfirmation",
+          "byMethod",
+          "collected",
+          "currency",
+          "daily",
+          "from",
+          "net",
+          "paymentsCount",
+          "refunded",
+          "to",
+          "toCollect",
+          "toCollectAmount"
+        ],
+        "type": "object",
+        "properties": {
+          "from": {
+            "type": "string"
+          },
+          "to": {
+            "type": "string"
+          },
+          "currency": {
+            "type": "string"
+          },
+          "collected": {
+            "type": "number",
+            "format": "double"
+          },
+          "refunded": {
+            "type": "number",
+            "format": "double"
+          },
+          "net": {
+            "type": "number",
+            "format": "double"
+          },
+          "paymentsCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "byMethod": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MethodTotalDto"
+            }
+          },
+          "daily": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DailyTotalDto"
+            }
+          },
+          "toCollectAmount": {
+            "type": "number",
+            "format": "double"
+          },
+          "toCollect": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BookingDueDto"
+            }
+          },
+          "awaitingConfirmation": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PaymentListItemDto"
+            }
+          }
+        },
+        "additionalProperties": false
       },
       "PublicBookingBusinessDto": {
         "required": [
@@ -3112,15 +4401,21 @@
       },
       "PublicBookingDto": {
         "required": [
+          "balanceDue",
           "business",
           "canCancel",
+          "canPayOnline",
           "canReschedule",
           "changeDeadline",
           "clientName",
+          "depositAmount",
           "durationMin",
           "endAt",
+          "holdExpiresAt",
           "paidAmount",
+          "payments",
           "paymentStatus",
+          "pendingPayment",
           "ref",
           "serviceId",
           "serviceName",
@@ -3203,6 +4498,36 @@
             "type": "string",
             "format": "date-time",
             "nullable": true
+          },
+          "depositAmount": {
+            "type": "number",
+            "format": "double"
+          },
+          "balanceDue": {
+            "type": "number",
+            "format": "double"
+          },
+          "holdExpiresAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "payments": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PublicPaymentDto"
+            }
+          },
+          "pendingPayment": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PaymentInstructionsDto"
+              }
+            ],
+            "nullable": true
+          },
+          "canPayOnline": {
+            "type": "boolean"
           }
         },
         "additionalProperties": false
@@ -3216,6 +4541,7 @@
           "logoUrl",
           "name",
           "openingHours",
+          "payments",
           "phone",
           "rules",
           "services",
@@ -3299,6 +4625,107 @@
             "items": {
               "$ref": "#/components/schemas/PublicStaffDto"
             }
+          },
+          "payments": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PublicPaymentOptionsDto"
+              }
+            ]
+          }
+        },
+        "additionalProperties": false
+      },
+      "PublicPaymentDto": {
+        "required": [
+          "amount",
+          "createdAt",
+          "id",
+          "method",
+          "paidAt",
+          "provider",
+          "refundedAmount",
+          "status"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "provider": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PaymentProviderType"
+              }
+            ]
+          },
+          "method": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PaymentMethod"
+              }
+            ]
+          },
+          "amount": {
+            "type": "number",
+            "format": "double"
+          },
+          "refundedAmount": {
+            "type": "number",
+            "format": "double"
+          },
+          "status": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PaymentStatus"
+              }
+            ]
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "paidAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "PublicPaymentOptionsDto": {
+        "required": [
+          "acceptCod",
+          "holdMinutes",
+          "manualUpi",
+          "onlineMethods",
+          "razorpayEnabled",
+          "requireDeposit"
+        ],
+        "type": "object",
+        "properties": {
+          "acceptCod": {
+            "type": "boolean"
+          },
+          "requireDeposit": {
+            "type": "boolean"
+          },
+          "onlineMethods": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PaymentMethod"
+            }
+          },
+          "razorpayEnabled": {
+            "type": "boolean"
+          },
+          "manualUpi": {
+            "type": "boolean"
+          },
+          "holdMinutes": {
+            "type": "integer",
+            "format": "int32"
           }
         },
         "additionalProperties": false
@@ -3306,6 +4733,7 @@
       "PublicServiceDto": {
         "required": [
           "category",
+          "depositAmount",
           "depositType",
           "depositValue",
           "description",
@@ -3352,6 +4780,10 @@
             "type": "number",
             "format": "double"
           },
+          "depositAmount": {
+            "type": "number",
+            "format": "double"
+          },
           "imageUrl": {
             "type": "string",
             "nullable": true
@@ -3393,6 +4825,111 @@
           },
           "color": {
             "type": "string"
+          }
+        },
+        "additionalProperties": false
+      },
+      "RazorpayCheckDto": {
+        "required": [
+          "message",
+          "ok"
+        ],
+        "type": "object",
+        "properties": {
+          "ok": {
+            "type": "boolean"
+          },
+          "message": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      },
+      "RazorpayCheckoutDto": {
+        "required": [
+          "amountSubunits",
+          "currency",
+          "description",
+          "keyId",
+          "method",
+          "name",
+          "orderId",
+          "prefillContact",
+          "prefillEmail",
+          "prefillName"
+        ],
+        "type": "object",
+        "properties": {
+          "keyId": {
+            "type": "string"
+          },
+          "orderId": {
+            "type": "string"
+          },
+          "amountSubunits": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "currency": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "method": {
+            "type": "string",
+            "nullable": true
+          },
+          "prefillName": {
+            "type": "string"
+          },
+          "prefillContact": {
+            "type": "string"
+          },
+          "prefillEmail": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "RazorpayVerifyRequest": {
+        "required": [
+          "razorpayOrderId",
+          "razorpayPaymentId",
+          "razorpaySignature"
+        ],
+        "type": "object",
+        "properties": {
+          "razorpayOrderId": {
+            "type": "string"
+          },
+          "razorpayPaymentId": {
+            "type": "string"
+          },
+          "razorpaySignature": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      },
+      "RefundRequest": {
+        "required": [
+          "amount",
+          "reason"
+        ],
+        "type": "object",
+        "properties": {
+          "amount": {
+            "type": "number",
+            "format": "double"
+          },
+          "reason": {
+            "type": "string",
+            "nullable": true
           }
         },
         "additionalProperties": false
@@ -3876,6 +5413,94 @@
         },
         "additionalProperties": false
       },
+      "UpdatePaymentSettingsCommand": {
+        "required": [
+          "acceptCod",
+          "onlineMethods",
+          "razorpayKeyId",
+          "razorpayKeySecret",
+          "razorpayWebhookSecret",
+          "requireDeposit",
+          "upiId"
+        ],
+        "type": "object",
+        "properties": {
+          "acceptCod": {
+            "type": "boolean"
+          },
+          "requireDeposit": {
+            "type": "boolean"
+          },
+          "onlineMethods": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PaymentMethod"
+            }
+          },
+          "upiId": {
+            "type": "string",
+            "nullable": true
+          },
+          "razorpayKeyId": {
+            "type": "string",
+            "nullable": true
+          },
+          "razorpayKeySecret": {
+            "type": "string",
+            "nullable": true
+          },
+          "razorpayWebhookSecret": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "UpdatePoliciesCommand": {
+        "required": [
+          "autoConfirm",
+          "autoRefundOnCancel",
+          "freeCancellationHours",
+          "keepDepositOnCancel",
+          "leadTimeMinutes",
+          "maxAdvanceDays",
+          "paymentHoldMinutes",
+          "slotStepMinutes"
+        ],
+        "type": "object",
+        "properties": {
+          "leadTimeMinutes": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "maxAdvanceDays": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "slotStepMinutes": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "autoConfirm": {
+            "type": "boolean"
+          },
+          "freeCancellationHours": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "autoRefundOnCancel": {
+            "type": "boolean"
+          },
+          "keepDepositOnCancel": {
+            "type": "boolean"
+          },
+          "paymentHoldMinutes": {
+            "type": "integer",
+            "format": "int32"
+          }
+        },
+        "additionalProperties": false
+      },
       "UpdateProfileCommand": {
         "required": [
           "address",
@@ -3927,6 +5552,52 @@
           "coverUrl": {
             "type": "string",
             "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "UpiInstructionsDto": {
+        "required": [
+          "note",
+          "payeeName",
+          "submittedReference",
+          "upiId",
+          "uri"
+        ],
+        "type": "object",
+        "properties": {
+          "upiId": {
+            "type": "string"
+          },
+          "payeeName": {
+            "type": "string"
+          },
+          "uri": {
+            "type": "string"
+          },
+          "note": {
+            "type": "string"
+          },
+          "submittedReference": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "UpiReferenceRequest": {
+        "required": [
+          "paymentId",
+          "reference"
+        ],
+        "type": "object",
+        "properties": {
+          "paymentId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "reference": {
+            "type": "string"
           }
         },
         "additionalProperties": false

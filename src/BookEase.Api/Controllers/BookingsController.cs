@@ -1,6 +1,7 @@
 using BookEase.Api.Infrastructure;
 using BookEase.Application.Common.Models;
 using BookEase.Application.Features.Bookings;
+using BookEase.Application.Features.Payments;
 using BookEase.Domain.Enums;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
@@ -46,4 +47,8 @@ public sealed class BookingsController(ISender sender) : ControllerBase
     [HttpPatch("{id:guid}/notes")]
     public Task<BookingListItemDto> UpdateNotes(Guid id, UpdateBookingNotesRequest body, CancellationToken ct) =>
         sender.Send(new UpdateBookingNotesCommand(id, body), ct);
+
+    /// <summary>Money for one booking: total, deposit, paid, due and every payment (for the booking drawer).</summary>
+    [HttpGet("{id:guid}/payments")]
+    public Task<BookingPaymentsDto> Payments(Guid id, CancellationToken ct) => sender.Send(new GetBookingPaymentsQuery(id), ct);
 }

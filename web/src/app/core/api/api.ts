@@ -36,6 +36,22 @@ import {
   StaffDto,
   StaffUpsert,
   UpdateBusinessHoursRequest,
+  BookingPaymentsDto,
+  BookingPoliciesDto,
+  MarkPaidRequest,
+  PayBookingRequest,
+  PaymentMethod,
+  PaymentPage,
+  PaymentProviderType,
+  PaymentSettingsDto,
+  PaymentStatus,
+  PaymentsSummaryDto,
+  RazorpayCheckDto,
+  RazorpayVerifyRequest,
+  RefundRequest,
+  UpdatePaymentSettingsRequest,
+  UpdatePoliciesRequest,
+  UpiReferenceRequest,
 } from './models';
 
 const base = `${environment.apiBaseUrl}/api`;
@@ -141,6 +157,22 @@ export class SettingsApi {
   setHours(body: UpdateBusinessHoursRequest): Observable<HoursRangeDto[]> {
     return this.http.put<HoursRangeDto[]>(`${base}/settings/hours`, body);
   }
+  getPayments(): Observable<PaymentSettingsDto> {
+    return this.http.get<PaymentSettingsDto>(`${base}/settings/payments`);
+  }
+  /** Secrets are write-only: null keeps the stored value, "" removes it. */
+  updatePayments(body: UpdatePaymentSettingsRequest): Observable<PaymentSettingsDto> {
+    return this.http.put<PaymentSettingsDto>(`${base}/settings/payments`, body);
+  }
+  checkRazorpay(): Observable<RazorpayCheckDto> {
+    return this.http.post<RazorpayCheckDto>(`${base}/settings/payments/razorpay/check`, null);
+  }
+  getPolicies(): Observable<BookingPoliciesDto> {
+    return this.http.get<BookingPoliciesDto>(`${base}/settings/policies`);
+  }
+  updatePolicies(body: UpdatePoliciesRequest): Observable<BookingPoliciesDto> {
+    return this.http.put<BookingPoliciesDto>(`${base}/settings/policies`, body);
+  }
 }
 
 /** Anonymous public booking endpoints (tenant resolved from the slug or booking reference). */
@@ -170,6 +202,18 @@ export class PublicApi {
   }
   reschedule(ref: string, body: RescheduleBookingRequest): Observable<PublicBookingDto> {
     return this.http.post<PublicBookingDto>(`${base}/public/bookings/${encodeURIComponent(ref)}/reschedule`, body);
+  }
+  /** Start (or retry) an online payment for the deposit or the balance. */
+  pay(ref: string, body: PayBookingRequest): Observable<PublicBookingDto> {
+    return this.http.post<PublicBookingDto>(`${base}/public/bookings/${encodeURIComponent(ref)}/pay`, body);
+  }
+  /** Customer's UPI transaction reference (UTR); the business still confirms receipt. */
+  upiReference(ref: string, body: UpiReferenceRequest): Observable<PublicBookingDto> {
+    return this.http.post<PublicBookingDto>(`${base}/public/bookings/${encodeURIComponent(ref)}/upi-reference`, body);
+  }
+  /** Razorpay Checkout success callback (server re-checks the signature with Razorpay). */
+  verifyRazorpay(body: RazorpayVerifyRequest): Observable<PublicBookingDto> {
+    return this.http.post<PublicBookingDto>(`${base}/public/payments/razorpay/verify`, body);
   }
 }
 
@@ -246,6 +290,42 @@ export class BookingsApi {
   }
   setNotes(id: string, notes: string | null): Observable<BookingListItemDto> {
     return this.http.patch<BookingListItemDto>(`${base}/bookings/${id}/notes`, { notes });
+  }
+  payments(id: string): Observable<BookingPaymentsDto> {
+    return this.http.get<BookingPaymentsDto>(`${base}/bookings/${id}/payments`);
+  }
+}
+
+// ---------- Payments (Phase 4) ----------
+
+/** Query for GET /api/payments. from/to filter CreatedAt (ISO instants, to exclusive). */
+export interface PaymentQuery {
+  from?: string | null;
+  to?: string | null;
+  status?: PaymentStatus[];
+  provider?: PaymentProviderType | null;
+  method?: PaymentMethod | null;
+  search?: string | null;
+  page?: number;
+  pageSize?: number;
+}
+
+@Injectable({ providedIn: 'root' })
+export class PaymentsApi {
+  private readonly http = inject(HttpClient);
+
+  list(query: PaymentQuery): Observable<PaymentPage> {
+    return this.http.get<PaymentPage>(`${base}/payments`, { params: toParams(query) });
+  }
+  /** from/to = business-local yyyy-MM-dd, inclusive (default last 7 days). */
+  summary(from?: string | null, to?: string | null): Observable<PaymentsSummaryDto> {
+    return this.http.get<PaymentsSummaryDto>(`${base}/payments/summary`, { params: toParams({ from, to }) });
+  }
+  markPaid(bookingId: string, body: MarkPaidRequest): Observable<BookingPaymentsDto> {
+    return this.http.post<BookingPaymentsDto>(`${base}/payments/${bookingId}/mark-paid`, body);
+  }
+  refund(paymentId: string, body: RefundRequest): Observable<BookingPaymentsDto> {
+    return this.http.post<BookingPaymentsDto>(`${base}/payments/${paymentId}/refund`, body);
   }
 }
 

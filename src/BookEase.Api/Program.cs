@@ -1,3 +1,5 @@
+using Hangfire;
+using BookEase.Infrastructure.Payments;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using System.Threading.RateLimiting;
@@ -135,6 +137,15 @@ app.MapControllers();
 app.MapHealthChecks("/health");
 
 await InitializeDatabaseAsync(app);
+
+if (app.Configuration.GetValue("Hangfire:Enabled", true))
+{
+    // Slot-hold release: cancels unpaid online bookings once their payment hold runs out.
+    app.Services.GetRequiredService<IRecurringJobManager>()
+        .AddOrUpdate<HoldReleaseJob>("release-expired-holds", j => j.RunAsync(), Cron.Minutely());
+    if (app.Environment.IsDevelopment()) app.UseHangfireDashboard("/hangfire"); // local requests only
+}
+
 app.Run();
 
 static RateLimitPartition<string> FixedWindow(HttpContext http, int permits) =>

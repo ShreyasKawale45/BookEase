@@ -12,6 +12,12 @@ public sealed class BookingSettingsModel
     public int SlotStepMinutes { get; set; } = 15;
     public bool AutoConfirm { get; set; } = true;
     public int FreeCancellationHours { get; set; } = 24;
+    /// <summary>Refund online payments automatically when a customer cancels inside the free window.</summary>
+    public bool AutoRefundOnCancel { get; set; } = true;
+    /// <summary>When auto-refunding, keep the booking's deposit (non-refundable deposits).</summary>
+    public bool KeepDepositOnCancel { get; set; }
+    /// <summary>Minutes an unpaid online booking holds its slot.</summary>
+    public int PaymentHoldMinutes { get; set; } = 10;
 
     public static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web)
     {

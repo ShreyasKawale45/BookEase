@@ -1,5 +1,6 @@
 using BookEase.Api.Infrastructure;
 using BookEase.Application.Common.Models;
+using BookEase.Application.Features.Payments;
 using BookEase.Application.Features.Settings;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
@@ -26,4 +27,24 @@ public sealed class SettingsController(ISender sender) : ControllerBase
     [HttpPut("hours")]
     [Authorize(Policy = Policies.Owner)]
     public Task<IReadOnlyList<HoursRangeDto>> SetHours(SetBusinessHoursCommand body, CancellationToken ct) => sender.Send(body, ct);
+
+    [HttpGet("payments")]
+    public Task<PaymentSettingsDto> GetPayments(CancellationToken ct) => sender.Send(new GetPaymentSettingsQuery(), ct);
+
+    /// <summary>Razorpay secrets are write-only: null keeps the stored value, "" removes it.</summary>
+    [HttpPut("payments")]
+    [Authorize(Policy = Policies.Owner)]
+    public Task<PaymentSettingsDto> UpdatePayments(UpdatePaymentSettingsCommand body, CancellationToken ct) => sender.Send(body, ct);
+
+    /// <summary>Checks the stored Razorpay keys against Razorpay (no money moves).</summary>
+    [HttpPost("payments/razorpay/check")]
+    [Authorize(Policy = Policies.Owner)]
+    public Task<RazorpayCheckDto> CheckRazorpay(CancellationToken ct) => sender.Send(new CheckRazorpayCommand(), ct);
+
+    [HttpGet("policies")]
+    public Task<BookingPoliciesDto> GetPolicies(CancellationToken ct) => sender.Send(new GetPoliciesQuery(), ct);
+
+    [HttpPut("policies")]
+    [Authorize(Policy = Policies.Owner)]
+    public Task<BookingPoliciesDto> UpdatePolicies(UpdatePoliciesCommand body, CancellationToken ct) => sender.Send(body, ct);
 }

@@ -11,7 +11,7 @@ public sealed record BookingListItemDto(
     Guid StaffId, string StaffName, string StaffColor,
     Guid ClientId, string ClientName, string ClientPhone,
     decimal TotalAmount, decimal PaidAmount, PaymentStatusSummary PaymentStatus,
-    string? Notes, DateTimeOffset CreatedAt);
+    string? Notes, DateTimeOffset CreatedAt, decimal DepositAmount, DateTimeOffset? HoldExpiresAt);
 
 public sealed record BookingEventDto(string Action, DateTimeOffset At, string? Data);
 

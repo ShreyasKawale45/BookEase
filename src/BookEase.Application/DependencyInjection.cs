@@ -21,6 +21,10 @@ public static class DependencyInjection
         services.AddScoped<Features.Availability.AvailabilityService>();
         services.AddScoped<Features.Public.PublicTenant>();
         services.AddScoped<Features.Bookings.CurrentBusiness>();
+        services.AddScoped<Features.Payments.PaymentPolicy>();
+        services.AddScoped<Features.Payments.PaymentLedger>();
+        services.AddScoped<Features.Payments.PaymentStarter>();
+        services.AddScoped<Features.Payments.PublicBookingView>();
         services.TryAddSingleton(TimeProvider.System);
         return services;
     }

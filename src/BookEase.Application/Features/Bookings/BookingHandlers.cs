@@ -21,7 +21,7 @@ public static class BookingProjections
         b.ServiceId, b.Service.Name, b.Service.DurationMin,
         b.StaffId, b.Staff.Name, b.Staff.Color,
         b.ClientId, b.Client.Name, b.Client.Phone,
-        b.TotalAmount, b.PaidAmount, b.PaymentStatus, b.Notes, b.CreatedAt);
+        b.TotalAmount, b.PaidAmount, b.PaymentStatus, b.Notes, b.CreatedAt, b.DepositAmount, b.HoldExpiresAt);
 }
 
 /// <summary>Business context shared by dashboard handlers (the caller's own business).</summary>
@@ -180,7 +180,8 @@ public sealed class CreateManualBookingHandler(
                 BusinessId = business.Id, Ref = BookingRef.New(), Client = client, ServiceId = service.Id, StaffId = r.StaffId,
                 StartAt = r.StartAt, EndAt = end, Status = r.Status, Source = BookingSource.Manual,
                 Intake = r.Intake is { Count: > 0 } ? JsonSerializer.Serialize(r.Intake, BookingSettingsModel.Json) : null,
-                Notes = r.Notes.NullIfBlank(), TotalAmount = service.Price, PaymentStatus = PaymentStatusSummary.Unpaid
+                Notes = r.Notes.NullIfBlank(), TotalAmount = service.Price, DepositAmount = Payments.Money.Deposit(service),
+                PaymentStatus = PaymentStatusSummary.Unpaid
             };
             db.Bookings.Add(booking);
             BookingAudit.Add(db, booking, current.UserId, "created_manual",

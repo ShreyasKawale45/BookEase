@@ -24,6 +24,8 @@ import { PHONE_PATTERN } from '../booking/booking.store';
 import { PublicBusinessService } from '../public-business.service';
 import { SlotPicker } from '../slot-picker';
 import { CancelDialog, CancelDialogData } from './cancel-dialog';
+import { PaymentPanel } from '../payment/payment-panel';
+import { METHOD_META, PAYMENT_STATUS, paymentErrorMessage } from '../../../core/util/payments';
 
 const STATUS: Record<BookingStatus, { label: string; tone: ChipTone }> = {
   confirmed: { label: 'Confirmed', tone: 'success' },
@@ -37,7 +39,7 @@ const STATUS: Record<BookingStatus, { label: string; tone: ChipTone }> = {
 /** /booking/:ref — confirmation (after booking) and self-service manage page. */
 @Component({
   selector: 'be-booking-manage',
-  imports: [ReactiveFormsModule, RouterLink, VocabPipe, Button, Chip, Confetti, Field, Icon, SlotPicker],
+  imports: [ReactiveFormsModule, RouterLink, VocabPipe, Button, Chip, Confetti, Field, Icon, SlotPicker, PaymentPanel],
   changeDetection: ChangeDetectionStrategy.Default,
   templateUrl: './booking-manage.html',
   styleUrl: './booking-manage.css',
@@ -47,6 +49,8 @@ export class BookingManage {
   readonly ref = input.required<string>();
   /** ?new=1 right after booking: celebrate. */
   readonly new = input<string | undefined>();
+  /** ?pay=1 right after booking with an online payment: open Checkout straight away. */
+  readonly pay = input<string | undefined>();
 
   private readonly api = inject(PublicApi);
   private readonly businessStore = inject(PublicBusinessService);
@@ -68,7 +72,17 @@ export class BookingManage {
   protected readonly saving = signal(false);
   protected readonly phone = new FormControl('', { nonNullable: true, validators: [Validators.required, Validators.pattern(PHONE_PATTERN)] });
 
-  protected readonly celebrate = computed(() => this.new() === '1' && this.booking()?.status !== 'cancelled');
+  protected readonly celebrate = computed(
+    () => this.new() === '1' && this.booking()?.status !== 'cancelled' && this.booking()?.status !== 'pendingPayment',
+  );
+  protected readonly methodMeta = METHOD_META;
+  protected readonly paymentStatus = PAYMENT_STATUS;
+  /** Payment panel is relevant: something to pay now, or a balance that can be paid online. */
+  protected readonly showPaymentPanel = computed(() => {
+    const b = this.booking();
+    return !!b && (!!b.pendingPayment || b.status === 'pendingPayment' || (b.canPayOnline && !!this.business()));
+  });
+  protected readonly visiblePayments = computed(() => (this.booking()?.payments ?? []).filter((p) => p.status !== 'failed'));
   protected readonly theme = computed(() => getTheme(this.booking()?.business.trade));
   protected readonly status = computed(() => STATUS[this.booking()?.status ?? 'confirmed']);
   protected readonly isActive = computed(() => {
@@ -93,6 +107,7 @@ export class BookingManage {
     const b = this.booking();
     const noun = this.themeService.word('booking');
     if (!b) return '';
+    if (b.status === 'pendingPayment') return 'Complete your payment';
     if (this.celebrate()) return b.status === 'confirmed' ? `${noun} confirmed!` : `${noun} requested`;
     return `Your ${noun.toLowerCase()}`;
   });
@@ -237,17 +252,23 @@ export class BookingManage {
       error: (err: unknown) => {
         this.saving.set(false);
         const p = parseProblem(err);
-        if (p.status === 409) {
+        if (p.status === 409 && p.code === 'slot_taken') {
           this.newSlot.set(null);
           this.refreshSlots.update((n) => n + 1);
         }
+        if (p.code === 'payment_pending') this.rescheduling.set(false);
         if (p.fieldErrors['phone']) this.phone.setErrors({ server: p.fieldErrors['phone'] });
-        else this.toast.error(problemMessage(p));
+        else this.toast.error(paymentErrorMessage(p.code, p.detail, problemMessage(p)));
       },
     });
   }
 
   protected readonly refreshSlots = signal(0);
+
+  protected onPaymentUpdate(b: PublicBookingDto): void {
+    this.booking.set(b);
+    if (this.pay()) void this.router.navigate([], { queryParams: { pay: null }, queryParamsHandling: 'merge', replaceUrl: true });
+  }
 
   /** Drop ?new=1 so a refresh doesn't celebrate again. */
   private clearNew(): void {

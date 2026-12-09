@@ -7,6 +7,7 @@ using BookEase.Application.Common.Exceptions;
 using BookEase.Application.Common.Interfaces;
 using BookEase.Application.Common.Models;
 using BookEase.Application.Features.Availability;
+using BookEase.Application.Features.Payments;
 using BookEase.Domain.Entities;
 using BookEase.Domain.Enums;
 using FluentValidation;
@@ -42,29 +43,6 @@ public sealed class PublicTenant(IAppDbContext db, ITenantScope scope)
 
 internal static class PublicMapping
 {
-    public static async Task<PublicBookingDto> ToDtoAsync(IAppDbContext db, Business business, Guid bookingId, DateTimeOffset now, CancellationToken ct)
-    {
-        var b = await db.Bookings.AsNoTracking().Where(x => x.Id == bookingId)
-            .Select(x => new
-            {
-                x.Ref, x.Status, x.StartAt, x.EndAt, x.ServiceId, ServiceName = x.Service.Name, x.Service.DurationMin,
-                x.StaffId, StaffName = x.Staff.Name, ClientName = x.Client.Name, x.TotalAmount, x.PaidAmount, x.PaymentStatus
-            }).FirstAsync(ct);
-
-        var settings = BookingSettingsModel.Parse(business.BookingSettings);
-        var deadline = b.StartAt.AddHours(-settings.FreeCancellationHours);
-        var changeable = IsChangeable(b.Status) && now < deadline;
-
-        return new PublicBookingDto(
-            b.Ref, b.Status, b.StartAt, b.EndAt,
-            new PublicBookingBusinessDto(business.Slug, business.Name, business.Trade, business.Phone, business.WhatsApp,
-                business.Address, business.City, business.TimeZoneId, business.Currency),
-            b.ServiceId, b.ServiceName, b.DurationMin, b.StaffId, b.StaffName, b.ClientName,
-            b.TotalAmount, b.PaidAmount, b.PaymentStatus,
-            CanCancel: changeable, CanReschedule: changeable,
-            ChangeDeadline: IsChangeable(b.Status) ? deadline : null);
-    }
-
     public static bool IsChangeable(BookingStatus s) => s is BookingStatus.Pending or BookingStatus.Confirmed or BookingStatus.PendingPayment;
 
     public static DateOnly ParseDate(string? value) =>
@@ -83,7 +61,7 @@ internal static class PublicMapping
 }
 
 // ---------- Business page ----------
-public sealed class GetPublicBusinessHandler(IAppDbContext db, PublicTenant tenant) : IRequestHandler<GetPublicBusinessQuery, PublicBusinessDto>
+public sealed class GetPublicBusinessHandler(IAppDbContext db, PublicTenant tenant, PaymentPolicy payments) : IRequestHandler<GetPublicBusinessQuery, PublicBusinessDto>
 {
     public async Task<PublicBusinessDto> Handle(GetPublicBusinessQuery q, CancellationToken ct)
     {
@@ -103,14 +81,14 @@ public sealed class GetPublicBusinessHandler(IAppDbContext db, PublicTenant tena
 
         var bookable = services
             .Select(s => new PublicServiceDto(s.Id, s.Name, s.Description, s.Category, s.DurationMin, s.Price, s.DepositType,
-                s.DepositValue, s.ImageUrl, s.StaffIds.Where(activeStaff.Contains).ToList()))
+                s.DepositValue, Money.Deposit(s.Price, s.DepositType, s.DepositValue), s.ImageUrl, s.StaffIds.Where(activeStaff.Contains).ToList()))
             .Where(s => s.StaffIds.Count > 0)
             .ToList();
 
         return new PublicBusinessDto(b.Slug, b.Name, b.Trade, b.City, b.Address, b.Phone, b.WhatsApp, b.LogoUrl, b.CoverUrl,
             b.TimeZoneId, b.Currency, b.ThemeOverrides, HoursRules.Sorted(settings.OpeningHours),
             new BookingRulesDto(settings.LeadTimeMinutes, settings.MaxAdvanceDays, settings.SlotStepMinutes, settings.FreeCancellationHours),
-            bookable, staff);
+            bookable, staff, payments.Options(await payments.SettingsAsync(b.Id, ct), settings));
     }
 }
 
@@ -182,7 +160,8 @@ public sealed partial class CreatePublicBookingValidator : AbstractValidator<Cre
 }
 
 public sealed class CreatePublicBookingHandler(
-    IAppDbContext db, PublicTenant tenant, AvailabilityService availability, IBookingTransaction transaction, TimeProvider clock)
+    IAppDbContext db, PublicTenant tenant, AvailabilityService availability, IBookingTransaction transaction, TimeProvider clock,
+    PaymentPolicy payments, PaymentStarter starter, PublicBookingView view)
     : IRequestHandler<CreatePublicBookingCommand, PublicBookingDto>
 {
     public async Task<PublicBookingDto> Handle(CreatePublicBookingCommand c, CancellationToken ct)
@@ -201,6 +180,14 @@ public sealed class CreatePublicBookingHandler(
         var settings = BookingSettingsModel.Parse(business.BookingSettings);
         var intakeJson = r.Intake is { Count: > 0 } ? JsonSerializer.Serialize(r.Intake, BookingSettingsModel.Json) : null;
 
+        // Payment decision before touching the diary: what is paid now, by which provider, and whether the slot is held.
+        var paySettings = await payments.SettingsAsync(business.Id, ct);
+        var options = payments.Options(paySettings, settings);
+        var deposit = Money.Deposit(service);
+        var plan = PaymentPlan.For(r.Payment, options, service.Price, deposit, 0m);
+        var provider = plan.PayNow > 0 ? payments.ProviderFor(paySettings, plan.Method) : (PaymentProviderType?)null;
+        var hold = provider == PaymentProviderType.Razorpay;
+
         var bookingId = await transaction.ExecuteAsync(candidates.Select(s => new StaffDayLock(s, date)).ToList(), async token =>
         {
             // Re-validate inside the locked, serializable transaction: the slot must still be free.
@@ -217,17 +204,23 @@ public sealed class CreatePublicBookingHandler(
             {
                 BusinessId = business.Id, Ref = PublicMapping.NewRef(), Client = client, ServiceId = service.Id, StaffId = staffId,
                 StartAt = slot.StartAt, EndAt = slot.StartAt.AddMinutes(service.DurationMin),
-                Status = settings.AutoConfirm ? BookingStatus.Confirmed : BookingStatus.Pending,
+                Status = hold ? BookingStatus.PendingPayment : settings.AutoConfirm ? BookingStatus.Confirmed : BookingStatus.Pending,
+                HoldExpiresAt = hold ? now.AddMinutes(settings.PaymentHoldMinutes) : null,
                 Source = BookingSource.Online, Intake = intakeJson, Notes = r.Notes.NullIfBlank(),
-                TotalAmount = service.Price, PaymentStatus = PaymentStatusSummary.Unpaid
+                TotalAmount = service.Price, DepositAmount = deposit, PaymentStatus = PaymentStatusSummary.Unpaid
             };
             db.Bookings.Add(booking);
-            PublicMapping.Audit(db, booking, "created_online", new { booking.Status, staffId, start = slot.StartAt }, now);
+            PublicMapping.Audit(db, booking, "created_online",
+                new { booking.Status, staffId, start = slot.StartAt, payNow = plan.PayNow, method = plan.PayNow > 0 ? plan.Method : PaymentMethod.Cash, provider },
+                now);
             await db.SaveChangesAsync(token);
             return booking.Id;
         }, ct);
 
-        return await PublicMapping.ToDtoAsync(db, business, bookingId, clock.GetUtcNow(), ct);
+        if (provider is { } p)
+            await starter.StartAsync(business, paySettings, bookingId, p, plan.Method, plan.PayNow, releaseOnFailure: true, ct);
+
+        return await view.BuildAsync(business, bookingId, ct);
     }
 
     private async Task<Client> UpsertClientAsync(Guid businessId, BookingClientInput input, string phone,
@@ -261,13 +254,13 @@ public sealed class CreatePublicBookingHandler(
 }
 
 // ---------- View ----------
-public sealed class GetPublicBookingHandler(IAppDbContext db, PublicTenant tenant, TimeProvider clock)
+public sealed class GetPublicBookingHandler(PublicTenant tenant, PublicBookingView view)
     : IRequestHandler<GetPublicBookingQuery, PublicBookingDto>
 {
     public async Task<PublicBookingDto> Handle(GetPublicBookingQuery q, CancellationToken ct)
     {
         var (business, booking) = await tenant.ByRefAsync(q.Ref, ct);
-        return await PublicMapping.ToDtoAsync(db, business, booking.Id, clock.GetUtcNow(), ct);
+        return await view.BuildAsync(business, booking.Id, ct);
     }
 }
 
@@ -300,7 +293,7 @@ internal static class OwnershipCheck
     }
 }
 
-public sealed class CancelPublicBookingHandler(IAppDbContext db, PublicTenant tenant, TimeProvider clock)
+public sealed class CancelPublicBookingHandler(IAppDbContext db, PublicTenant tenant, TimeProvider clock, PaymentLedger ledger, PublicBookingView view)
     : IRequestHandler<CancelPublicBookingCommand, PublicBookingDto>
 {
     public async Task<PublicBookingDto> Handle(CancelPublicBookingCommand c, CancellationToken ct)
@@ -315,7 +308,9 @@ public sealed class CancelPublicBookingHandler(IAppDbContext db, PublicTenant te
         booking.HoldExpiresAt = null;
         PublicMapping.Audit(db, booking, "cancelled_by_client", new { from = previous, reason = c.Body.Reason.NullIfBlank() }, now);
         await db.SaveChangesAsync(ct);
-        return await PublicMapping.ToDtoAsync(db, business, booking.Id, now, ct);
+        // Cancelled inside the free window (checked above): refund online payments per the business's policy.
+        await ledger.RefundOnClientCancelAsync(business, booking, ct);
+        return await view.BuildAsync(business, booking.Id, ct);
     }
 }
 
@@ -326,7 +321,8 @@ public sealed class ReschedulePublicBookingValidator : AbstractValidator<Resched
 }
 
 public sealed class ReschedulePublicBookingHandler(
-    IAppDbContext db, PublicTenant tenant, AvailabilityService availability, IBookingTransaction transaction, TimeProvider clock)
+    IAppDbContext db, PublicTenant tenant, AvailabilityService availability, IBookingTransaction transaction, TimeProvider clock,
+    PublicBookingView view)
     : IRequestHandler<ReschedulePublicBookingCommand, PublicBookingDto>
 {
     public async Task<PublicBookingDto> Handle(ReschedulePublicBookingCommand c, CancellationToken ct)
@@ -334,6 +330,8 @@ public sealed class ReschedulePublicBookingHandler(
         var (business, booking) = await tenant.ByRefAsync(c.Ref, ct);
         await OwnershipCheck.EnsureAsync(db, booking, c.Body.Phone, ct);
         OwnershipCheck.EnsureChangeable(business, booking, clock.GetUtcNow());
+        if (booking.Status == BookingStatus.PendingPayment)
+            throw new ConflictException("Finish paying for this booking before changing its time.", "payment_pending");
 
         var service = await db.Services.AsNoTracking().FirstAsync(s => s.Id == booking.ServiceId, ct);
         var tz = AvailabilityService.TimeZoneOf(business);
@@ -365,6 +363,6 @@ public sealed class ReschedulePublicBookingHandler(
             return true;
         }, ct);
 
-        return await PublicMapping.ToDtoAsync(db, business, bookingId, clock.GetUtcNow(), ct);
+        return await view.BuildAsync(business, bookingId, ct);
     }
 }

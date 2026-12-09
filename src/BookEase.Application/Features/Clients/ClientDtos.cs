@@ -5,7 +5,7 @@ using MediatR;
 
 namespace BookEase.Application.Features.Clients;
 
-/// <summary>Visits = completed bookings. TotalSpent = value of completed bookings (Phase 4 switches this to payments).</summary>
+/// <summary>Visits = completed bookings. TotalSpent = money paid (net of refunds) across all their bookings.</summary>
 public sealed record ClientListItemDto(
     Guid Id, string Name, string Phone, string? Email, IReadOnlyList<string> Tags,
     int Visits, DateTimeOffset? LastVisit, DateTimeOffset? NextVisit, decimal TotalSpent, DateTimeOffset CreatedAt);

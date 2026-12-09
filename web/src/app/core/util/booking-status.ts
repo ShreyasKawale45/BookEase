@@ -29,8 +29,8 @@ export const STATUS_COLORS: Record<BookingStatus, string> = {
   noShow: '#e11d48',
 };
 
-/** Statuses the table filter offers (pendingPayment arrives with Phase 4 payments). */
-export const FILTER_STATUSES: BookingStatus[] = ['pending', 'confirmed', 'completed', 'noShow', 'cancelled'];
+/** Statuses the table filter offers. */
+export const FILTER_STATUSES: BookingStatus[] = ['pendingPayment', 'pending', 'confirmed', 'completed', 'noShow', 'cancelled'];
 
 /** Status changes a business can make from `status`. */
 export function nextStatuses(status: BookingStatus): BookingStatus[] {

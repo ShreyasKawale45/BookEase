@@ -1,4 +1,5 @@
 using BookEase.Api.Infrastructure;
+using BookEase.Application.Features.Payments;
 using BookEase.Application.Features.Public;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
@@ -46,4 +47,21 @@ public sealed class PublicController(ISender sender) : ControllerBase
     [EnableRateLimiting(RateLimits.Booking)]
     public Task<PublicBookingDto> Reschedule(string reference, RescheduleBookingRequest body, CancellationToken ct) =>
         sender.Send(new ReschedulePublicBookingCommand(reference, body), ct);
+
+    /// <summary>Start (or retry) an online payment: the deposit or the balance.</summary>
+    [HttpPost("bookings/{reference}/pay")]
+    [EnableRateLimiting(RateLimits.Booking)]
+    public Task<PublicBookingDto> Pay(string reference, PayBookingRequest body, CancellationToken ct) =>
+        sender.Send(new PayBookingCommand(reference, body), ct);
+
+    /// <summary>Customer's UTR / transaction reference for a manual UPI payment (the owner still confirms receipt).</summary>
+    [HttpPost("bookings/{reference}/upi-reference")]
+    [EnableRateLimiting(RateLimits.Booking)]
+    public Task<PublicBookingDto> UpiReference(string reference, UpiReferenceRequest body, CancellationToken ct) =>
+        sender.Send(new SubmitUpiReferenceCommand(reference, body), ct);
+
+    /// <summary>Razorpay Checkout success callback (secondary check; the webhook is the source of truth).</summary>
+    [HttpPost("payments/razorpay/verify")]
+    public Task<PublicBookingDto> VerifyRazorpay(RazorpayVerifyRequest body, CancellationToken ct) =>
+        sender.Send(new VerifyRazorpayPaymentCommand(body), ct);
 }

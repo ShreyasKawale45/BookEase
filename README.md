@@ -122,7 +122,7 @@ dotnet ef database update -p src/BookEase.Infrastructure -s src/BookEase.Api
 - `TenantSaveChangesInterceptor` stamps `BusinessId` on new rows, blocks writes to another tenant's rows, prevents changing `BusinessId`, and maintains `CreatedAt`/`UpdatedAt`.
 - Dashboard endpoints require the `BusinessMember` policy; mutations require `Owner`.
 
-## API (Phases 1–3)
+## API (Phases 1–4)
 
 | Method | Path | Notes |
 |---|---|---|
@@ -144,8 +144,20 @@ dotnet ef database update -p src/BookEase.Infrastructure -s src/BookEase.Api
 | PATCH | `/api/bookings/{id}/status`, `/schedule`, `/notes` | status change, drag-to-reschedule, notes |
 | GET/POST/PUT/DELETE | `/api/clients`, `/api/clients/{id}` | clients list (search, tag, last visit), profile with visit history |
 | GET | `/api/clients/tags`, `/api/clients/export` | tag list; CSV export of the filtered list |
+| GET/PUT | `/api/settings/payments` | pay at venue, deposits, online methods, UPI ID, Razorpay keys (secrets write-only) |
+| POST | `/api/settings/payments/razorpay/check` | checks the stored Razorpay keys (no money moves) |
+| GET/PUT | `/api/settings/policies` | lead time, booking window, slot step, auto-confirm, cancellation window, auto-refund, keep deposit, hold minutes |
+| POST | `/api/public/bookings/{ref}/pay` | start (or retry) an online payment: deposit or balance |
+| POST | `/api/public/bookings/{ref}/upi-reference` | customer's UTR for a manual UPI payment |
+| POST | `/api/public/payments/razorpay/verify` | Checkout success callback (secondary to the webhook) |
+| POST | `/api/webhooks/razorpay` | signed, idempotent; `/api/webhooks/stripe` answers 501 (stub) |
+| GET | `/api/payments?from=&to=&status=&provider=&method=&search=&page=&pageSize=` | transactions |
+| GET | `/api/payments/summary?from=&to=` | collected / refunded / net, by method, daily cash summary, balances to collect, UPI awaiting confirmation |
+| GET | `/api/bookings/{id}/payments` | total, deposit, paid, due and payments of one booking |
+| POST | `/api/payments/{bookingId}/mark-paid` | record cash / UPI / card-machine money, or confirm a pending manual UPI payment |
+| POST | `/api/payments/{id}/refund` | owner only; partial or full; Razorpay payments are refunded through Razorpay |
 
-409 responses carry a `code` (`slot_taken`, `time_off`, `outside_hours`, `not_changeable`, `duplicate_phone`, `has_bookings`). Owner bookings and moves may go outside working hours with `allowOutsideHours: true`, but never over another booking (buffers included) or time off. Until Phase 4 records payments, "revenue" and "total spent" are the value of completed bookings.
+409 responses carry a `code` (`slot_taken`, `time_off`, `outside_hours`, `not_changeable`, `duplicate_phone`, `has_bookings`, `payment_required`, `deposit_required`, `hold_expired`, `payment_pending`, `nothing_due`, `not_pending`, `not_refundable`, `provider_unavailable`); a Razorpay failure is a 502 with `code: gateway_error`. Owner bookings and moves may go outside working hours with `allowOutsideHours: true`, but never over another booking (buffers included) or time off. Dashboard "revenue" and a client's "total spent" are money actually collected (payments net of refunds).
 
 ### Availability and double-booking protection
 
@@ -155,10 +167,64 @@ dotnet ef database update -p src/BookEase.Infrastructure -s src/BookEase.Api
 
 Errors are RFC 7807 ProblemDetails; validation errors return `errors` keyed by camelCase field.
 
+## Payments (Phase 4)
+
+Providers implement `IPaymentProvider` (`cash`, `upi_manual`, `razorpay`, `stripe` stub); all state changes go through `PaymentLedger`, which writes an audit row for every payment, refund and status change.
+
+| Customer picks | What happens |
+|---|---|
+| Pay at venue | Booking is confirmed (or pending, per "auto-confirm"). The owner taps **Mark paid** when money arrives. |
+| UPI without Razorpay | Booking is confirmed; the customer sees a QR / `upi://pay` link to the business's UPI ID and may submit the UTR. The owner confirms receipt (Payments → Awaiting confirmation). |
+| UPI / card / netbanking / wallet with Razorpay | Booking is `pendingPayment` and the slot is **held for 10 minutes** (`HoldExpiresAt`). The server creates a Razorpay Order; Angular opens Checkout. The booking becomes confirmed only after a verified payment: the **webhook** `payment.captured` / `order.paid` (source of truth), or the Checkout callback, which re-checks the HMAC signature *and* fetches the payment from Razorpay. |
+
+- **Deposits:** services have none, a fixed amount or a percentage. Customers can pay the deposit now and the rest at the venue, or pay in full; "require deposit" removes pay-at-venue for services that have one. The balance can be paid later from the booking page.
+- **Slot hold:** a Hangfire recurring job (`release-expired-holds`, every minute) cancels unpaid holds. A payment that arrives after release re-books the slot if it is still free, otherwise it is refunded automatically. Availability already ignores expired holds, so a slow job never blocks a slot.
+- **Refunds:** owners refund any succeeded payment, partly or fully (Razorpay via its Refunds API; cash/UPI are recorded). When a customer cancels inside the free-cancellation window, Razorpay payments are refunded automatically (policy: *auto-refund on cancel*, optionally *keep the deposit*).
+- **Webhooks:** the signature is checked on the exact raw body with the business's webhook secret; each event id is stored in `WebhookEvents`, so retries and duplicates are applied once. Unsigned or wrongly signed calls get 400.
+- **Keys:** each business stores its own Razorpay Key ID, Key Secret and Webhook Secret. Secrets are encrypted with ASP.NET Core Data Protection and never returned by the API (only "is set"). Set `DataProtection__KeysPath` to a persistent folder in hosting (the default on Windows is your user profile); if the keys are lost, re-enter the secrets in Settings → Payments.
+- **Why not the Razorpay .NET SDK:** it keeps the API key and secret in static fields, which would mix up accounts when several businesses take payments at once. `RazorpayGateway` calls the same documented REST endpoints (Orders, Payments, Capture, Refunds) with per-request credentials.
+
+### Razorpay test mode
+
+1. Create a free Razorpay account and switch the dashboard to **Test mode**.
+2. *Account & Settings → API Keys → Generate Test Key*: copy the Key ID (`rzp_test_…`) and Key Secret.
+3. Sign in as an owner (e.g. `owner@revive-physio.demo`), open **Settings → Payments**, paste both keys, turn on the online methods you want, save and click **Check connection**.
+4. Book from the public page with UPI or a card. Test cards (e.g. `4111 1111 1111 1111`, any future expiry, any CVV) and test UPI IDs (`success@razorpay`, `failure@razorpay`) are listed in Razorpay's test-mode docs. Keep payments on *auto-capture* (the default); BookEase also captures authorised payments in the Checkout callback.
+
+Only use **test** keys locally. Never put keys in `appsettings*.json`; they belong in the per-business settings screen (stored encrypted).
+
+### Testing webhooks locally
+
+Razorpay must reach your API over HTTPS, so tunnel `localhost:5080`:
+
+```bash
+ngrok http 5080          # or: cloudflared tunnel --url http://localhost:5080
+```
+
+1. Set `Payments__PublicApiBaseUrl` to the tunnel URL (user-secrets or an environment variable) and restart the API, so Settings → Payments shows the exact webhook URL (`https://<tunnel>/api/webhooks/razorpay`).
+2. In Razorpay (test mode): *Account & Settings → Webhooks → Add new webhook*, paste that URL, choose a secret, and select `payment.captured`, `payment.failed`, `order.paid` and `refund.processed`.
+3. Paste the same secret into **Settings → Payments → Webhook secret**.
+4. Make a test payment, then check the API log (`Razorpay webhook …`) and Razorpay's webhook delivery log. Re-delivering an event from Razorpay is safe: it is answered `duplicate`.
+
+To exercise the endpoint without Razorpay, sign the raw body yourself:
+
+```bash
+BODY='{"event":"payment.captured","payload":{"payment":{"entity":{"id":"pay_test1","order_id":"order_XXXX","amount":80000,"currency":"INR","status":"captured","method":"upi"}}}}'
+SIG=$(printf '%s' "$BODY" | openssl dgst -sha256 -hmac "your-webhook-secret" | cut -d' ' -f2)
+curl -X POST http://localhost:5080/api/webhooks/razorpay -H "Content-Type: application/json" \
+  -H "X-Razorpay-Signature: $SIG" -H "X-Razorpay-Event-Id: evt_local_1" -d "$BODY"
+```
+
+(`order_id` must be an order BookEase created; integration tests do the same against an in-memory fake Razorpay.)
+
+### Background jobs
+
+Hangfire uses the same SQL Server database (schema `HangFire`, created on first start). The dashboard is at `/hangfire` in Development, local requests only. Turn the server off with `Hangfire__Enabled=false` (tests do).
+
 ## Secrets
 
-Never commit secrets. Locally use `dotnet user-secrets`; in Docker/hosting use environment variables (`Jwt__SigningKey`, `ConnectionStrings__Default`, …). `appsettings.json` is the template and holds no secrets. `.env` is git-ignored; `.env.example` lists what to set.
+Never commit secrets. Locally use `dotnet user-secrets`; in Docker/hosting use environment variables (`Jwt__SigningKey`, `ConnectionStrings__Default`, …). `appsettings.json` is the template and holds no secrets. `.env` is git-ignored; `.env.example` lists what to set. Per-business Razorpay secrets are entered in the app and stored encrypted (Data Protection), never in configuration.
 
 ## Build phases
 
-See STACK-DOTNET-ANGULAR.md §8. **Done: Phase 0 + 1.** Next: Phase 2 (availability engine, public booking wizard at `/b/:slug`, double-booking protection).
+See STACK-DOTNET-ANGULAR.md §8. **Done: Phases 0–4** (foundation, onboarding, availability + public booking, owner dashboard, payments). Next: Phase 5 (Hangfire reminders by email and wa.me links).

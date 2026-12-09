@@ -25,6 +25,7 @@ import { DashboardData } from '../shared/dashboard-data';
 import { StatusChip } from '../shared/status-chip';
 import { timeOptions } from '../shared/time-options';
 import { ZonedPipe } from '../shared/zoned.pipe';
+import { BookingPayments } from '../payments/booking-payments';
 
 export interface BookingDrawerData {
   id: string;
@@ -39,7 +40,7 @@ const ACTION_META: Partial<Record<BookingStatus, { label: string; icon: string; 
 /** Booking detail + actions (drawer). Closes with `true` when something changed. */
 @Component({
   selector: 'be-booking-drawer',
-  imports: [FormsModule, RouterLink, Avatar, Button, DrawerShell, Icon, MoneyPipe, StatusChip, VocabPipe, ZonedPipe],
+  imports: [FormsModule, RouterLink, Avatar, BookingPayments, Button, DrawerShell, Icon, MoneyPipe, StatusChip, VocabPipe, ZonedPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <be-drawer-shell [title]="title()" [eyebrow]="detail()?.booking?.ref ?? ('booking' | vocab)" (closed)="close()">
@@ -72,6 +73,14 @@ const ACTION_META: Partial<Record<BookingStatus, { label: string; icon: string; 
               <span class="font-semibold text-text">{{ b.totalAmount | money }}
                 <span class="ml-1 text-xs font-medium text-muted">· {{ paymentLabel() }}</span></span>
             </div>
+          </section>
+
+          <!-- Payments -->
+          <section>
+            <be-booking-payments [bookingId]="b.id" [label]="b.clientName + ' · ' + b.serviceName" (changed)="paymentsChanged()" />
+            @if (b.status === 'pendingPayment' && b.holdExpiresAt) {
+              <p class="mt-2 text-xs text-muted">Held for online payment until {{ b.holdExpiresAt | zoned: 'time' }}; released automatically if unpaid.</p>
+            }
           </section>
 
           <!-- Client -->
@@ -108,16 +117,12 @@ const ACTION_META: Partial<Record<BookingStatus, { label: string; icon: string; 
                     <be-icon name="rotate-ccw" [size]="16" /> Reschedule
                   </button>
                 }
-                <button type="button" beBtn size="sm" variant="outline" [disabled]="true" title="Payments arrive in Phase 4">
-                  <be-icon name="wallet" [size]="16" /> Mark paid
-                </button>
                 @if (b.status !== 'cancelled') {
                   <button type="button" beBtn size="sm" variant="ghost" class="!text-rose-600" (click)="cancelling.set(!cancelling())" [attr.aria-expanded]="cancelling()">
                     <be-icon name="calendar-x" [size]="16" /> Cancel
                   </button>
                 }
               </div>
-              <p class="mt-2 text-[11px] text-muted">“Mark paid” arrives with payments in Phase 4.</p>
 
               @if (cancelling()) {
                 <div class="mt-3 rounded-theme border border-rose-500/30 bg-rose-500/5 p-4" animate.enter="fade-up">
@@ -294,6 +299,14 @@ export class BookingDrawer {
       moved: 'Moved',
       status_changed: 'Status changed',
       notes_updated: 'Notes updated',
+      payment_started: 'Online payment started',
+      payment_succeeded: 'Payment received',
+      payment_refunded: 'Payment refunded',
+      payment_setup_failed: "Couldn't start the online payment",
+      hold_expired: 'Released: payment not completed in time',
+      rebooked_after_late_payment: 'Restored after a late payment',
+      auto_refund_failed: 'Automatic refund failed',
+      upi_reference_submitted: 'UPI transaction ID sent',
     };
     return known[action] ?? humanizeKey(action);
   }
@@ -323,6 +336,11 @@ export class BookingDrawer {
       this.cancelling.set(false);
       await this.load();
     }
+  }
+
+  protected async paymentsChanged(): Promise<void> {
+    this.changed = true;
+    await this.load();
   }
 
   protected toggleReschedule(): void {

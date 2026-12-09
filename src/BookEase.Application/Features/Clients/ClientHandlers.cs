@@ -37,7 +37,7 @@ internal static class ClientQueries
             NextVisit = db.Bookings.Where(b => b.ClientId == c.Id && b.StartAt >= now &&
                                                (b.Status == BookingStatus.Confirmed || b.Status == BookingStatus.Pending))
                 .Min(b => (DateTimeOffset?)b.StartAt),
-            TotalSpent = db.Bookings.Where(b => b.ClientId == c.Id && b.Status == BookingStatus.Completed).Sum(b => (decimal?)b.TotalAmount) ?? 0
+            TotalSpent = db.Bookings.Where(b => b.ClientId == c.Id).Sum(b => (decimal?)b.PaidAmount) ?? 0
         });
 
     public static IQueryable<ClientRow> Filter(IQueryable<ClientRow> rows, string? search, string? tag,
@@ -128,7 +128,7 @@ public sealed class GetClientHandler(IAppDbContext db, TimeProvider clock) : IRe
         var stats = new ClientStatsDto(
             completed.Count, upcoming.Count,
             history.Count(b => b.Status == BookingStatus.NoShow), history.Count(b => b.Status == BookingStatus.Cancelled),
-            completed.Sum(b => b.TotalAmount),
+            history.Sum(b => b.PaidAmount),
             completed.Count > 0 ? completed.Min(b => b.StartAt) : null,
             completed.Count > 0 ? completed.Max(b => b.StartAt) : null,
             upcoming.Count > 0 ? upcoming.Min(b => b.StartAt) : null);

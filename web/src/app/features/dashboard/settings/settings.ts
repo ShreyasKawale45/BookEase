@@ -5,6 +5,7 @@ import { PageHeader } from '../../../shared/ui/page-header';
 const TABS = [
   { path: 'profile', label: 'Business profile' },
   { path: 'hours', label: 'Opening hours' },
+  { path: 'payments', label: 'Payments & policies' },
 ];
 
 /** Settings with tabbed sub-pages (theme, payments, policies arrive in later phases). */
@@ -13,7 +14,7 @@ const TABS = [
   imports: [RouterOutlet, RouterLink, RouterLinkActive, PageHeader],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <be-page-header title="Settings" subtitle="How your business appears and when it's open." />
+    <be-page-header title="Settings" subtitle="How your business appears, when it's open and how you get paid." />
     <nav class="mb-6 flex gap-1 overflow-x-auto border-b border-border" aria-label="Settings sections">
       @for (t of tabs; track t.path) {
         <a

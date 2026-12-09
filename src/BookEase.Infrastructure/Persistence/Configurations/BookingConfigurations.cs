@@ -33,7 +33,11 @@ public sealed class PaymentConfiguration : IEntityTypeConfiguration<Payment>
 {
     public void Configure(EntityTypeBuilder<Payment> b)
     {
-        b.ToTable("Payments", t => t.HasCheckConstraint("CK_Payments_Amount", "[Amount] >= 0"));
+        b.ToTable("Payments", t =>
+        {
+            t.HasCheckConstraint("CK_Payments_Amount", "[Amount] >= 0");
+            t.HasCheckConstraint("CK_Payments_Refunded", "[RefundedAmount] >= 0 AND [RefundedAmount] <= [Amount]");
+        });
         b.Property(x => x.Currency).HasColumnType("char(3)").IsRequired();
         b.Property(x => x.ProviderOrderId).HasMaxLength(100);
         b.Property(x => x.ProviderPaymentId).HasMaxLength(100);
@@ -42,6 +46,7 @@ public sealed class PaymentConfiguration : IEntityTypeConfiguration<Payment>
         b.HasIndex(x => new { x.BusinessId, x.CreatedAt });
         b.HasIndex(x => x.BookingId);
         b.HasIndex(x => x.ProviderOrderId).HasFilter("[ProviderOrderId] IS NOT NULL");
+        b.HasIndex(x => new { x.BusinessId, x.PaidAt }).HasFilter("[PaidAt] IS NOT NULL");
         b.HasOne(x => x.Booking).WithMany().HasForeignKey(x => x.BookingId);
         b.HasOne<Business>().WithMany().HasForeignKey(x => x.BusinessId);
     }

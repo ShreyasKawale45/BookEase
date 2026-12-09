@@ -209,7 +209,7 @@ public class DashboardApiTests(ApiFactory factory) : IClassFixture<ApiFactory>
         profile.CustomFields["bodyArea"].GetString().Should().Be("Knee");
         profile.History.Should().NotBeEmpty().And.BeInDescendingOrder(h => h.StartAt).And.OnlyContain(h => h.ClientId == priya.Id);
         profile.Stats.Visits.Should().Be(profile.History.Count(h => h.Status == "completed"));
-        profile.Stats.TotalSpent.Should().Be(profile.History.Where(h => h.Status == "completed").Sum(h => h.TotalAmount));
+        profile.Stats.TotalSpent.Should().Be(profile.History.Sum(h => h.PaidAmount));
 
         var body = new
         {

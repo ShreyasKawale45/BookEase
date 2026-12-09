@@ -73,6 +73,10 @@
         <be-icon name="copy" [size]="15" class="text-muted" />
       </button>
 
+      @if (showPaymentPanel()) {
+        <be-payment-panel [booking]="b" [options]="business()?.payments ?? null" [autoOpen]="pay() === '1'" (updated)="onPaymentUpdate($event)" />
+      }
+
       <!-- Details -->
       <section class="card mt-6 overflow-hidden" [class.opacity-70]="b.status === 'cancelled'">
         <div class="border-b border-border bg-primary/8 p-5">
@@ -100,10 +104,34 @@
           }
           <div class="flex items-start gap-3 py-3.5">
             <dt class="mt-0.5 text-primary"><be-icon name="wallet" [size]="18" /><span class="sr-only">Price</span></dt>
-            <dd class="flex flex-1 items-center justify-between gap-3">
-              <span class="font-semibold">{{ price(b.totalAmount) }}</span>
-              @if (b.paidAmount > 0) {
-                <be-chip tone="success">{{ price(b.paidAmount) }} paid</be-chip>
+            <dd class="flex-1 space-y-1.5">
+              <p class="flex items-center justify-between gap-3">
+                <span class="font-semibold">{{ price(b.totalAmount) }}</span>
+                @if (b.paymentStatus === 'paid') {
+                  <be-chip tone="success">Paid</be-chip>
+                } @else if (b.paidAmount > 0) {
+                  <be-chip tone="success">{{ price(b.paidAmount) }} paid</be-chip>
+                } @else if (b.paymentStatus === 'refunded') {
+                  <be-chip tone="neutral">Refunded</be-chip>
+                }
+              </p>
+              @if (b.depositAmount > 0 && b.paidAmount < b.depositAmount && b.status !== 'cancelled') {
+                <p class="flex justify-between text-muted"><span>Deposit</span><span>{{ price(b.depositAmount) }}</span></p>
+              }
+              @if (b.paidAmount > 0 && b.balanceDue > 0 && b.status !== 'cancelled') {
+                <p class="flex justify-between"><span class="text-muted">Balance due at venue</span><span class="font-semibold">{{ price(b.balanceDue) }}</span></p>
+              }
+              @for (p of visiblePayments(); track p.id) {
+                <p class="flex items-center justify-between gap-3 text-xs text-muted">
+                  <span class="flex items-center gap-1.5"><be-icon [name]="methodMeta[p.method].icon" [size]="13" /> {{ methodMeta[p.method].short }}</span>
+                  <span class="flex items-center gap-2">
+                    {{ price(p.amount) }}
+                    @if (p.refundedAmount > 0) {
+                      <span>({{ price(p.refundedAmount) }} refunded)</span>
+                    }
+                    <be-chip [tone]="paymentStatus[p.status].tone">{{ p.status === 'pending' && p.provider === 'upiManual' ? 'Awaiting confirmation' : paymentStatus[p.status].label }}</be-chip>
+                  </span>
+                </p>
               }
             </dd>
           </div>
@@ -134,7 +162,7 @@
             }
             <div class="mt-4 flex flex-wrap gap-2">
               @if (b.canReschedule) {
-                <button type="button" beBtn variant="secondary" [disabled]="rescheduling()" (click)="startReschedule()"><be-icon name="rotate-ccw" [size]="16" /> Reschedule</button>
+                <button type="button" beBtn variant="secondary" [disabled]="rescheduling() || !!b.pendingPayment" [title]="b.pendingPayment ? 'Finish or change the payment first' : ''" (click)="startReschedule()"><be-icon name="rotate-ccw" [size]="16" /> Reschedule</button>
               }
               @if (b.canCancel) {
                 <button type="button" beBtn variant="ghost" class="!text-rose-600 hover:!bg-rose-500/10" (click)="cancel()"><be-icon name="calendar-x" [size]="16" /> Cancel</button>

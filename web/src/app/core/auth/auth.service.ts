@@ -25,6 +25,8 @@ export class AuthService {
   readonly accessToken = this._accessToken.asReadonly();
   readonly user = this._user.asReadonly();
   readonly business = computed<BusinessSummaryDto | null>(() => this._user()?.business ?? null);
+  /** Owner role (refunds, settings). Staff members see payments but can't refund. */
+  readonly isOwner = computed(() => (this._user()?.roles ?? []).includes('Owner'));
   readonly isAuthenticated = computed(() => this._user() !== null && this._accessToken() !== null);
   /** "Meera Iyer" → "Meera"; keeps an honorific with the next word: "Dr. Shah" → "Dr. Shah". */
   readonly firstName = computed(() => {

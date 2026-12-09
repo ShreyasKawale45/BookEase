@@ -23,6 +23,10 @@ public sealed class ProblemDetailsExceptionHandler(IProblemDetailsService proble
             {
                 Status = StatusCodes.Status409Conflict, Title = "Conflict", Detail = "This record was changed by someone else. Reload and try again."
             },
+            Application.Features.Payments.PaymentGatewayException => WithCode(new ProblemDetails
+            {
+                Status = StatusCodes.Status502BadGateway, Title = "Payment provider error", Detail = ex.Message
+            }, "gateway_error"),
             ForbiddenException => new ProblemDetails { Status = StatusCodes.Status403Forbidden, Title = "Forbidden", Detail = ex.Message },
             UnauthorizedException => new ProblemDetails { Status = StatusCodes.Status401Unauthorized, Title = "Unauthorized", Detail = ex.Message },
             BadHttpRequestException => new ProblemDetails { Status = StatusCodes.Status400BadRequest, Title = "Bad request", Detail = ex.Message },

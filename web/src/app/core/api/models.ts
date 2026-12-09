@@ -82,6 +82,36 @@ export type ClientStatsDto = Api.ClientStatsDto;
 export type ClientProfileDto = Api.ClientProfileDto;
 export type ClientUpsertRequest = Api.ClientUpsertRequest;
 
+// ---------- Payments (Phase 4) ----------
+export type PaymentMethod = Api.PaymentMethod;
+export type PaymentOption = Api.PaymentOption;
+export type PaymentProviderType = Api.PaymentProviderType;
+export type PaymentStatus = Api.PaymentStatus;
+export type PaymentChoice = Api.PaymentChoice;
+export type PublicPaymentOptionsDto = Api.PublicPaymentOptionsDto;
+export type PublicPaymentDto = Api.PublicPaymentDto;
+export type PaymentInstructionsDto = Api.PaymentInstructionsDto;
+export type RazorpayCheckoutDto = Api.RazorpayCheckoutDto;
+export type UpiInstructionsDto = Api.UpiInstructionsDto;
+export type PayBookingRequest = Api.PayBookingRequest;
+export type RazorpayVerifyRequest = Api.RazorpayVerifyRequest;
+export type UpiReferenceRequest = Api.UpiReferenceRequest;
+export type PaymentListItemDto = Api.PaymentListItemDto;
+export type PaymentPage = Api.PagedResultOfPaymentListItemDto;
+export type MethodTotalDto = Api.MethodTotalDto;
+export type DailyTotalDto = Api.DailyTotalDto;
+export type BookingDueDto = Api.BookingDueDto;
+export type PaymentsSummaryDto = Api.PaymentsSummaryDto;
+export type BookingPaymentsDto = Api.BookingPaymentsDto;
+export type MarkPaidRequest = Api.MarkPaidRequest;
+export type RefundRequest = Api.RefundRequest;
+export type PaymentSettingsDto = Api.PaymentSettingsDto;
+/** Secrets: null = keep the stored value, "" = remove it. */
+export type UpdatePaymentSettingsRequest = Api.UpdatePaymentSettingsCommand;
+export type RazorpayCheckDto = Api.RazorpayCheckDto;
+export type BookingPoliciesDto = Api.BookingPoliciesDto;
+export type UpdatePoliciesRequest = Api.UpdatePoliciesCommand;
+
 // Compile-time guard: the API's trade enum and the theme registry must list the same trades.
 type Same<A, B> = [A] extends [B] ? ([B] extends [A] ? true : never) : never;
 export const TRADES_MATCH_API: Same<Trade, TradeId> = true;

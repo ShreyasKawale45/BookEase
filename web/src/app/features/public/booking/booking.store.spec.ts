@@ -23,14 +23,22 @@ function business(): PublicBusinessDto {
     openingHours: [],
     rules: { leadTimeMinutes: 60, maxAdvanceDays: 60, slotStepMinutes: 15, freeCancellationHours: 24 },
     services: [
-      { id: 's-any', name: 'Bath & Brush', description: null, category: 'Bath', durationMin: 60, price: 799, depositType: 'none', depositValue: 0, imageUrl: null, staffIds: [] },
-      { id: 's-one', name: 'Hand stripping', description: null, category: 'Groom', durationMin: 90, price: 1500, depositType: 'none', depositValue: 0, imageUrl: null, staffIds: [B] },
+      { id: 's-any', name: 'Bath & Brush', description: null, category: 'Bath', durationMin: 60, price: 799, depositType: 'none', depositValue: 0, depositAmount: 0, imageUrl: null, staffIds: [] },
+      { id: 's-one', name: 'Hand stripping', description: null, category: 'Groom', durationMin: 90, price: 1500, depositType: 'none', depositValue: 0, depositAmount: 0, imageUrl: null, staffIds: [B] },
     ],
     staff: [
       { id: A, name: 'Asha', bio: null, photoUrl: null, color: '#16A34A' },
       { id: B, name: 'Bilal', bio: null, photoUrl: null, color: '#F59E0B' },
     ],
+    payments: { acceptCod: true, requireDeposit: false, onlineMethods: [], razorpayEnabled: false, manualUpi: false, holdMinutes: 10 },
   };
+}
+
+function withOnline(requireDeposit = false): PublicBusinessDto {
+  const b = business();
+  b.payments = { ...b.payments, requireDeposit, onlineMethods: ['upi', 'card'], razorpayEnabled: true };
+  b.services[0] = { ...b.services[0], depositType: 'fixed', depositValue: 200, depositAmount: 200 };
+  return b;
 }
 
 const slot = { time: '11:30', startAt: '2026-12-10T11:30:00+05:30', staffIds: [A, B] };
@@ -111,6 +119,37 @@ describe('BookingStore', () => {
       intake: { petName: 'Bruno', species: 'Dog', weightKg: 32 },
       notes: null,
       website: null,
+      payment: null,
     });
+  });
+
+  it('adds a payment step only when there is a payment choice', () => {
+    store.init(withOnline());
+    store.selectService('s-any');
+    expect(store.steps()).toEqual(['service', 'staff', 'time', 'details', 'payment', 'review']);
+    expect(store.paymentMethod()).toBe('cash');
+    expect(store.payNow()).toBe(0);
+  });
+
+  it('sends the payment choice (deposit vs full) with the booking', () => {
+    store.init(withOnline());
+    store.selectService('s-any');
+    store.selectStaff(null);
+    store.selectSlot(slot);
+    store.details.setValue({ name: 'Riya', phone: '+919876543210', email: '', notes: '', website: '' });
+    expect(store.request().payment).toBeNull();
+    store.paymentMethod.set('upi');
+    expect(store.payNow()).toBe(200);
+    expect(store.request().payment).toEqual({ method: 'upi', option: 'deposit' });
+    store.paymentOption.set('full');
+    expect(store.payNow()).toBe(799);
+    expect(store.request().payment).toEqual({ method: 'upi', option: 'full' });
+  });
+
+  it('defaults to an online method when the deposit is required', () => {
+    store.init(withOnline(true));
+    store.selectService('s-any');
+    expect(store.paymentChoices()?.payAtVenue).toBe(false);
+    expect(store.paymentMethod()).toBe('upi');
   });
 });

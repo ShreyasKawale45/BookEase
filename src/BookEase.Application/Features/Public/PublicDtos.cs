@@ -1,5 +1,6 @@
 using System.Text.Json;
 using BookEase.Application.Common.Models;
+using BookEase.Application.Features.Payments;
 using BookEase.Domain.Enums;
 
 namespace BookEase.Application.Features.Public;
@@ -9,7 +10,10 @@ namespace BookEase.Application.Features.Public;
 
 public sealed record PublicServiceDto(
     Guid Id, string Name, string? Description, string? Category, int DurationMin, decimal Price,
-    DepositType DepositType, decimal DepositValue, string? ImageUrl, IReadOnlyList<Guid> StaffIds);
+    DepositType DepositType, decimal DepositValue,
+    /// <summary>The deposit in currency (0 when the service has none).</summary>
+    decimal DepositAmount,
+    string? ImageUrl, IReadOnlyList<Guid> StaffIds);
 
 public sealed record PublicStaffDto(Guid Id, string Name, string? Bio, string? PhotoUrl, string Color);
 
@@ -21,7 +25,8 @@ public sealed record PublicBusinessDto(
     /// <summary>JSON object of theme token overrides (e.g. {"primary":"#..."}), or null.</summary>
     string? ThemeOverrides,
     IReadOnlyList<HoursRangeDto> OpeningHours, BookingRulesDto Rules,
-    IReadOnlyList<PublicServiceDto> Services, IReadOnlyList<PublicStaffDto> Staff);
+    IReadOnlyList<PublicServiceDto> Services, IReadOnlyList<PublicStaffDto> Staff,
+    PublicPaymentOptionsDto Payments);
 
 /// <summary>One bookable start time. <c>Time</c> is local "HH:mm" in the business time zone; <c>StartAt</c> is the exact instant.</summary>
 public sealed record SlotDto(string Time, DateTimeOffset StartAt, IReadOnlyList<Guid> StaffIds);
@@ -40,7 +45,9 @@ public sealed record CreatePublicBookingRequest(
     Dictionary<string, JsonElement>? Intake,
     string? Notes,
     /// <summary>Honeypot: must be empty. Bots tend to fill every field.</summary>
-    string? Website);
+    string? Website,
+    /// <summary>Null = pay at the venue.</summary>
+    PaymentChoice? Payment = null);
 
 public sealed record PublicBookingBusinessDto(
     string Slug, string Name, Trade Trade, string? Phone, string? WhatsApp, string? Address, string? City, string TimeZoneId, string Currency);
@@ -51,7 +58,16 @@ public sealed record PublicBookingDto(
     Guid ServiceId, string ServiceName, int DurationMin,
     Guid StaffId, string StaffName,
     string ClientName, decimal TotalAmount, decimal PaidAmount, PaymentStatusSummary PaymentStatus,
-    bool CanCancel, bool CanReschedule, DateTimeOffset? ChangeDeadline);
+    bool CanCancel, bool CanReschedule, DateTimeOffset? ChangeDeadline,
+    /// <summary>Deposit for this booking (0 = none); BalanceDue = total − paid.</summary>
+    decimal DepositAmount, decimal BalanceDue,
+    /// <summary>While Status = pendingPayment: when the held slot is released if unpaid.</summary>
+    DateTimeOffset? HoldExpiresAt,
+    IReadOnlyList<PublicPaymentDto> Payments,
+    /// <summary>An unfinished payment to complete now (Razorpay checkout or manual UPI), else null.</summary>
+    PaymentInstructionsDto? PendingPayment,
+    /// <summary>Online payment can be started for the balance (gateway or manual UPI available and something is due).</summary>
+    bool CanPayOnline);
 
 public sealed record CancelBookingRequest(string Phone, string? Reason);
 

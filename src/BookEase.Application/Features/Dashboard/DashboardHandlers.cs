@@ -70,11 +70,19 @@ public sealed class GetDashboardSummaryHandler(IAppDbContext db, CurrentBusiness
             .Where(c => c.CreatedAt >= p.PreviousStart && c.CreatedAt < p.DayEnd)
             .GroupBy(c => c.CreatedAt >= p.CurrentStart).Select(g => new { Current = g.Key, Count = g.Count() }).ToListAsync(ct);
 
+        // Revenue = money actually collected (payments net of refunds) by the time it was paid.
+        var revenueRows = await db.Payments.AsNoTracking()
+            .Where(x => x.PaidAt >= p.PreviousStart && x.PaidAt < p.DayEnd
+                        && (x.Status == PaymentStatus.Succeeded || x.Status == PaymentStatus.Refunded))
+            .GroupBy(x => x.PaidAt >= p.CurrentStart)
+            .Select(g => new { Current = g.Key, Amount = g.Sum(x => x.Amount - x.RefundedAmount) })
+            .ToListAsync(ct);
+
         StatDto Stat(Func<bool, decimal> value) => new(value(true), value(false));
         var stats = new DashboardStatsDto(
             q.PeriodDays,
             Stat(cur => periodRows.Where(r => r.Current == cur).Sum(r => r.Count)),
-            Stat(cur => periodRows.Where(r => r.Current == cur && r.Status == BookingStatus.Completed).Sum(r => r.Amount)),
+            Stat(cur => revenueRows.Where(r => r.Current == cur).Sum(r => r.Amount)),
             Stat(cur => periodRows.Where(r => r.Current == cur && r.Status == BookingStatus.NoShow).Sum(r => r.Count)),
             Stat(cur => clientRows.Where(r => r.Current == cur).Sum(r => r.Count)));
 

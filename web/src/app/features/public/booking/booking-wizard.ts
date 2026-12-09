@@ -19,12 +19,14 @@ import { Field } from '../../../shared/ui/field';
 import { Icon } from '../../../shared/ui/icon';
 import { PublicBusinessService } from '../public-business.service';
 import { SlotPicker } from '../slot-picker';
+import { PaymentPicker } from '../payment/payment-picker';
+import { METHOD_META, PAYMENT_ERRORS } from '../../../core/util/payments';
 import { BookingStore, WizardStep } from './booking.store';
 
 /** /b/:slug/book — service → staff → date & time → details (+ trade intake) → review. */
 @Component({
   selector: 'be-booking-wizard',
-  imports: [ReactiveFormsModule, RouterLink, VocabPipe, Avatar, Button, Chip, Field, Icon, SlotPicker],
+  imports: [ReactiveFormsModule, RouterLink, VocabPipe, Avatar, Button, Chip, Field, Icon, SlotPicker, PaymentPicker],
   providers: [BookingStore],
   changeDetection: ChangeDetectionStrategy.Default,
   templateUrl: './booking-wizard.html',
@@ -50,6 +52,7 @@ export class BookingWizard {
     staff: `Choose your ${this.themeService.word('staff').toLowerCase()}`,
     time: 'Pick a date & time',
     details: 'Your details',
+    payment: 'How would you like to pay?',
     review: 'Review & confirm',
   }));
 
@@ -78,7 +81,7 @@ export class BookingWizard {
   protected readonly continueLabel = computed(() => {
     switch (this.store.step()) {
       case 'review':
-        return `Confirm ${this.themeService.word('booking').toLowerCase()}`;
+        return this.store.payNow() > 0 ? `Pay ${this.price(this.store.payNow())}` : `Confirm ${this.themeService.word('booking').toLowerCase()}`;
       case 'time':
         return this.store.slot() ? `Continue with ${this.store.slot()!.time}` : 'Pick a time';
       default:
@@ -110,6 +113,8 @@ export class BookingWizard {
     if (s.depositType === 'percent' && s.depositValue > 0) return `${s.depositValue}% deposit`;
     return null;
   }
+
+  protected readonly methodMeta = METHOD_META;
 
   protected pickService(id: string): void {
     this.store.selectService(id);
@@ -159,14 +164,25 @@ export class BookingWizard {
     this.store.submitting.set(true);
     this.api.createBooking(this.b().slug, this.store.request()).subscribe({
       next: (booking) => {
-        void this.router.navigate(['/booking', booking.ref], { queryParams: { new: 1 }, state: { booking } });
+        // Online payment: the booking page opens Checkout / shows the UPI screen (and survives a refresh).
+        const pay = booking.pendingPayment ? 1 : null;
+        void this.router.navigate(['/booking', booking.ref], { queryParams: { new: 1, pay }, state: { booking } });
       },
       error: (err: unknown) => {
         this.store.submitting.set(false);
         const p = parseProblem(err);
+        if (p.status === 409 && (p.code === 'payment_required' || p.code === 'deposit_required')) {
+          this.toast.error(p.detail || PAYMENT_ERRORS[p.code]);
+          this.store.paymentConflict();
+          return;
+        }
         if (p.status === 409) {
-          this.toast.error(p.detail || 'That time was just taken. Please pick another.');
+          this.toast.error(p.detail || PAYMENT_ERRORS['slot_taken']);
           this.store.slotConflict();
+          return;
+        }
+        if (p.status === 502) {
+          this.toast.error(p.detail || PAYMENT_ERRORS['gateway_error']);
           return;
         }
         if (p.status === 429) {
@@ -180,6 +196,11 @@ export class BookingWizard {
             if (k.startsWith('client.')) client[k.slice(7)] = v;
             else if (k === 'notes') client['notes'] = v;
             else if (k.startsWith('intake.')) rest[k.slice(7)] = v;
+            else if (k.startsWith('payment')) {
+              this.toast.error(v);
+              this.store.paymentConflict();
+              return;
+            }
             else rest[k] = v;
           }
           const unmatched = [...applyFieldErrors(this.store.details, client), ...applyFieldErrors(this.store.intake, rest)];

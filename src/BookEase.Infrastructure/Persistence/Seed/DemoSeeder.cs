@@ -56,7 +56,10 @@ public sealed partial class DemoSeeder(
         }
 
         for (var i = 0; i < DemoData.All.Length; i++)
+        {
             await SeedHistoryAsync(DemoData.All[i].Slug, i, ct);
+            await SeedPaymentsAsync(DemoData.All[i].Slug, i, ct);
+        }
     }
 
     private async Task SeedBusinessAsync(DemoBusiness d, string password, CancellationToken ct)

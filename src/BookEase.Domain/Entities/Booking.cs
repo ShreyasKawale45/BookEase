@@ -20,6 +20,8 @@ public class Booking : TenantEntity
     public string? Intake { get; set; }
     public string? Notes { get; set; }
     public decimal TotalAmount { get; set; }
+    /// <summary>Deposit required for this booking, fixed at booking time from the service's deposit rule.</summary>
+    public decimal DepositAmount { get; set; }
     public decimal PaidAmount { get; set; }
     public PaymentStatusSummary PaymentStatus { get; set; } = PaymentStatusSummary.Unpaid;
     public byte[] RowVersion { get; set; } = default!;

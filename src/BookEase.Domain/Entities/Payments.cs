@@ -13,6 +13,10 @@ public class Payment : TenantEntity
     public PaymentStatus Status { get; set; } = PaymentStatus.Created;
     public string? ProviderOrderId { get; set; }
     public string? ProviderPaymentId { get; set; }
+    /// <summary>Total refunded so far (partial refunds accumulate). Status becomes Refunded when it reaches Amount.</summary>
+    public decimal RefundedAmount { get; set; }
+    /// <summary>When the payment succeeded (cash received, UPI confirmed, gateway captured).</summary>
+    public DateTimeOffset? PaidAt { get; set; }
     /// <summary>JSON: raw provider payloads, kept for audit.</summary>
     public string? PaymentRaw { get; set; }
     public byte[] RowVersion { get; set; } = default!;

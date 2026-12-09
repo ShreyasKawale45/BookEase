@@ -1,4 +1,9 @@
 using BookEase.Application.Common.Interfaces;
+using BookEase.Application.Features.Payments;
+using BookEase.Infrastructure.Payments;
+using Hangfire;
+using Hangfire.SqlServer;
+using Microsoft.AspNetCore.DataProtection;
 using BookEase.Infrastructure.Identity;
 using BookEase.Infrastructure.Persistence;
 using BookEase.Infrastructure.Persistence.Interceptors;
@@ -52,6 +57,37 @@ public static class DependencyInjection
         services.AddScoped<IRefreshTokenService, RefreshTokenService>();
         services.AddScoped<DemoSeeder>();
         services.AddScoped<IBookingTransaction, BookingTransaction>();
+
+        // Payments: provider adapters, Razorpay REST client, secrets encrypted with Data Protection.
+        services.AddOptions<PaymentOptions>().Bind(config.GetSection(PaymentOptions.Section));
+        var dataProtection = services.AddDataProtection().SetApplicationName("BookEase");
+        var keysPath = config["DataProtection:KeysPath"];
+        if (!string.IsNullOrWhiteSpace(keysPath)) dataProtection.PersistKeysToFileSystem(new DirectoryInfo(keysPath));
+        services.AddSingleton<ISecretProtector, DataProtectionSecretProtector>();
+        services.AddHttpClient<IRazorpayGateway, RazorpayGateway>((sp, http) =>
+        {
+            var baseUrl = config[$"{PaymentOptions.Section}:{nameof(PaymentOptions.RazorpayApiBaseUrl)}"] ?? new PaymentOptions().RazorpayApiBaseUrl;
+            http.BaseAddress = new Uri(baseUrl.EndsWith('/') ? baseUrl : baseUrl + "/");
+            http.Timeout = TimeSpan.FromSeconds(20);
+        });
+        services.AddScoped<IPaymentProvider, CashPaymentProvider>();
+        services.AddScoped<IPaymentProvider, UpiManualPaymentProvider>();
+        services.AddScoped<IPaymentProvider, RazorpayPaymentProvider>();
+        services.AddScoped<IPaymentProvider, StripePaymentProvider>();
+        services.AddScoped<IPaymentProviderRegistry, PaymentProviderRegistry>();
+
+        // Background jobs (slot-hold release). Off in tests via Hangfire:Enabled=false.
+        services.AddScoped<HoldReleaseJob>();
+        if (config.GetValue("Hangfire:Enabled", true))
+        {
+            services.AddHangfire(h => h
+                .SetDataCompatibilityLevel(CompatibilityLevel.Version_180)
+                .UseSimpleAssemblyNameTypeSerializer()
+                .UseRecommendedSerializerSettings()
+                .UseSqlServerStorage(() => new Microsoft.Data.SqlClient.SqlConnection(connectionString),
+                    new SqlServerStorageOptions { PrepareSchemaIfNecessary = true, QueuePollInterval = TimeSpan.FromSeconds(15) }));
+            services.AddHangfireServer(o => o.WorkerCount = 2);
+        }
         return services;
     }
 }

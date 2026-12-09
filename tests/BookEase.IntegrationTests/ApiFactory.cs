@@ -3,10 +3,13 @@ using System.Net.Http.Json;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using BookEase.Infrastructure.Persistence;
+using BookEase.Application.Features.Payments;
 using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.TestHost;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 
 namespace BookEase.IntegrationTests;
 
@@ -37,7 +40,18 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
         builder.UseSetting("RateLimiting:AuthPermitPerMinute", "1000");
         builder.UseSetting("RateLimiting:PublicPermitPerMinute", "10000");
         builder.UseSetting("RateLimiting:BookingPermitPerMinute", "10000");
+        builder.UseSetting("Hangfire:Enabled", "false");
+        builder.UseSetting("Hangfire:Enabled", "false");
+        builder.ConfigureTestServices(s =>
+        {
+            // Never call the real Razorpay from tests.
+            s.RemoveAll<IRazorpayGateway>();
+            s.AddSingleton<FakeRazorpayGateway>();
+            s.AddSingleton<IRazorpayGateway>(sp => sp.GetRequiredService<FakeRazorpayGateway>());
+        });
     }
+
+    public FakeRazorpayGateway Razorpay => Services.GetRequiredService<FakeRazorpayGateway>();
 
     public Task InitializeAsync() => Task.CompletedTask;
 

@@ -1,12 +1,13 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { NonNullableFormBuilder, Validators } from '@angular/forms';
-import { CreatePublicBookingRequest, PublicBusinessDto, SlotDto } from '../../../core/api/models';
+import { CreatePublicBookingRequest, PaymentMethod, PaymentOption, PublicBusinessDto, SlotDto } from '../../../core/api/models';
+import { amountNow, defaultMethod, paymentChoices } from '../../../core/util/payments';
 import { IntakeGroup, buildIntakeGroup, intakeValue } from '../../../core/util/intake-form';
 import { getTheme } from '../../../themes/registry';
 import { staffForService } from '../public-business.service';
 
-export type WizardStep = 'service' | 'staff' | 'time' | 'details' | 'review';
-export const WIZARD_STEPS: readonly WizardStep[] = ['service', 'staff', 'time', 'details', 'review'];
+export type WizardStep = 'service' | 'staff' | 'time' | 'details' | 'payment' | 'review';
+export const WIZARD_STEPS: readonly WizardStep[] = ['service', 'staff', 'time', 'details', 'payment', 'review'];
 
 export const PHONE_PATTERN = /^\+?[0-9][0-9 ()\-]{6,18}$/;
 
@@ -28,6 +29,9 @@ export class BookingStore {
   /** Bumped to force the slot picker to reload (after a 409). */
   readonly slotsVersion = signal(0);
   readonly submitting = signal(false);
+  /** 'cash' = pay at venue. */
+  readonly paymentMethod = signal<PaymentMethod | null>(null);
+  readonly paymentOption = signal<PaymentOption>('deposit');
 
   readonly details = this.fb.group({
     name: ['', [Validators.required, Validators.minLength(2), Validators.maxLength(120)]],
@@ -45,7 +49,24 @@ export class BookingStore {
   readonly eligibleStaff = computed(() => staffForService(this.service(), this.business()?.staff ?? []));
   /** With one (or no) eligible person there is nothing to choose: the staff step is skipped. */
   readonly skipStaff = computed(() => this.eligibleStaff().length <= 1);
-  readonly steps = computed(() => WIZARD_STEPS.filter((s) => s !== 'staff' || !this.skipStaff()));
+  /** What the customer may pay with for the chosen service (business settings + service deposit). */
+  readonly paymentChoices = computed(() => {
+    const b = this.business();
+    const s = this.service();
+    return b && s ? paymentChoices(b.payments, s.price, s.depositAmount) : null;
+  });
+  /** The payment step only appears when there is something to choose. */
+  readonly skipPayment = computed(() => this.paymentChoices()?.noChoice ?? true);
+  /** Amount charged now (0 = pay at venue). */
+  readonly payNow = computed(() => {
+    const s = this.service();
+    if (!s || this.skipPayment()) return 0;
+    return amountNow(this.paymentMethod(), this.effectiveOption(), s.price, s.depositAmount);
+  });
+  readonly effectiveOption = computed<PaymentOption>(() => (this.paymentChoices()?.depositChoice ? this.paymentOption() : 'full'));
+  readonly steps = computed(() =>
+    WIZARD_STEPS.filter((s) => (s !== 'staff' || !this.skipStaff()) && (s !== 'payment' || !this.skipPayment())),
+  );
   readonly stepIndex = computed(() => Math.max(0, this.steps().indexOf(this.step())));
   /** The staff member chosen, or (for "any") the one the slot will most likely go to. */
   readonly staffMember = computed(() => {
@@ -73,6 +94,9 @@ export class BookingStore {
     if (current && !eligible.some((s) => s.id === current)) this.staffId.set(undefined);
     if (this.skipStaff()) this.staffId.set(null);
     this.slot.set(null);
+    const choices = this.paymentChoices();
+    this.paymentMethod.set(choices ? defaultMethod(choices) : null);
+    this.paymentOption.set('deposit');
   }
 
   selectStaff(id: string | null): void {
@@ -101,6 +125,8 @@ export class BookingStore {
         return !!this.slot();
       case 'details':
         return this.details.valid && this.intake.valid;
+      case 'payment':
+        return this.paymentMethod() !== null;
       case 'review':
         return !this.submitting();
     }
@@ -130,6 +156,11 @@ export class BookingStore {
   }
 
   /** The time was taken by someone else: back to the time step with fresh slots. */
+  /** Payment choice no longer valid (settings changed / deposit now required): back to the payment step. */
+  paymentConflict(): void {
+    if (!this.skipPayment()) this.step.set('payment');
+  }
+
   slotConflict(): void {
     this.slot.set(null);
     this.slotsVersion.update((v) => v + 1);
@@ -147,6 +178,7 @@ export class BookingStore {
       intake: Object.keys(intake).length ? intake : null,
       notes: d.notes.trim() || null,
       website: d.website || null,
+      payment: this.payNow() > 0 ? { method: this.paymentMethod()!, option: this.effectiveOption() } : null,
     };
   }
 }

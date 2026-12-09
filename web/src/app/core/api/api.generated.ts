@@ -47,6 +47,19 @@ export interface BookingDetailDto {
     history: BookingEventDto[];
 }
 
+export interface BookingDueDto {
+    bookingId: string;
+    ref: string;
+    clientName: string;
+    clientPhone: string;
+    serviceName: string;
+    startAt: string;
+    status: BookingStatus;
+    total: number;
+    paid: number;
+    due: number;
+}
+
 export interface BookingEventDto {
     action: string;
     at: string;
@@ -74,6 +87,32 @@ export interface BookingListItemDto {
     paymentStatus: PaymentStatusSummary;
     notes: string | null;
     createdAt: string;
+    depositAmount: number;
+    holdExpiresAt: string | null;
+}
+
+export interface BookingPaymentsDto {
+    bookingId: string;
+    ref: string;
+    currency: string;
+    total: number;
+    deposit: number;
+    paid: number;
+    due: number;
+    paymentStatus: PaymentStatusSummary;
+    bookingStatus: BookingStatus;
+    payments: PaymentListItemDto[];
+}
+
+export interface BookingPoliciesDto {
+    leadTimeMinutes: number;
+    maxAdvanceDays: number;
+    slotStepMinutes: number;
+    autoConfirm: boolean;
+    freeCancellationHours: number;
+    autoRefundOnCancel: boolean;
+    keepDepositOnCancel: boolean;
+    paymentHoldMinutes: number;
 }
 
 export interface BookingRulesDto {
@@ -202,6 +241,15 @@ export interface CreatePublicBookingRequest {
     intake: { [key: string]: any; } | null;
     notes: string | null;
     website: string | null;
+    payment: PaymentChoice | null;
+}
+
+export interface DailyTotalDto {
+    date: string;
+    cash: number;
+    upi: number;
+    online: number;
+    refunds: number;
 }
 
 export interface DashboardStatsDto {
@@ -230,12 +278,25 @@ export interface HoursRangeDto {
     end: string;
 }
 
+export interface MarkPaidRequest {
+    amount: number | null;
+    method: PaymentMethod;
+    reference: string | null;
+    paymentId: string | null;
+}
+
 export interface MeDto {
     id: string;
     fullName: string;
     email: string;
     roles: string[];
     business: BusinessSummaryDto | null;
+}
+
+export interface MethodTotalDto {
+    method: PaymentMethod;
+    amount: number;
+    count: number;
 }
 
 export interface MoveBookingRequest {
@@ -264,7 +325,90 @@ export interface PagedResultOfClientListItemDto {
     pageSize: number;
 }
 
+export interface PagedResultOfPaymentListItemDto {
+    items: PaymentListItemDto[];
+    total: number;
+    page: number;
+    pageSize: number;
+}
+
+export interface PayBookingRequest {
+    method: PaymentMethod;
+    option: PaymentOption;
+}
+
+export interface PaymentChoice {
+    method: PaymentMethod;
+    option: PaymentOption;
+}
+
+export interface PaymentInstructionsDto {
+    paymentId: string;
+    provider: PaymentProviderType;
+    method: PaymentMethod;
+    amount: number;
+    currency: string;
+    expiresAt: string | null;
+    razorpay: RazorpayCheckoutDto | null;
+    upi: UpiInstructionsDto | null;
+}
+
+export interface PaymentListItemDto {
+    id: string;
+    bookingId: string;
+    bookingRef: string;
+    clientName: string;
+    serviceName: string;
+    bookingStartAt: string;
+    provider: PaymentProviderType;
+    method: PaymentMethod;
+    amount: number;
+    refundedAmount: number;
+    status: PaymentStatus;
+    providerOrderId: string | null;
+    providerPaymentId: string | null;
+    reference: string | null;
+    createdAt: string;
+    paidAt: string | null;
+}
+
+export type PaymentMethod = "cash" | "upi" | "card" | "netbanking" | "wallet" | "other";
+
+export type PaymentOption = "deposit" | "full";
+
+export type PaymentProviderType = "cash" | "upiManual" | "razorpay" | "stripe";
+
+export interface PaymentSettingsDto {
+    acceptCod: boolean;
+    requireDeposit: boolean;
+    onlineMethods: PaymentMethod[];
+    upiId: string | null;
+    razorpayKeyId: string | null;
+    razorpayKeySecretSet: boolean;
+    razorpayWebhookSecretSet: boolean;
+    razorpayMode: string | null;
+    webhookUrl: string;
+    currency: string;
+}
+
+export type PaymentStatus = "created" | "pending" | "succeeded" | "failed" | "refunded";
+
 export type PaymentStatusSummary = "unpaid" | "partial" | "paid" | "refunded";
+
+export interface PaymentsSummaryDto {
+    from: string;
+    to: string;
+    currency: string;
+    collected: number;
+    refunded: number;
+    net: number;
+    paymentsCount: number;
+    byMethod: MethodTotalDto[];
+    daily: DailyTotalDto[];
+    toCollectAmount: number;
+    toCollect: BookingDueDto[];
+    awaitingConfirmation: PaymentListItemDto[];
+}
 
 export interface PublicBookingBusinessDto {
     slug: string;
@@ -296,6 +440,12 @@ export interface PublicBookingDto {
     canCancel: boolean;
     canReschedule: boolean;
     changeDeadline: string | null;
+    depositAmount: number;
+    balanceDue: number;
+    holdExpiresAt: string | null;
+    payments: PublicPaymentDto[];
+    pendingPayment: PaymentInstructionsDto | null;
+    canPayOnline: boolean;
 }
 
 export interface PublicBusinessDto {
@@ -315,6 +465,27 @@ export interface PublicBusinessDto {
     rules: BookingRulesDto;
     services: PublicServiceDto[];
     staff: PublicStaffDto[];
+    payments: PublicPaymentOptionsDto;
+}
+
+export interface PublicPaymentDto {
+    id: string;
+    provider: PaymentProviderType;
+    method: PaymentMethod;
+    amount: number;
+    refundedAmount: number;
+    status: PaymentStatus;
+    createdAt: string;
+    paidAt: string | null;
+}
+
+export interface PublicPaymentOptionsDto {
+    acceptCod: boolean;
+    requireDeposit: boolean;
+    onlineMethods: PaymentMethod[];
+    razorpayEnabled: boolean;
+    manualUpi: boolean;
+    holdMinutes: number;
 }
 
 export interface PublicServiceDto {
@@ -326,6 +497,7 @@ export interface PublicServiceDto {
     price: number;
     depositType: DepositType;
     depositValue: number;
+    depositAmount: number;
     imageUrl: string | null;
     staffIds: string[];
 }
@@ -336,6 +508,35 @@ export interface PublicStaffDto {
     bio: string | null;
     photoUrl: string | null;
     color: string;
+}
+
+export interface RazorpayCheckDto {
+    ok: boolean;
+    message: string;
+}
+
+export interface RazorpayCheckoutDto {
+    keyId: string;
+    orderId: string;
+    amountSubunits: number;
+    currency: string;
+    name: string;
+    description: string;
+    method: string | null;
+    prefillName: string;
+    prefillContact: string;
+    prefillEmail: string | null;
+}
+
+export interface RazorpayVerifyRequest {
+    razorpayOrderId: string;
+    razorpayPaymentId: string;
+    razorpaySignature: string;
+}
+
+export interface RefundRequest {
+    amount: number;
+    reason: string | null;
 }
 
 export interface RescheduleBookingRequest {
@@ -451,6 +652,27 @@ export interface UpdateBookingStatusRequest {
     reason: string | null;
 }
 
+export interface UpdatePaymentSettingsCommand {
+    acceptCod: boolean;
+    requireDeposit: boolean;
+    onlineMethods: PaymentMethod[];
+    upiId: string | null;
+    razorpayKeyId: string | null;
+    razorpayKeySecret: string | null;
+    razorpayWebhookSecret: string | null;
+}
+
+export interface UpdatePoliciesCommand {
+    leadTimeMinutes: number;
+    maxAdvanceDays: number;
+    slotStepMinutes: number;
+    autoConfirm: boolean;
+    freeCancellationHours: number;
+    autoRefundOnCancel: boolean;
+    keepDepositOnCancel: boolean;
+    paymentHoldMinutes: number;
+}
+
 export interface UpdateProfileCommand {
     name: string;
     phone: string | null;
@@ -462,6 +684,19 @@ export interface UpdateProfileCommand {
     currency: string;
     logoUrl: string | null;
     coverUrl: string | null;
+}
+
+export interface UpiInstructionsDto {
+    upiId: string;
+    payeeName: string;
+    uri: string;
+    note: string;
+    submittedReference: string | null;
+}
+
+export interface UpiReferenceRequest {
+    paymentId: string;
+    reference: string;
 }
 
 export interface FileResponse {

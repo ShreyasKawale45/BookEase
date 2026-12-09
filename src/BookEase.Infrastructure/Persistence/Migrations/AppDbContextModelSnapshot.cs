@@ -85,6 +85,10 @@ namespace BookEase.Infrastructure.Persistence.Migrations
                     b.Property<DateTimeOffset>("CreatedAt")
                         .HasColumnType("datetimeoffset");
 
+                    b.Property<decimal>("DepositAmount")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
                     b.Property<DateTimeOffset>("EndAt")
                         .HasColumnType("datetimeoffset");
 
@@ -456,6 +460,9 @@ namespace BookEase.Infrastructure.Persistence.Migrations
                     b.Property<byte>("Method")
                         .HasColumnType("tinyint");
 
+                    b.Property<DateTimeOffset?>("PaidAt")
+                        .HasColumnType("datetimeoffset");
+
                     b.Property<string>("PaymentRaw")
                         .HasColumnType("nvarchar(max)");
 
@@ -469,6 +476,10 @@ namespace BookEase.Infrastructure.Persistence.Migrations
                     b.Property<string>("ProviderPaymentId")
                         .HasMaxLength(100)
                         .HasColumnType("nvarchar(100)");
+
+                    b.Property<decimal>("RefundedAmount")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
 
                     b.Property<byte[]>("RowVersion")
                         .IsConcurrencyToken()
@@ -491,11 +502,16 @@ namespace BookEase.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("BusinessId", "CreatedAt");
 
+                    b.HasIndex("BusinessId", "PaidAt")
+                        .HasFilter("[PaidAt] IS NOT NULL");
+
                     b.ToTable("Payments", null, t =>
                         {
                             t.HasCheckConstraint("CK_Payments_Amount", "[Amount] >= 0");
 
                             t.HasCheckConstraint("CK_Payments_PaymentRaw_Json", "[PaymentRaw] IS NULL OR ISJSON([PaymentRaw]) = 1");
+
+                            t.HasCheckConstraint("CK_Payments_Refunded", "[RefundedAmount] >= 0 AND [RefundedAmount] <= [Amount]");
                         });
                 });
 

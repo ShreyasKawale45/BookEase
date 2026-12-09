@@ -17,7 +17,8 @@ public sealed record PublicBooking(string Ref, string Status, DateTimeOffset Sta
     Guid StaffId, string StaffName, string ClientName, decimal TotalAmount, bool CanCancel, bool CanReschedule);
 
 public sealed record BookingItem(Guid Id, string Ref, DateTimeOffset StartAt, DateTimeOffset EndAt, string Status, string Source,
-    Guid ServiceId, string ServiceName, Guid StaffId, string StaffName, Guid ClientId, string ClientName, string ClientPhone, decimal TotalAmount);
+    Guid ServiceId, string ServiceName, Guid StaffId, string StaffName, Guid ClientId, string ClientName, string ClientPhone, decimal TotalAmount,
+    decimal PaidAmount = 0);
 public sealed record Paged<T>(List<T> Items, int Total, int Page, int PageSize);
 public sealed record BookingEvent(string Action, DateTimeOffset At, string? Data);
 public sealed record BookingDetail(BookingItem Booking, string? ClientEmail, Dictionary<string, System.Text.Json.JsonElement>? Intake, List<BookingEvent> History);
