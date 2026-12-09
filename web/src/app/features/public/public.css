@@ -1,0 +1,202 @@
+/* Shared styles for the public booking pages (all colours come from theme CSS variables). */
+
+.hero-wash {
+  background:
+    radial-gradient(120% 80% at 85% 0%, color-mix(in oklab, var(--accent) 55%, transparent) 0%, transparent 55%),
+    linear-gradient(160deg, color-mix(in oklab, var(--primary) 92%, black) 0%, color-mix(in oklab, var(--primary) 60%, black) 100%);
+}
+.hero-wash.has-cover {
+  background: linear-gradient(180deg, rgb(0 0 0 / 0.1) 0%, rgb(0 0 0 / 0.35) 45%, rgb(0 0 0 / 0.78) 100%);
+}
+
+.hero-art {
+  background:
+    radial-gradient(90% 70% at 20% 10%, color-mix(in oklab, var(--accent) 70%, transparent) 0%, transparent 60%),
+    linear-gradient(135deg, var(--primary) 0%, color-mix(in oklab, var(--primary) 55%, var(--accent)) 100%);
+  box-shadow: var(--shadow);
+}
+
+.hero-cardstack .blob {
+  position: absolute;
+  border-radius: 9999px;
+  filter: blur(40px);
+  opacity: 0.55;
+  pointer-events: none;
+}
+.hero-cardstack .blob-a {
+  width: 18rem;
+  height: 18rem;
+  top: -6rem;
+  left: -5rem;
+  background: var(--accent);
+}
+.hero-cardstack .blob-b {
+  width: 16rem;
+  height: 16rem;
+  top: -4rem;
+  right: -5rem;
+  background: color-mix(in oklab, var(--primary) 70%, transparent);
+}
+
+.quick {
+  display: grid;
+  place-items: center;
+  width: 3rem;
+  height: 3rem;
+  border-radius: 9999px;
+  border: 1px solid var(--border);
+  background: var(--surface-alt);
+  color: var(--text);
+  transition: transform 150ms ease, border-color 150ms ease, color 150ms ease;
+}
+.quick:hover {
+  color: var(--primary);
+  border-color: var(--primary);
+}
+.quick:active {
+  transform: scale(0.95);
+}
+.quick-light {
+  border-color: rgb(255 255 255 / 0.3);
+  background: rgb(255 255 255 / 0.12);
+  color: #fff;
+  backdrop-filter: blur(8px);
+}
+.quick-light:hover {
+  color: #fff;
+  border-color: #fff;
+}
+
+.cat {
+  flex: 0 0 auto;
+  padding: 0.45rem 0.95rem;
+  border-radius: 9999px;
+  border: 1px solid var(--border);
+  background: var(--surface-alt);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--muted);
+  transition: all 150ms ease;
+}
+.cat[aria-selected='true'] {
+  background: var(--text);
+  border-color: var(--text);
+  color: var(--surface);
+}
+
+.service-card {
+  display: flex;
+  gap: 1rem;
+  padding: 1rem 1.1rem;
+  border-radius: var(--radius);
+  border: 1px solid var(--border);
+  background: var(--surface-alt);
+  box-shadow: var(--shadow);
+  transition: transform 180ms cubic-bezier(0.2, 0.8, 0.2, 1), border-color 150ms ease, box-shadow 180ms ease;
+}
+.service-card:hover {
+  transform: translateY(-2px);
+  border-color: color-mix(in oklab, var(--primary) 45%, var(--border));
+}
+.service-card:active {
+  transform: scale(0.99);
+}
+.glass {
+  background: color-mix(in oklab, var(--surface-alt) 70%, transparent);
+  backdrop-filter: blur(14px) saturate(1.2);
+}
+.book-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.15rem;
+  padding: 0.35rem 0.55rem 0.35rem 0.8rem;
+  border-radius: 9999px;
+  background: color-mix(in oklab, var(--primary) 12%, transparent);
+  color: var(--primary);
+  font-size: 0.8125rem;
+  font-weight: 700;
+  transition: background-color 150ms ease, color 150ms ease;
+}
+.service-card:hover .book-pill {
+  background: var(--primary);
+  color: var(--primary-fg);
+}
+
+.sticky-cta {
+  position: fixed;
+  inset: auto 0 0 0;
+  z-index: 30;
+  padding: 0.75rem 1rem calc(0.75rem + env(safe-area-inset-bottom));
+  background: color-mix(in oklab, var(--surface) 82%, transparent);
+  backdrop-filter: blur(12px);
+  border-top: 1px solid var(--border);
+}
+
+/* Option cards (wizard: service / staff choices) */
+.option {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  gap: 0.9rem;
+  padding: 0.9rem 1rem;
+  text-align: left;
+  border-radius: var(--radius);
+  border: 1.5px solid var(--border);
+  background: var(--surface-alt);
+  transition: border-color 150ms ease, box-shadow 150ms ease, transform 120ms ease;
+}
+.option:hover {
+  border-color: color-mix(in oklab, var(--primary) 45%, var(--border));
+}
+.option:active {
+  transform: scale(0.99);
+}
+.option[aria-checked='true'] {
+  border-color: var(--primary);
+  box-shadow: 0 0 0 4px color-mix(in oklab, var(--primary) 14%, transparent);
+}
+.radio-dot {
+  display: grid;
+  place-items: center;
+  width: 1.35rem;
+  height: 1.35rem;
+  flex-shrink: 0;
+  border-radius: 9999px;
+  border: 2px solid var(--border);
+  color: var(--primary-fg);
+  transition: all 150ms ease;
+}
+.option[aria-checked='true'] .radio-dot {
+  border-color: var(--primary);
+  background: var(--primary);
+}
+
+.scale-btn {
+  display: grid;
+  place-items: center;
+  height: 2.5rem;
+  border-radius: calc(var(--radius) * 0.5);
+  border: 1px solid var(--border);
+  background: var(--surface-alt);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  transition: all 120ms ease;
+}
+.scale-btn[aria-checked='true'] {
+  background: var(--primary);
+  border-color: var(--primary);
+  color: var(--primary-fg);
+}
+
+.hp {
+  position: absolute;
+  left: -10000px;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+}
+.cat[aria-checked='true'] {
+  background: var(--primary);
+  border-color: var(--primary);
+  color: var(--primary-fg);
+}

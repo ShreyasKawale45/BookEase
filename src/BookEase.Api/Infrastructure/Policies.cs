@@ -12,4 +12,6 @@ public static class RateLimits
 {
     public const string Auth = "auth";
     public const string Public = "public";
+    /// <summary>Stricter limit for creating/changing bookings (spam protection).</summary>
+    public const string Booking = "booking";
 }

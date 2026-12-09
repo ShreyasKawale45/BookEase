@@ -1,0 +1,317 @@
+@let biz = b();
+@let step = store.step();
+@let svc = store.service();
+
+<!-- Top bar -->
+<header class="sticky top-0 z-30 border-b border-border bg-surface/85 backdrop-blur-md">
+  <div class="mx-auto flex h-14 max-w-2xl items-center gap-3 px-3 sm:px-4">
+    <button type="button" class="grid size-10 place-items-center rounded-full text-muted transition hover:bg-primary/10 hover:text-text" (click)="back()" aria-label="Back">
+      <be-icon name="arrow-left" />
+    </button>
+    <a [routerLink]="['/b', biz.slug]" class="min-w-0 flex-1 truncate text-center font-display text-[15px] font-bold">{{ biz.name }}</a>
+    <span class="w-10 text-right text-xs font-semibold text-muted tabular-nums">{{ store.stepIndex() + 1 }}/{{ store.steps().length }}</span>
+  </div>
+  <div class="h-1 bg-border/60">
+    <div class="h-full bg-primary transition-[width] duration-500 ease-out" [style.width.%]="((store.stepIndex() + 1) / store.steps().length) * 100"></div>
+  </div>
+</header>
+
+<main class="mx-auto max-w-2xl px-4 pt-5 pb-40">
+  <!-- Step pills (desktop) -->
+  <ol class="mb-5 hidden gap-1.5 sm:flex" aria-label="Steps">
+    @for (s of store.steps(); track s; let i = $index) {
+      <li>
+        <button
+          type="button"
+          class="rounded-full px-3 py-1 text-xs font-semibold transition"
+          [class]="s === step ? 'bg-primary text-primary-fg' : store.reachable(s) ? 'bg-primary/10 text-primary hover:bg-primary/15' : 'bg-muted/10 text-muted'"
+          [disabled]="!store.reachable(s)"
+          [attr.aria-current]="s === step ? 'step' : null"
+          (click)="store.goTo(s)"
+        >
+          {{ i + 1 }}. {{ titles()[s] }}
+        </button>
+      </li>
+    }
+  </ol>
+
+  <h1 class="font-display text-2xl font-bold sm:text-3xl">{{ titles()[step] }}</h1>
+
+  @switch (step) {
+    <!-- 1. Service -->
+    @case ('service') {
+      <div animate.enter="step-enter" class="mt-5 space-y-6">
+        @for (cat of categories(); track cat.name) {
+          <section>
+            @if (cat.name && categories().length > 1) {
+              <h2 class="eyebrow mb-2">{{ cat.name }}</h2>
+            }
+            <div class="space-y-2.5" role="radiogroup" [attr.aria-label]="cat.name || ('service' | vocab: 'plural')">
+              @for (s of cat.services; track s.id) {
+                <button type="button" role="radio" class="option" [class.glass]="theme().layout.cardStyle === 'glass'" [attr.aria-checked]="svc?.id === s.id" (click)="pickService(s.id)">
+                  <div class="min-w-0 flex-1">
+                    <p class="font-semibold leading-snug">{{ s.name }}</p>
+                    @if (s.description) {
+                      <p class="mt-0.5 line-clamp-2 text-sm text-muted">{{ s.description }}</p>
+                    }
+                    <p class="mt-1.5 flex flex-wrap items-center gap-2 text-xs font-medium text-muted">
+                      <span class="inline-flex items-center gap-1"><be-icon name="clock" [size]="13" /> {{ duration(s.durationMin) }}</span>
+                      @if (deposit(s); as d) {
+                        <be-chip tone="accent">{{ d }}</be-chip>
+                      }
+                    </p>
+                  </div>
+                  <span class="shrink-0 font-display text-base font-bold">{{ price(s.price) }}</span>
+                </button>
+              }
+            </div>
+          </section>
+        }
+      </div>
+    }
+
+    <!-- 2. Staff -->
+    @case ('staff') {
+      <div animate.enter="step-enter" class="mt-5 space-y-2.5" role="radiogroup" [attr.aria-label]="'staff' | vocab: 'plural'">
+        <button type="button" role="radio" class="option" [attr.aria-checked]="store.staffId() === null" (click)="pickStaff(null)">
+          <span class="grid size-12 shrink-0 place-items-center rounded-full bg-primary/12 text-primary"><be-icon name="sparkles" [size]="22" /></span>
+          <div class="min-w-0 flex-1">
+            <p class="font-semibold">Any available {{ 'staff' | vocab: 'singular' : 'lower' }}</p>
+            <p class="text-sm text-muted">Most times to choose from</p>
+          </div>
+          <span class="radio-dot"><be-icon name="check" [size]="13" [stroke]="3" /></span>
+        </button>
+        @for (m of store.eligibleStaff(); track m.id) {
+          <button type="button" role="radio" class="option" [attr.aria-checked]="store.staffId() === m.id" (click)="pickStaff(m.id)">
+            <be-avatar [name]="m.name" [color]="m.color" [photoUrl]="m.photoUrl" [size]="48" />
+            <div class="min-w-0 flex-1">
+              <p class="font-semibold">{{ m.name }}</p>
+              @if (m.bio) {
+                <p class="line-clamp-1 text-sm text-muted">{{ m.bio }}</p>
+              }
+            </div>
+            <span class="radio-dot"><be-icon name="check" [size]="13" [stroke]="3" /></span>
+          </button>
+        }
+      </div>
+    }
+
+    <!-- 3. Date & time -->
+    @case ('time') {
+      <div animate.enter="step-enter" class="mt-4">
+        <div class="mb-5 flex flex-wrap items-center gap-2 text-sm">
+          <span class="inline-flex items-center gap-1.5 rounded-full bg-primary/10 px-3 py-1 font-semibold text-primary">
+            {{ svc?.name }} · {{ duration(svc?.durationMin ?? 0) }}
+          </span>
+          @if (store.staffMember(); as m) {
+            <span class="inline-flex items-center gap-1.5 rounded-full bg-muted/10 py-0.5 pr-3 pl-0.5 font-medium">
+              <be-avatar [name]="m.name" [color]="m.color" [photoUrl]="m.photoUrl" [size]="24" /> {{ m.name }}
+            </span>
+          } @else {
+            <span class="rounded-full bg-muted/10 px-3 py-1 font-medium">Any {{ 'staff' | vocab: 'singular' : 'lower' }}</span>
+          }
+        </div>
+        <be-slot-picker
+          [slug]="biz.slug"
+          [serviceId]="svc!.id"
+          [staffId]="store.queryStaffId()"
+          [timeZone]="biz.timeZoneId"
+          [maxAdvanceDays]="biz.rules.maxAdvanceDays"
+          [openingHours]="biz.openingHours"
+          [selected]="store.slot()?.startAt ?? null"
+          [refreshKey]="store.slotsVersion()"
+          [date]="store.date()"
+          (dateChange)="store.selectDate($event)"
+          (picked)="pickSlot($event)"
+        />
+        <p class="mt-4 flex items-center gap-1.5 text-xs text-muted">
+          <be-icon name="clock" [size]="13" /> Times shown in {{ biz.timeZoneId }}
+        </p>
+      </div>
+    }
+
+    <!-- 4. Details + trade intake -->
+    @case ('details') {
+      <div animate.enter="step-enter" class="mt-5 space-y-6">
+        <form [formGroup]="store.details" class="card space-y-4 p-5" (ngSubmit)="primary()" novalidate>
+          <be-field label="Full name" for="bk-name" [control]="store.details.controls.name">
+            <input id="bk-name" class="input" formControlName="name" autocomplete="name" placeholder="Your name" />
+          </be-field>
+          <be-field label="Mobile number" for="bk-phone" hint="For confirmations and to manage your booking" [control]="store.details.controls.phone" [messages]="{ pattern: 'Enter a valid phone number' }">
+            <input id="bk-phone" class="input" type="tel" inputmode="tel" formControlName="phone" autocomplete="tel" placeholder="+91 98765 43210" />
+          </be-field>
+          <be-field label="Email" for="bk-email" [optional]="true" [control]="store.details.controls.email">
+            <input id="bk-email" class="input" type="email" inputmode="email" formControlName="email" autocomplete="email" placeholder="you@example.com" />
+          </be-field>
+          <!-- Honeypot: invisible to people and assistive tech; bots tend to fill it. -->
+          <div class="hp" aria-hidden="true">
+            <label for="bk-website">Website</label>
+            <input id="bk-website" formControlName="website" tabindex="-1" autocomplete="off" />
+          </div>
+          <button type="submit" class="hidden" aria-hidden="true" tabindex="-1"></button>
+        </form>
+
+        @if (store.intakeFields().length) {
+          <section class="card p-5" [formGroup]="store.intake">
+            <h2 class="font-display text-lg font-bold">A few details for your {{ 'staff' | vocab: 'singular' : 'lower' }}</h2>
+            <p class="mb-4 text-sm text-muted">Helps us prepare for your {{ 'booking' | vocab: 'singular' : 'lower' }}.</p>
+            <div class="grid gap-4 sm:grid-cols-2">
+              @for (f of store.intakeFields(); track f.key) {
+                @let ctl = store.intake.controls[f.key];
+                @let id = 'in-' + f.key;
+                @switch (f.type) {
+                  @case ('textarea') {
+                    <be-field class="sm:col-span-2" [label]="f.label" [for]="id" [optional]="!f.required" [control]="ctl">
+                      <textarea [id]="id" class="input" [formControlName]="f.key" [placeholder]="f.placeholder ?? ''" rows="3"></textarea>
+                    </be-field>
+                  }
+                  @case ('select') {
+                    <be-field class="sm:col-span-2" [label]="f.label" [optional]="!f.required" [control]="ctl">
+                      <div class="flex flex-wrap gap-2" role="radiogroup" [attr.aria-label]="f.label">
+                        @for (o of f.options ?? []; track o) {
+                          <button type="button" role="radio" class="cat" [attr.aria-checked]="ctl.value === o" (click)="ctl.setValue(ctl.value === o && !f.required ? '' : o); ctl.markAsTouched()">
+                            {{ o }}
+                          </button>
+                        }
+                      </div>
+                    </be-field>
+                  }
+                  @case ('boolean') {
+                    <div class="flex items-center justify-between gap-4 rounded-theme-sm border border-border px-4 py-3 sm:col-span-2">
+                      <span class="text-sm font-medium" [id]="id">{{ f.label }}@if (f.required) { <span class="text-rose-600"> *</span> }</span>
+                      <button type="button" role="switch" class="switch" [attr.aria-checked]="!!ctl.value" [attr.aria-labelledby]="id" (click)="ctl.setValue(!ctl.value); ctl.markAsTouched()"></button>
+                    </div>
+                  }
+                  @case ('scale') {
+                    <be-field class="sm:col-span-2" [label]="f.label" [optional]="!f.required" [control]="ctl">
+                      <div class="grid grid-cols-5 gap-1.5 sm:grid-cols-10" role="radiogroup" [attr.aria-label]="f.label">
+                        @for (n of scale(f); track n) {
+                          <button type="button" role="radio" class="scale-btn" [attr.aria-checked]="ctl.value === n" (click)="ctl.setValue(n); ctl.markAsTouched()">{{ n }}</button>
+                        }
+                      </div>
+                    </be-field>
+                  }
+                  @case ('number') {
+                    <be-field [label]="f.label" [for]="id" [optional]="!f.required" [control]="ctl">
+                      <input [id]="id" class="input" type="number" inputmode="decimal" [formControlName]="f.key" [attr.min]="f.min ?? null" [attr.max]="f.max ?? null" [placeholder]="f.placeholder ?? ''" />
+                    </be-field>
+                  }
+                  @case ('date') {
+                    <be-field [label]="f.label" [for]="id" [optional]="!f.required" [control]="ctl">
+                      <input [id]="id" class="input" type="date" [formControlName]="f.key" />
+                    </be-field>
+                  }
+                  @case ('phone') {
+                    <be-field [label]="f.label" [for]="id" [optional]="!f.required" [control]="ctl" [messages]="{ pattern: 'Enter a valid phone number' }">
+                      <input [id]="id" class="input" type="tel" inputmode="tel" [formControlName]="f.key" [placeholder]="f.placeholder ?? ''" />
+                    </be-field>
+                  }
+                  @default {
+                    <be-field [label]="f.label" [for]="id" [optional]="!f.required" [control]="ctl">
+                      <input [id]="id" class="input" [formControlName]="f.key" [placeholder]="f.placeholder ?? ''" />
+                    </be-field>
+                  }
+                }
+              }
+            </div>
+          </section>
+        }
+
+        <section class="card p-5" [formGroup]="store.details">
+          <be-field label="Anything else we should know?" for="bk-notes" [optional]="true" [control]="store.details.controls.notes">
+            <textarea id="bk-notes" class="input" formControlName="notes" rows="3" placeholder="Requests, access notes…"></textarea>
+          </be-field>
+        </section>
+      </div>
+    }
+
+    <!-- 5. Review -->
+    @case ('review') {
+      <div animate.enter="step-enter" class="mt-5 space-y-4">
+        <div class="card overflow-hidden">
+          <div class="flex items-start gap-4 bg-primary/8 p-5">
+            <span class="grid size-12 shrink-0 place-items-center rounded-theme bg-primary text-primary-fg"><be-icon [name]="theme().icon" [size]="22" /></span>
+            <div class="min-w-0">
+              <p class="font-display text-lg font-bold leading-snug">{{ svc?.name }}</p>
+              <p class="text-sm text-muted">{{ biz.name }}</p>
+            </div>
+          </div>
+          <dl class="divide-y divide-border px-5 text-sm">
+            <div class="flex items-start justify-between gap-4 py-3">
+              <dt class="flex items-center gap-2 text-muted"><be-icon name="calendar" [size]="16" /> Date</dt>
+              <dd class="text-right font-semibold">{{ when()?.date }}</dd>
+            </div>
+            <div class="flex items-start justify-between gap-4 py-3">
+              <dt class="flex items-center gap-2 text-muted"><be-icon name="clock" [size]="16" /> Time</dt>
+              <dd class="text-right font-semibold tabular-nums">{{ when()?.time }}</dd>
+            </div>
+            <div class="flex items-center justify-between gap-4 py-3">
+              <dt class="flex items-center gap-2 text-muted"><be-icon name="user" [size]="16" /> {{ 'staff' | vocab }}</dt>
+              <dd class="text-right font-semibold">
+                @if (store.staffMember(); as m) {
+                  {{ m.name }}
+                } @else {
+                  First available
+                }
+              </dd>
+            </div>
+            <div class="flex items-center justify-between gap-4 py-3">
+              <dt class="flex items-center gap-2 text-muted"><be-icon name="wallet" [size]="16" /> Total</dt>
+              <dd class="text-right">
+                <span class="font-display text-base font-bold">{{ price(svc?.price ?? 0) }}</span>
+                @if (svc && deposit(svc); as d) {
+                  <span class="block text-xs text-muted">{{ d }}</span>
+                }
+              </dd>
+            </div>
+          </dl>
+          <button type="button" class="flex w-full items-center justify-center gap-1 border-t border-border py-3 text-sm font-semibold text-primary hover:bg-primary/5" (click)="store.goTo('time')">
+            <be-icon name="edit" [size]="14" /> Change time
+          </button>
+        </div>
+
+        <div class="card p-5 text-sm">
+          <div class="flex items-center justify-between">
+            <h2 class="font-semibold">{{ 'client' | vocab }}</h2>
+            <button type="button" class="text-sm font-semibold text-primary" (click)="store.goTo('details')">Edit</button>
+          </div>
+          <p class="mt-2">{{ store.details.controls.name.value }}</p>
+          <p class="text-muted">{{ store.details.controls.phone.value }}@if (store.details.controls.email.value) { · {{ store.details.controls.email.value }} }</p>
+        </div>
+
+        <p class="flex items-start gap-2 px-1 text-xs text-muted">
+          <be-icon name="shield-check" [size]="16" class="mt-px text-primary" />
+          @if (biz.rules.freeCancellationHours > 0) {
+            Free cancellation or rescheduling up to {{ biz.rules.freeCancellationHours }} hours before.
+          } @else {
+            You can cancel or reschedule from your confirmation page.
+          }
+        </p>
+      </div>
+    }
+  }
+</main>
+
+<!-- Sticky summary + primary action -->
+<footer class="fixed inset-x-0 bottom-0 z-30 border-t border-border bg-surface-alt/92 backdrop-blur-md">
+  <div class="mx-auto flex max-w-2xl items-center gap-3 px-4 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))]">
+    <div class="min-w-0 flex-1">
+      @if (svc) {
+        <p class="truncate text-sm font-semibold">{{ svc.name }}</p>
+        <p class="truncate text-xs text-muted">
+          {{ price(svc.price) }} · {{ duration(svc.durationMin) }}@if (when(); as w) { · {{ w.short }} }
+        </p>
+      } @else {
+        <p class="text-sm text-muted">Nothing selected yet</p>
+      }
+    </div>
+    @if (step !== 'service' && step !== 'staff') {
+      <button type="button" beBtn size="lg" class="shrink-0" [disabled]="step !== 'details' && !store.canLeave(step)" [loading]="store.submitting()" (click)="primary()">
+        {{ continueLabel() }}
+        @if (step !== 'review') {
+          <be-icon name="arrow-right" [size]="18" />
+        }
+      </button>
+    }
+  </div>
+</footer>

@@ -1,0 +1,43 @@
+.ref-pill {
+  padding: 0.5rem 0.9rem;
+  border-radius: 9999px;
+  border: 1px dashed color-mix(in oklab, var(--primary) 45%, var(--border));
+  background: var(--surface-alt);
+  transition: border-color 150ms ease, transform 120ms ease;
+}
+.ref-pill:hover {
+  border-color: var(--primary);
+}
+.ref-pill:active {
+  transform: scale(0.97);
+}
+
+.tick {
+  width: 5.5rem;
+  height: 5.5rem;
+  border-radius: 9999px;
+  background: var(--primary);
+  box-shadow: 0 0 0 10px color-mix(in oklab, var(--primary) 14%, transparent), 0 18px 40px -16px var(--primary);
+  padding: 0.9rem;
+}
+.tick-pending {
+  background: var(--accent);
+}
+.tick circle {
+  stroke: color-mix(in oklab, var(--primary-fg) 35%, transparent);
+  stroke-width: 2;
+}
+.tick path {
+  stroke: var(--primary-fg);
+  stroke-width: 4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 40;
+  stroke-dashoffset: 40;
+  animation: be-draw 520ms 260ms cubic-bezier(0.65, 0, 0.35, 1) forwards;
+}
+@keyframes be-draw {
+  to {
+    stroke-dashoffset: 0;
+  }
+}

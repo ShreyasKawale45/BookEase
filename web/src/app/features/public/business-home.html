@@ -1,0 +1,212 @@
+@let biz = b();
+@let t = theme();
+
+<!-- Hero: style comes from the trade theme (fullbleed / split / cardstack). -->
+@switch (layout().heroStyle) {
+  @case ('fullbleed') {
+    <header class="hero-fullbleed relative isolate overflow-hidden text-white">
+      @if (biz.coverUrl) {
+        <img [src]="biz.coverUrl" alt="" class="absolute inset-0 -z-10 size-full object-cover" />
+      }
+      <div class="hero-wash absolute inset-0 -z-10" [class.has-cover]="!!biz.coverUrl"></div>
+      <div class="mx-auto flex min-h-[23rem] max-w-5xl flex-col justify-end px-5 pt-16 pb-8 sm:min-h-[26rem] sm:px-8 sm:pb-12">
+        <ng-container *ngTemplateOutlet="identity; context: { light: true }" />
+      </div>
+    </header>
+  }
+  @case ('split') {
+    <header class="border-b border-border bg-surface-alt">
+      <div class="mx-auto grid max-w-5xl gap-6 px-5 pt-8 pb-8 sm:px-8 md:grid-cols-[1.2fr_1fr] md:items-center md:py-14">
+        <div class="order-2 md:order-1">
+          <ng-container *ngTemplateOutlet="identity; context: { light: false }" />
+        </div>
+        <div class="order-1 md:order-2">
+          <div class="hero-art relative aspect-[16/10] overflow-hidden rounded-theme-lg">
+            @if (biz.coverUrl) {
+              <img [src]="biz.coverUrl" alt="" class="size-full object-cover" />
+            } @else {
+              <div class="absolute inset-0 grid place-items-center text-primary-fg/90">
+                <be-icon [name]="t.icon" [size]="72" [stroke]="1.25" />
+              </div>
+            }
+          </div>
+        </div>
+      </div>
+    </header>
+  }
+  @default {
+    <header class="hero-cardstack relative overflow-hidden px-4 pt-6 pb-2 sm:px-8 sm:pt-10">
+      <div class="blob blob-a"></div>
+      <div class="blob blob-b"></div>
+      <div class="card relative mx-auto max-w-5xl p-5 sm:p-8">
+        <ng-container *ngTemplateOutlet="identity; context: { light: false }" />
+      </div>
+    </header>
+  }
+}
+
+<ng-template #identity let-light="light">
+  <div class="fade-up">
+    <div class="mb-4 flex items-center gap-3">
+      @if (biz.logoUrl) {
+        <img [src]="biz.logoUrl" [alt]="biz.name + ' logo'" class="size-14 rounded-theme object-cover shadow-theme" />
+      } @else {
+        <span
+          class="grid size-14 shrink-0 place-items-center rounded-theme shadow-theme"
+          [class]="light ? 'bg-white/15 text-white ring-1 ring-white/25 backdrop-blur' : 'bg-primary text-primary-fg'"
+        >
+          <be-icon [name]="t.icon" [size]="26" />
+        </span>
+      }
+      <div class="min-w-0">
+        <p class="eyebrow" [class.!text-white/75]="light">{{ t.label }}@if (biz.city) { · {{ biz.city }} }</p>
+        <p class="mt-1 flex items-center gap-1.5 text-xs font-semibold" [class]="openNow().open ? (light ? 'text-emerald-200' : 'text-emerald-600 dark:text-emerald-400') : (light ? 'text-white/70' : 'text-muted')">
+          <span class="size-1.5 rounded-full" [class]="openNow().open ? 'bg-emerald-400' : 'bg-current opacity-60'"></span>
+          {{ openNow().text }}
+        </p>
+      </div>
+    </div>
+    <h1 class="font-display text-[2rem] leading-[1.1] font-bold sm:text-5xl" [class.text-white]="light">{{ biz.name }}</h1>
+    <p class="mt-3 max-w-xl text-[15px] sm:text-lg" [class]="light ? 'text-white/85' : 'text-muted'">{{ t.copy.heroTagline }}</p>
+
+    <div class="mt-6 flex flex-wrap items-center gap-2">
+      <a beBtn size="lg" routerLink="book" class="min-w-0 flex-1 sm:min-w-44 sm:flex-none" [class.!shadow-lg]="light">
+        {{ t.copy.ctaLabel }} <be-icon name="arrow-right" [size]="18" />
+      </a>
+      @if (whatsappHref(); as wa) {
+        <a [href]="wa" target="_blank" rel="noopener" class="quick" [class.quick-light]="light" aria-label="WhatsApp">
+          <be-icon name="message-circle" />
+        </a>
+      }
+      @if (callHref(); as tel) {
+        <a [href]="tel" class="quick" [class.quick-light]="light" aria-label="Call"><be-icon name="phone" /></a>
+      }
+      @if (mapsHref(); as maps) {
+        <a [href]="maps" target="_blank" rel="noopener" class="quick" [class.quick-light]="light" aria-label="Directions">
+          <be-icon name="navigation" />
+        </a>
+      }
+    </div>
+  </div>
+</ng-template>
+
+<main class="mx-auto max-w-5xl px-4 sm:px-8" [class]="compact() ? 'space-y-8 py-7' : 'space-y-12 py-10'">
+  <!-- Services -->
+  <section aria-labelledby="services-h">
+    <div class="mb-4 flex items-end justify-between gap-3">
+      <div>
+        <p class="eyebrow">Menu</p>
+        <h2 id="services-h" class="font-display text-2xl font-bold">{{ 'service' | vocab: 'plural' }}</h2>
+      </div>
+      @if (fromPrice(); as from) {
+        <p class="text-sm text-muted">from <span class="font-semibold text-text">{{ from }}</span></p>
+      }
+    </div>
+
+    @if (categories().length > 1) {
+      <div class="-mx-4 mb-4 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none]" role="tablist" aria-label="Categories">
+        <button type="button" role="tab" class="cat" [attr.aria-selected]="category() === null" (click)="category.set(null)">All</button>
+        @for (c of categories(); track c) {
+          <button type="button" role="tab" class="cat" [attr.aria-selected]="category() === c" (click)="category.set(c)">{{ c }}</button>
+        }
+      </div>
+    }
+
+    <div class="grid gap-3 md:grid-cols-2">
+      @for (s of visibleServices(); track s.id; let i = $index) {
+        <a
+          [routerLink]="['book']"
+          [queryParams]="{ service: s.id }"
+          class="service-card group fade-up"
+          [class.glass]="layout().cardStyle === 'glass'"
+          [style.animation-delay.ms]="i * 40"
+        >
+          <div class="min-w-0 flex-1">
+            <div class="flex flex-wrap items-center gap-2">
+              <h3 class="font-display text-[17px] leading-snug font-bold">{{ s.name }}</h3>
+              @if (deposit(s); as d) {
+                <be-chip tone="accent">{{ d }}</be-chip>
+              }
+            </div>
+            @if (s.description) {
+              <p class="mt-1 line-clamp-2 text-sm text-muted">{{ s.description }}</p>
+            }
+            <p class="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs font-medium text-muted">
+              <span class="inline-flex items-center gap-1"><be-icon name="clock" [size]="14" /> {{ duration(s.durationMin) }}</span>
+              @if (staffNames(s); as names) {
+                <span class="inline-flex items-center gap-1"><be-icon name="user" [size]="14" /> {{ names }}</span>
+              }
+            </p>
+          </div>
+          <div class="flex shrink-0 flex-col items-end justify-between gap-3 self-stretch">
+            <span class="font-display text-lg font-bold">{{ price(s) }}</span>
+            <span class="book-pill">Book <be-icon name="chevron-right" [size]="14" /></span>
+          </div>
+        </a>
+      } @empty {
+        <p class="card p-6 text-center text-sm text-muted md:col-span-2">Online booking will open soon.</p>
+      }
+    </div>
+  </section>
+
+  <!-- Team -->
+  @if (biz.staff.length) {
+    <section aria-labelledby="team-h">
+      <p class="eyebrow">Meet the team</p>
+      <h2 id="team-h" class="mb-4 font-display text-2xl font-bold">{{ 'staff' | vocab: 'plural' }}</h2>
+      <div class="-mx-4 flex snap-x gap-3 overflow-x-auto px-4 pb-2 [scrollbar-width:none] md:mx-0 md:grid md:grid-cols-3 md:px-0">
+        @for (m of biz.staff; track m.id) {
+          <div class="card w-56 shrink-0 snap-start p-4 md:w-auto">
+            <div class="flex items-center gap-3">
+              <be-avatar [name]="m.name" [color]="m.color" [photoUrl]="m.photoUrl" [size]="48" />
+              <p class="font-semibold leading-tight">{{ m.name }}</p>
+            </div>
+            @if (m.bio) {
+              <p class="mt-3 line-clamp-3 text-sm text-muted">{{ m.bio }}</p>
+            }
+          </div>
+        }
+      </div>
+    </section>
+  }
+
+  <!-- Hours & location -->
+  <section class="grid gap-3 md:grid-cols-2" aria-label="Opening hours and location">
+    <div class="card p-5">
+      <h2 class="mb-3 flex items-center gap-2 font-display text-lg font-bold"><be-icon name="clock" class="text-primary" /> Opening hours</h2>
+      <dl class="divide-y divide-border text-sm">
+        @for (h of hours(); track h.label) {
+          <div class="flex justify-between gap-4 py-2" [class.font-semibold]="h.today">
+            <dt [class.text-primary]="h.today">{{ h.label }}@if (h.today) { <span class="ml-1 text-xs font-medium text-muted">(today)</span> }</dt>
+            <dd class="text-right tabular-nums" [class.text-muted]="h.text === 'Closed'">{{ h.text }}</dd>
+          </div>
+        }
+      </dl>
+    </div>
+    <div class="card flex flex-col p-5">
+      <h2 class="mb-3 flex items-center gap-2 font-display text-lg font-bold"><be-icon name="map-pin" class="text-primary" /> Find us</h2>
+      @if (biz.address || biz.city) {
+        <p class="text-sm">{{ biz.address }}@if (biz.address && biz.city) {, }{{ biz.city }}</p>
+      }
+      @if (biz.phone) {
+        <p class="mt-2 text-sm text-muted">{{ biz.phone }}</p>
+      }
+      <div class="mt-auto flex flex-wrap gap-2 pt-4">
+        @if (mapsHref(); as maps) {
+          <a beBtn variant="outline" size="sm" [href]="maps" target="_blank" rel="noopener"><be-icon name="navigation" [size]="16" /> Directions</a>
+        }
+        @if (whatsappHref(); as wa) {
+          <a beBtn variant="outline" size="sm" [href]="wa" target="_blank" rel="noopener"><be-icon name="message-circle" [size]="16" /> WhatsApp</a>
+        }
+        @if (callHref(); as tel) {
+          <a beBtn variant="outline" size="sm" [href]="tel"><be-icon name="phone" [size]="16" /> Call</a>
+        }
+      </div>
+    </div>
+  </section>
+</main>
+
+<!-- Sticky mobile CTA -->
+<div class="sticky-cta md:hidden">
+  <a beBtn size="lg" [block]="true" routerLink="book">{{ t.copy.ctaLabel }} <be-icon name="arrow-right" [size]="18" /></a>
+</div>

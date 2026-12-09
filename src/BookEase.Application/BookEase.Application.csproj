@@ -11,5 +11,6 @@
   </ItemGroup>
   <ItemGroup>
     <InternalsVisibleTo Include="BookEase.UnitTests" />
+    <InternalsVisibleTo Include="BookEase.IntegrationTests" />
   </ItemGroup>
 </Project>

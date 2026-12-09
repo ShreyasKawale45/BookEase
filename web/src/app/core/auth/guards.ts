@@ -1,11 +1,18 @@
 import { inject } from '@angular/core';
 import { CanActivateFn, Router } from '@angular/router';
+import { map } from 'rxjs';
 import { AuthService } from './auth.service';
 
-/** Signed-in users only. */
+/**
+ * Signed-in users only. The session is normally restored at startup; when the app was opened on a
+ * public booking page (no restore there) it is restored here on first need.
+ */
 export const authGuard: CanActivateFn = (_route, state) => {
   const auth = inject(AuthService);
-  return auth.isAuthenticated() ? true : inject(Router).createUrlTree(['/auth/login'], { queryParams: { returnUrl: state.url } });
+  const router = inject(Router);
+  return auth
+    .ensureSession()
+    .pipe(map((ok) => (ok ? true : router.createUrlTree(['/auth/login'], { queryParams: { returnUrl: state.url } }))));
 };
 
 /** Signed-in users who already own/belong to a business (dashboard). */
@@ -23,5 +30,6 @@ export const noBusinessGuard: CanActivateFn = () => {
 /** Login/register pages: bounce signed-in users to where they belong. */
 export const guestGuard: CanActivateFn = () => {
   const auth = inject(AuthService);
-  return auth.isAuthenticated() ? inject(Router).createUrlTree([auth.homeUrl()]) : true;
+  const router = inject(Router);
+  return auth.ensureSession().pipe(map((ok) => (ok ? router.createUrlTree([auth.homeUrl()]) : true)));
 };

@@ -199,6 +199,271 @@
         }
       }
     },
+    "/api/public/b/{slug}": {
+      "get": {
+        "tags": [
+          "Public"
+        ],
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicBusinessDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/public/b/{slug}/availability": {
+      "get": {
+        "tags": [
+          "Public"
+        ],
+        "summary": "Free start times for one service on one local date (yyyy-MM-dd). Omit staffId for \"any available\".",
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "serviceIds",
+            "in": "query",
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "format": "uuid"
+              }
+            }
+          },
+          {
+            "name": "staffId",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "date",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "rescheduleRef",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AvailabilityDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/public/b/{slug}/bookings": {
+      "post": {
+        "tags": [
+          "Public"
+        ],
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreatePublicBookingRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreatePublicBookingRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreatePublicBookingRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicBookingDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/public/bookings/{reference}": {
+      "get": {
+        "tags": [
+          "Public"
+        ],
+        "parameters": [
+          {
+            "name": "reference",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicBookingDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/public/bookings/{reference}/cancel": {
+      "post": {
+        "tags": [
+          "Public"
+        ],
+        "parameters": [
+          {
+            "name": "reference",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CancelBookingRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CancelBookingRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/CancelBookingRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicBookingDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/public/bookings/{reference}/reschedule": {
+      "post": {
+        "tags": [
+          "Public"
+        ],
+        "parameters": [
+          {
+            "name": "reference",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RescheduleBookingRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RescheduleBookingRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/RescheduleBookingRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicBookingDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/services": {
       "get": {
         "tags": [
@@ -801,6 +1066,100 @@
         },
         "additionalProperties": false
       },
+      "AvailabilityDto": {
+        "required": [
+          "date",
+          "serviceId",
+          "slots",
+          "staffId",
+          "timeZoneId"
+        ],
+        "type": "object",
+        "properties": {
+          "date": {
+            "type": "string"
+          },
+          "timeZoneId": {
+            "type": "string"
+          },
+          "serviceId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "staffId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "slots": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SlotDto"
+            }
+          }
+        },
+        "additionalProperties": false
+      },
+      "BookingClientInput": {
+        "required": [
+          "email",
+          "name",
+          "phone"
+        ],
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "phone": {
+            "type": "string"
+          },
+          "email": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "BookingRulesDto": {
+        "required": [
+          "freeCancellationHours",
+          "leadTimeMinutes",
+          "maxAdvanceDays",
+          "slotStepMinutes"
+        ],
+        "type": "object",
+        "properties": {
+          "leadTimeMinutes": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "maxAdvanceDays": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "slotStepMinutes": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "freeCancellationHours": {
+            "type": "integer",
+            "format": "int32"
+          }
+        },
+        "additionalProperties": false
+      },
+      "BookingStatus": {
+        "enum": [
+          "pendingPayment",
+          "pending",
+          "confirmed",
+          "completed",
+          "cancelled",
+          "noShow"
+        ],
+        "type": "string"
+      },
       "BusinessProfileDto": {
         "required": [
           "address",
@@ -907,6 +1266,23 @@
         },
         "additionalProperties": false
       },
+      "CancelBookingRequest": {
+        "required": [
+          "phone",
+          "reason"
+        ],
+        "type": "object",
+        "properties": {
+          "phone": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
       "CreateBusinessCommand": {
         "required": [
           "address",
@@ -963,6 +1339,50 @@
             "items": {
               "$ref": "#/components/schemas/ServicePresetInput"
             }
+          }
+        },
+        "additionalProperties": false
+      },
+      "CreatePublicBookingRequest": {
+        "required": [
+          "client",
+          "intake",
+          "notes",
+          "serviceId",
+          "staffId",
+          "startAt",
+          "website"
+        ],
+        "type": "object",
+        "properties": {
+          "serviceId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "staffId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "startAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "client": {
+            "$ref": "#/components/schemas/BookingClientInput"
+          },
+          "intake": {
+            "type": "object",
+            "additionalProperties": { },
+            "nullable": true
+          },
+          "notes": {
+            "type": "string",
+            "nullable": true
+          },
+          "website": {
+            "type": "string",
+            "nullable": true
           }
         },
         "additionalProperties": false
@@ -1024,6 +1444,349 @@
           },
           "business": {
             "$ref": "#/components/schemas/BusinessSummaryDto"
+          }
+        },
+        "additionalProperties": false
+      },
+      "PaymentStatusSummary": {
+        "enum": [
+          "unpaid",
+          "partial",
+          "paid",
+          "refunded"
+        ],
+        "type": "string"
+      },
+      "PublicBookingBusinessDto": {
+        "required": [
+          "address",
+          "city",
+          "currency",
+          "name",
+          "phone",
+          "slug",
+          "timeZoneId",
+          "trade",
+          "whatsApp"
+        ],
+        "type": "object",
+        "properties": {
+          "slug": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "trade": {
+            "$ref": "#/components/schemas/Trade"
+          },
+          "phone": {
+            "type": "string",
+            "nullable": true
+          },
+          "whatsApp": {
+            "type": "string",
+            "nullable": true
+          },
+          "address": {
+            "type": "string",
+            "nullable": true
+          },
+          "city": {
+            "type": "string",
+            "nullable": true
+          },
+          "timeZoneId": {
+            "type": "string"
+          },
+          "currency": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      },
+      "PublicBookingDto": {
+        "required": [
+          "business",
+          "canCancel",
+          "canReschedule",
+          "changeDeadline",
+          "clientName",
+          "durationMin",
+          "endAt",
+          "paidAmount",
+          "paymentStatus",
+          "ref",
+          "serviceId",
+          "serviceName",
+          "staffId",
+          "staffName",
+          "startAt",
+          "status",
+          "totalAmount"
+        ],
+        "type": "object",
+        "properties": {
+          "ref": {
+            "type": "string"
+          },
+          "status": {
+            "$ref": "#/components/schemas/BookingStatus"
+          },
+          "startAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "endAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "business": {
+            "$ref": "#/components/schemas/PublicBookingBusinessDto"
+          },
+          "serviceId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "serviceName": {
+            "type": "string"
+          },
+          "durationMin": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "staffId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "staffName": {
+            "type": "string"
+          },
+          "clientName": {
+            "type": "string"
+          },
+          "totalAmount": {
+            "type": "number",
+            "format": "double"
+          },
+          "paidAmount": {
+            "type": "number",
+            "format": "double"
+          },
+          "paymentStatus": {
+            "$ref": "#/components/schemas/PaymentStatusSummary"
+          },
+          "canCancel": {
+            "type": "boolean"
+          },
+          "canReschedule": {
+            "type": "boolean"
+          },
+          "changeDeadline": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "PublicBusinessDto": {
+        "required": [
+          "address",
+          "city",
+          "coverUrl",
+          "currency",
+          "logoUrl",
+          "name",
+          "openingHours",
+          "phone",
+          "rules",
+          "services",
+          "slug",
+          "staff",
+          "themeOverrides",
+          "timeZoneId",
+          "trade",
+          "whatsApp"
+        ],
+        "type": "object",
+        "properties": {
+          "slug": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "trade": {
+            "$ref": "#/components/schemas/Trade"
+          },
+          "city": {
+            "type": "string",
+            "nullable": true
+          },
+          "address": {
+            "type": "string",
+            "nullable": true
+          },
+          "phone": {
+            "type": "string",
+            "nullable": true
+          },
+          "whatsApp": {
+            "type": "string",
+            "nullable": true
+          },
+          "logoUrl": {
+            "type": "string",
+            "nullable": true
+          },
+          "coverUrl": {
+            "type": "string",
+            "nullable": true
+          },
+          "timeZoneId": {
+            "type": "string"
+          },
+          "currency": {
+            "type": "string"
+          },
+          "themeOverrides": {
+            "type": "string",
+            "nullable": true
+          },
+          "openingHours": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/HoursRangeDto"
+            }
+          },
+          "rules": {
+            "$ref": "#/components/schemas/BookingRulesDto"
+          },
+          "services": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PublicServiceDto"
+            }
+          },
+          "staff": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PublicStaffDto"
+            }
+          }
+        },
+        "additionalProperties": false
+      },
+      "PublicServiceDto": {
+        "required": [
+          "category",
+          "depositType",
+          "depositValue",
+          "description",
+          "durationMin",
+          "id",
+          "imageUrl",
+          "name",
+          "price",
+          "staffIds"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string",
+            "nullable": true
+          },
+          "category": {
+            "type": "string",
+            "nullable": true
+          },
+          "durationMin": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "price": {
+            "type": "number",
+            "format": "double"
+          },
+          "depositType": {
+            "$ref": "#/components/schemas/DepositType"
+          },
+          "depositValue": {
+            "type": "number",
+            "format": "double"
+          },
+          "imageUrl": {
+            "type": "string",
+            "nullable": true
+          },
+          "staffIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        },
+        "additionalProperties": false
+      },
+      "PublicStaffDto": {
+        "required": [
+          "bio",
+          "color",
+          "id",
+          "name",
+          "photoUrl"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "bio": {
+            "type": "string",
+            "nullable": true
+          },
+          "photoUrl": {
+            "type": "string",
+            "nullable": true
+          },
+          "color": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      },
+      "RescheduleBookingRequest": {
+        "required": [
+          "phone",
+          "staffId",
+          "startAt"
+        ],
+        "type": "object",
+        "properties": {
+          "phone": {
+            "type": "string"
+          },
+          "startAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "staffId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
           }
         },
         "additionalProperties": false
@@ -1222,6 +1985,31 @@
           },
           "applyToAllStaff": {
             "type": "boolean"
+          }
+        },
+        "additionalProperties": false
+      },
+      "SlotDto": {
+        "required": [
+          "staffIds",
+          "startAt",
+          "time"
+        ],
+        "type": "object",
+        "properties": {
+          "time": {
+            "type": "string"
+          },
+          "startAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "staffIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
           }
         },
         "additionalProperties": false

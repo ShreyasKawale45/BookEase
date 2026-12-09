@@ -24,5 +24,15 @@ export const routes: Routes = [
     canActivate: [authGuard, businessGuard],
     loadChildren: () => import('./features/dashboard/dashboard.routes').then((m) => m.DASHBOARD_ROUTES),
   },
+  // Public customer pages (anonymous; theme comes from the business's trade).
+  {
+    path: 'b/:slug',
+    loadChildren: () => import('./features/public/public.routes').then((m) => m.PUBLIC_BUSINESS_ROUTES),
+  },
+  {
+    path: 'booking/:ref',
+    loadComponent: () => import('./features/public/manage/booking-manage').then((m) => m.BookingManage),
+    title: 'Your booking',
+  },
   { path: '**', redirectTo: '' },
 ];

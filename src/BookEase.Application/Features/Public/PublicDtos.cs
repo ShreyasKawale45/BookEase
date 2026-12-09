@@ -1,0 +1,58 @@
+using System.Text.Json;
+using BookEase.Application.Common.Models;
+using BookEase.Domain.Enums;
+
+namespace BookEase.Application.Features.Public;
+
+// Public (anonymous) booking contract. Only customer-safe fields: no client lists, no secrets, no internal ids
+// beyond what the booking flow needs.
+
+public sealed record PublicServiceDto(
+    Guid Id, string Name, string? Description, string? Category, int DurationMin, decimal Price,
+    DepositType DepositType, decimal DepositValue, string? ImageUrl, IReadOnlyList<Guid> StaffIds);
+
+public sealed record PublicStaffDto(Guid Id, string Name, string? Bio, string? PhotoUrl, string Color);
+
+public sealed record BookingRulesDto(int LeadTimeMinutes, int MaxAdvanceDays, int SlotStepMinutes, int FreeCancellationHours);
+
+public sealed record PublicBusinessDto(
+    string Slug, string Name, Trade Trade, string? City, string? Address, string? Phone, string? WhatsApp,
+    string? LogoUrl, string? CoverUrl, string TimeZoneId, string Currency,
+    /// <summary>JSON object of theme token overrides (e.g. {"primary":"#..."}), or null.</summary>
+    string? ThemeOverrides,
+    IReadOnlyList<HoursRangeDto> OpeningHours, BookingRulesDto Rules,
+    IReadOnlyList<PublicServiceDto> Services, IReadOnlyList<PublicStaffDto> Staff);
+
+/// <summary>One bookable start time. <c>Time</c> is local "HH:mm" in the business time zone; <c>StartAt</c> is the exact instant.</summary>
+public sealed record SlotDto(string Time, DateTimeOffset StartAt, IReadOnlyList<Guid> StaffIds);
+
+public sealed record AvailabilityDto(string Date, string TimeZoneId, Guid ServiceId, Guid? StaffId, IReadOnlyList<SlotDto> Slots);
+
+public sealed record BookingClientInput(string Name, string Phone, string? Email);
+
+public sealed record CreatePublicBookingRequest(
+    Guid ServiceId,
+    /// <summary>Null = any available staff member.</summary>
+    Guid? StaffId,
+    DateTimeOffset StartAt,
+    BookingClientInput Client,
+    /// <summary>Answers to the trade intake form, keyed by intake field key.</summary>
+    Dictionary<string, JsonElement>? Intake,
+    string? Notes,
+    /// <summary>Honeypot: must be empty. Bots tend to fill every field.</summary>
+    string? Website);
+
+public sealed record PublicBookingBusinessDto(
+    string Slug, string Name, Trade Trade, string? Phone, string? WhatsApp, string? Address, string? City, string TimeZoneId, string Currency);
+
+public sealed record PublicBookingDto(
+    string Ref, BookingStatus Status, DateTimeOffset StartAt, DateTimeOffset EndAt,
+    PublicBookingBusinessDto Business,
+    Guid ServiceId, string ServiceName, int DurationMin,
+    Guid StaffId, string StaffName,
+    string ClientName, decimal TotalAmount, decimal PaidAmount, PaymentStatusSummary PaymentStatus,
+    bool CanCancel, bool CanReschedule, DateTimeOffset? ChangeDeadline);
+
+public sealed record CancelBookingRequest(string Phone, string? Reason);
+
+public sealed record RescheduleBookingRequest(string Phone, DateTimeOffset StartAt, Guid? StaffId);

@@ -4,6 +4,12 @@ import { Observable } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import {
   AuthResponse,
+  AvailabilityDto,
+  CancelBookingRequest,
+  CreatePublicBookingRequest,
+  PublicBookingDto,
+  PublicBusinessDto,
+  RescheduleBookingRequest,
   BusinessProfileDto,
   BusinessProfileUpdate,
   CreateBusinessRequest,
@@ -121,5 +127,35 @@ export class SettingsApi {
   }
   setHours(body: UpdateBusinessHoursRequest): Observable<HoursRangeDto[]> {
     return this.http.put<HoursRangeDto[]>(`${base}/settings/hours`, body);
+  }
+}
+
+/** Anonymous public booking endpoints (tenant resolved from the slug or booking reference). */
+@Injectable({ providedIn: 'root' })
+export class PublicApi {
+  private readonly http = inject(HttpClient);
+
+  business(slug: string): Observable<PublicBusinessDto> {
+    return this.http.get<PublicBusinessDto>(`${base}/public/b/${encodeURIComponent(slug)}`);
+  }
+  /** Free start times for a service on a business-local date (yyyy-MM-dd). No staffId = any available. */
+  availability(slug: string, serviceId: string, date: string, staffId?: string | null, rescheduleRef?: string | null): Observable<AvailabilityDto> {
+    let params = new HttpParams().append('serviceIds', serviceId).set('date', date);
+    if (staffId) params = params.set('staffId', staffId);
+    // Rescheduling: the booking being moved doesn't block its own neighbourhood.
+    if (rescheduleRef) params = params.set('rescheduleRef', rescheduleRef);
+    return this.http.get<AvailabilityDto>(`${base}/public/b/${encodeURIComponent(slug)}/availability`, { params });
+  }
+  createBooking(slug: string, body: CreatePublicBookingRequest): Observable<PublicBookingDto> {
+    return this.http.post<PublicBookingDto>(`${base}/public/b/${encodeURIComponent(slug)}/bookings`, body);
+  }
+  booking(ref: string): Observable<PublicBookingDto> {
+    return this.http.get<PublicBookingDto>(`${base}/public/bookings/${encodeURIComponent(ref)}`);
+  }
+  cancel(ref: string, body: CancelBookingRequest): Observable<PublicBookingDto> {
+    return this.http.post<PublicBookingDto>(`${base}/public/bookings/${encodeURIComponent(ref)}/cancel`, body);
+  }
+  reschedule(ref: string, body: RescheduleBookingRequest): Observable<PublicBookingDto> {
+    return this.http.post<PublicBookingDto>(`${base}/public/bookings/${encodeURIComponent(ref)}/reschedule`, body);
   }
 }

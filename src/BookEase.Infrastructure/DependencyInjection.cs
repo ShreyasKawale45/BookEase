@@ -51,6 +51,7 @@ public static class DependencyInjection
         services.AddScoped<ITokenService, TokenService>();
         services.AddScoped<IRefreshTokenService, RefreshTokenService>();
         services.AddScoped<DemoSeeder>();
+        services.AddScoped<IBookingTransaction, BookingTransaction>();
         return services;
     }
 }

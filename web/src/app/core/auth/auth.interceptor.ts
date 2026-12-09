@@ -4,6 +4,7 @@ import { Router } from '@angular/router';
 import { catchError, switchMap, throwError } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import { AuthService } from './auth.service';
+import { isPublicApi } from './public-routes';
 
 const API_PREFIX = `${environment.apiBaseUrl}/api/`;
 /** Endpoints that must never trigger the refresh-and-retry loop. */
@@ -18,10 +19,12 @@ function withAuth(req: HttpRequest<unknown>, token: string | null): HttpRequest<
 
 /**
  * Adds the Bearer token + credentials to API calls. On 401 it refreshes once (cookie) and retries;
- * if that fails the session is cleared and the user is sent to login.
+ * if that fails the session is cleared and the user is sent to login. Public (/api/public/*) calls pass through.
  */
 export const authInterceptor: HttpInterceptorFn = (req, next) => {
   if (!req.url.startsWith(API_PREFIX)) return next(req);
+  // Anonymous customer endpoints: no token, no cookies, never refresh or redirect to login.
+  if (isPublicApi(req.url)) return next(req);
 
   const auth = inject(AuthService);
   const router = inject(Router);

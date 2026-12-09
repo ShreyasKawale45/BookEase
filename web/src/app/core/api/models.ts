@@ -40,6 +40,24 @@ export type BusinessProfileDto = Api.BusinessProfileDto;
 export type BusinessProfileUpdate = Api.UpdateProfileCommand;
 export type UpdateBusinessHoursRequest = Api.SetBusinessHoursCommand;
 
+// ---------- Public booking (anonymous, tenant resolved from slug / reference) ----------
+export type BookingStatus = Api.BookingStatus;
+export type PaymentStatusSummary = Api.PaymentStatusSummary;
+export type BookingRulesDto = Api.BookingRulesDto;
+export type PublicServiceDto = Api.PublicServiceDto;
+export type PublicStaffDto = Api.PublicStaffDto;
+export type PublicBusinessDto = Api.PublicBusinessDto;
+/** time = business-local "HH:mm"; startAt = ISO instant with offset; staffIds = who is free then. */
+export type SlotDto = Api.SlotDto;
+export type AvailabilityDto = Api.AvailabilityDto;
+export type BookingClientInput = Api.BookingClientInput;
+/** `website` is a honeypot: always send null/empty from real users. */
+export type CreatePublicBookingRequest = Api.CreatePublicBookingRequest;
+export type PublicBookingBusinessDto = Api.PublicBookingBusinessDto;
+export type PublicBookingDto = Api.PublicBookingDto;
+export type CancelBookingRequest = Api.CancelBookingRequest;
+export type RescheduleBookingRequest = Api.RescheduleBookingRequest;
+
 // Compile-time guard: the API's trade enum and the theme registry must list the same trades.
 type Same<A, B> = [A] extends [B] ? ([B] extends [A] ? true : never) : never;
 export const TRADES_MATCH_API: Same<Trade, TradeId> = true;

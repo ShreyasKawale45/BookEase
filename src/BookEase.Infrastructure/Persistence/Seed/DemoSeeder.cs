@@ -1,4 +1,5 @@
 using System.Text.Json;
+using BookEase.Application.Common;
 using BookEase.Application.Common.Models;
 using BookEase.Domain.Entities;
 using BookEase.Domain.Enums;
@@ -103,7 +104,7 @@ public sealed class DemoSeeder(
 
         db.Clients.AddRange(d.Clients.Select(c => new Client
         {
-            BusinessId = business.Id, Name = c.Name, Phone = c.Phone, Email = c.Email,
+            BusinessId = business.Id, Name = c.Name, Phone = PhoneNumber.Normalize(c.Phone), Email = c.Email,
             Tags = JsonSerializer.Serialize(c.Tags),
             CustomFields = JsonSerializer.Serialize(c.Fields, BookingSettingsModel.Json)
         }));
