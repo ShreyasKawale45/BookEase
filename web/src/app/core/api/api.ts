@@ -1,8 +1,21 @@
-import { HttpClient, HttpParams } from '@angular/common/http';
+import { HttpClient, HttpParams, HttpResponse } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import {
+  BookingDetailDto,
+  BookingListItemDto,
+  BookingPage,
+  BookingSort,
+  ClientPage,
+  ClientProfileDto,
+  ClientSort,
+  ClientUpsertRequest,
+  CreateManualBookingRequest,
+  DashboardSummaryDto,
+  MoveBookingRequest,
+  UpdateBookingStatusRequest,
+  BookingStatus,
   AuthResponse,
   AvailabilityDto,
   CancelBookingRequest,
@@ -157,5 +170,109 @@ export class PublicApi {
   }
   reschedule(ref: string, body: RescheduleBookingRequest): Observable<PublicBookingDto> {
     return this.http.post<PublicBookingDto>(`${base}/public/bookings/${encodeURIComponent(ref)}/reschedule`, body);
+  }
+}
+
+// ---------- Dashboard (Phase 3) ----------
+
+/** Query for GET /api/bookings. from/to are ISO instants on StartAt (to exclusive). */
+export interface BookingQuery {
+  from?: string | null;
+  to?: string | null;
+  status?: BookingStatus[];
+  staffId?: string | null;
+  serviceId?: string | null;
+  clientId?: string | null;
+  search?: string | null;
+  sort?: BookingSort;
+  page?: number;
+  pageSize?: number;
+}
+
+export interface ClientQuery {
+  search?: string | null;
+  tag?: string | null;
+  lastVisitFrom?: string | null;
+  lastVisitTo?: string | null;
+  /** Only clients with no completed visit yet (lastVisit range ignored). */
+  neverVisited?: boolean | null;
+  sort?: ClientSort;
+  page?: number;
+  pageSize?: number;
+}
+
+/** HttpParams from a flat object: skips null/undefined/'' and repeats array values (status=a&status=b). */
+export function toParams(query: object): HttpParams {
+  let params = new HttpParams();
+  for (const [key, value] of Object.entries(query)) {
+    if (value === null || value === undefined || value === '') continue;
+    if (Array.isArray(value)) {
+      for (const v of value) params = params.append(key, String(v));
+    } else {
+      params = params.set(key, String(value));
+    }
+  }
+  return params;
+}
+
+@Injectable({ providedIn: 'root' })
+export class DashboardApi {
+  private readonly http = inject(HttpClient);
+
+  /** date = business-local yyyy-MM-dd (default today). */
+  summary(date?: string | null, periodDays = 7): Observable<DashboardSummaryDto> {
+    return this.http.get<DashboardSummaryDto>(`${base}/dashboard/summary`, { params: toParams({ date, periodDays }) });
+  }
+}
+
+@Injectable({ providedIn: 'root' })
+export class BookingsApi {
+  private readonly http = inject(HttpClient);
+
+  list(query: BookingQuery): Observable<BookingPage> {
+    return this.http.get<BookingPage>(`${base}/bookings`, { params: toParams(query) });
+  }
+  get(id: string): Observable<BookingDetailDto> {
+    return this.http.get<BookingDetailDto>(`${base}/bookings/${id}`);
+  }
+  create(body: CreateManualBookingRequest): Observable<BookingDetailDto> {
+    return this.http.post<BookingDetailDto>(`${base}/bookings`, body);
+  }
+  setStatus(id: string, body: UpdateBookingStatusRequest): Observable<BookingListItemDto> {
+    return this.http.patch<BookingListItemDto>(`${base}/bookings/${id}/status`, body);
+  }
+  move(id: string, body: MoveBookingRequest): Observable<BookingListItemDto> {
+    return this.http.patch<BookingListItemDto>(`${base}/bookings/${id}/schedule`, body);
+  }
+  setNotes(id: string, notes: string | null): Observable<BookingListItemDto> {
+    return this.http.patch<BookingListItemDto>(`${base}/bookings/${id}/notes`, { notes });
+  }
+}
+
+@Injectable({ providedIn: 'root' })
+export class ClientsApi {
+  private readonly http = inject(HttpClient);
+
+  list(query: ClientQuery): Observable<ClientPage> {
+    return this.http.get<ClientPage>(`${base}/clients`, { params: toParams(query) });
+  }
+  tags(): Observable<string[]> {
+    return this.http.get<string[]>(`${base}/clients/tags`);
+  }
+  /** CSV of all clients matching the filters (paging ignored). */
+  export(query: Omit<ClientQuery, 'sort' | 'page' | 'pageSize'>): Observable<HttpResponse<Blob>> {
+    return this.http.get(`${base}/clients/export`, { params: toParams(query), responseType: 'blob', observe: 'response' });
+  }
+  get(id: string): Observable<ClientProfileDto> {
+    return this.http.get<ClientProfileDto>(`${base}/clients/${id}`);
+  }
+  create(body: ClientUpsertRequest): Observable<ClientProfileDto> {
+    return this.http.post<ClientProfileDto>(`${base}/clients`, body);
+  }
+  update(id: string, body: ClientUpsertRequest): Observable<ClientProfileDto> {
+    return this.http.put<ClientProfileDto>(`${base}/clients/${id}`, body);
+  }
+  delete(id: string): Observable<void> {
+    return this.http.delete<void>(`${base}/clients/${id}`);
   }
 }

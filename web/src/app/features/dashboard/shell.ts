@@ -22,9 +22,9 @@ interface NavItem {
 
 const NAV: NavItem[] = [
   { path: '/app', icon: 'home', label: 'Dashboard', exact: true },
-  { path: '/app/calendar', icon: 'calendar', label: 'Calendar', soon: true },
-  { path: '/app/bookings', icon: 'list', vocab: 'booking', soon: true },
-  { path: '/app/clients', icon: 'users', vocab: 'client', soon: true },
+  { path: '/app/calendar', icon: 'calendar', label: 'Calendar' },
+  { path: '/app/bookings', icon: 'list', vocab: 'booking' },
+  { path: '/app/clients', icon: 'users', vocab: 'client' },
   { path: '/app/services', icon: 'tag', vocab: 'service' },
   { path: '/app/staff', icon: 'user', vocab: 'staff' },
   { path: '/app/payments', icon: 'wallet', label: 'Payments', soon: true },

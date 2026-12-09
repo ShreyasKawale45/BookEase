@@ -99,9 +99,11 @@ builder.Services.AddSwaggerGen(o =>
 {
     o.SwaggerDoc("v1", new OpenApiInfo { Title = "BookEase API", Version = "v1" });
     o.SupportNonNullableReferenceTypes();
+    // Lets nullable object properties be marked nullable (a bare $ref cannot carry "nullable").
+    o.UseAllOfToExtendReferenceSchemas();
     o.NonNullableReferenceTypesAsRequired();
     o.SchemaFilter<AllPropertiesRequiredSchemaFilter>();
-    o.CustomSchemaIds(t => t.FullName!.Split('.').Last().Replace('+', '_'));
+    o.CustomSchemaIds(SchemaId);
     var xml = Path.Combine(AppContext.BaseDirectory, "BookEase.Api.xml");
     if (File.Exists(xml)) o.IncludeXmlComments(xml);
     var scheme = new OpenApiSecurityScheme
@@ -147,6 +149,11 @@ static async Task InitializeDatabaseAsync(WebApplication app)
     await db.Database.MigrateAsync();
     await scope.ServiceProvider.GetRequiredService<DemoSeeder>().SeedAsync();
 }
+
+// Short schema names: "ServiceDto", nested "Controller_Request", generics "PagedResultOfClientListItemDto".
+static string SchemaId(Type t) => t.IsGenericType
+    ? t.Name[..t.Name.IndexOf('`')] + "Of" + string.Concat(t.GetGenericArguments().Select(SchemaId))
+    : t.FullName!.Split('.').Last().Replace('+', '_');
 
 /// <summary>Exposed for WebApplicationFactory in integration tests.</summary>
 public partial class Program;

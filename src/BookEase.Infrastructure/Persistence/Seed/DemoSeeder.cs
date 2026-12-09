@@ -23,7 +23,7 @@ public sealed class SeedOptions
 
 /// <summary>Idempotent demo data: roles, a super admin and one business per trade with staff, hours,
 /// services and clients (with trade-specific custom fields). Owner logins are owner@{slug}.demo.</summary>
-public sealed class DemoSeeder(
+public sealed partial class DemoSeeder(
     AppDbContext db,
     UserManager<AppUser> users,
     RoleManager<IdentityRole<Guid>> roles,
@@ -54,6 +54,9 @@ public sealed class DemoSeeder(
             await SeedBusinessAsync(demo, opt.DemoPassword, ct);
             logger.LogInformation("Seeded demo business {Slug} ({Trade})", demo.Slug, demo.Trade);
         }
+
+        for (var i = 0; i < DemoData.All.Length; i++)
+            await SeedHistoryAsync(DemoData.All[i].Slug, i, ct);
     }
 
     private async Task SeedBusinessAsync(DemoBusiness d, string password, CancellationToken ct)

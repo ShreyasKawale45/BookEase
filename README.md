@@ -84,6 +84,7 @@ Seeded when `Seed:Enabled` is true (Development, Docker). The password is `Seed:
 | Super admin | — | `admin@bookease.demo` |
 
 Each demo business has 2–3 staff with weekly hours, 3–5 services (some with deposits) and clients with trade-specific fields.
+On first start the seeder also adds about 25 extra clients and 200–480 bookings per business (45 days back to 2 days ahead, mixed statuses), so the dashboard, calendar and client profiles have data. It never overlaps existing bookings and runs once per business.
 
 ## Tests
 
@@ -121,7 +122,7 @@ dotnet ef database update -p src/BookEase.Infrastructure -s src/BookEase.Api
 - `TenantSaveChangesInterceptor` stamps `BusinessId` on new rows, blocks writes to another tenant's rows, prevents changing `BusinessId`, and maintains `CreatedAt`/`UpdatedAt`.
 - Dashboard endpoints require the `BusinessMember` policy; mutations require `Owner`.
 
-## API (Phase 0–1)
+## API (Phases 1–3)
 
 | Method | Path | Notes |
 |---|---|---|
@@ -137,6 +138,14 @@ dotnet ef database update -p src/BookEase.Infrastructure -s src/BookEase.Api
 | POST | `/api/public/b/{slug}/bookings` | create booking (honeypot `website` must be empty) |
 | GET | `/api/public/bookings/{ref}` | view booking |
 | POST | `/api/public/bookings/{ref}/cancel`, `/reschedule` | customer proves ownership with the booking phone number |
+| GET | `/api/dashboard/summary?date=&periodDays=` | today's timeline, next up, stat cards vs the previous period |
+| GET | `/api/bookings?from=&to=&status=&staffId=&serviceId=&clientId=&search=&sort=&page=&pageSize=` | bookings table and calendar ranges |
+| GET/POST | `/api/bookings/{id}`, `/api/bookings` | booking detail with history; manual booking |
+| PATCH | `/api/bookings/{id}/status`, `/schedule`, `/notes` | status change, drag-to-reschedule, notes |
+| GET/POST/PUT/DELETE | `/api/clients`, `/api/clients/{id}` | clients list (search, tag, last visit), profile with visit history |
+| GET | `/api/clients/tags`, `/api/clients/export` | tag list; CSV export of the filtered list |
+
+409 responses carry a `code` (`slot_taken`, `time_off`, `outside_hours`, `not_changeable`, `duplicate_phone`, `has_bookings`). Owner bookings and moves may go outside working hours with `allowOutsideHours: true`, but never over another booking (buffers included) or time off. Until Phase 4 records payments, "revenue" and "total spent" are the value of completed bookings.
 
 ### Availability and double-booking protection
 

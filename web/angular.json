@@ -31,6 +31,8 @@
             ],
             "styles": [
               "node_modules/@angular/cdk/overlay-prebuilt.css",
+              "node_modules/@fullcalendar/angular/skeleton.css",
+              "node_modules/@fullcalendar/angular/themes/classic/theme.css",
               "src/styles.css"
             ],
             "allowedCommonJsDependencies": [

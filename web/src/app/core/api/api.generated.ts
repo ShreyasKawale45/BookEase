@@ -40,12 +40,52 @@ export interface BookingClientInput {
     email: string | null;
 }
 
+export interface BookingDetailDto {
+    booking: BookingListItemDto;
+    clientEmail: string | null;
+    intake: { [key: string]: any; } | null;
+    history: BookingEventDto[];
+}
+
+export interface BookingEventDto {
+    action: string;
+    at: string;
+    data: string | null;
+}
+
+export interface BookingListItemDto {
+    id: string;
+    ref: string;
+    startAt: string;
+    endAt: string;
+    status: BookingStatus;
+    source: BookingSource;
+    serviceId: string;
+    serviceName: string;
+    durationMin: number;
+    staffId: string;
+    staffName: string;
+    staffColor: string;
+    clientId: string;
+    clientName: string;
+    clientPhone: string;
+    totalAmount: number;
+    paidAmount: number;
+    paymentStatus: PaymentStatusSummary;
+    notes: string | null;
+    createdAt: string;
+}
+
 export interface BookingRulesDto {
     leadTimeMinutes: number;
     maxAdvanceDays: number;
     slotStepMinutes: number;
     freeCancellationHours: number;
 }
+
+export type BookingSort = "startAsc" | "startDesc" | "createdDesc";
+
+export type BookingSource = "online" | "manual";
 
 export type BookingStatus = "pendingPayment" | "pending" | "confirmed" | "completed" | "cancelled" | "noShow";
 
@@ -80,6 +120,54 @@ export interface CancelBookingRequest {
     reason: string | null;
 }
 
+export interface ClientListItemDto {
+    id: string;
+    name: string;
+    phone: string;
+    email: string | null;
+    tags: string[];
+    visits: number;
+    lastVisit: string | null;
+    nextVisit: string | null;
+    totalSpent: number;
+    createdAt: string;
+}
+
+export interface ClientProfileDto {
+    id: string;
+    name: string;
+    phone: string;
+    email: string | null;
+    notes: string | null;
+    tags: string[];
+    customFields: { [key: string]: any; };
+    createdAt: string;
+    stats: ClientStatsDto;
+    history: BookingListItemDto[];
+}
+
+export type ClientSort = "name" | "lastVisitDesc" | "totalSpentDesc" | "createdDesc";
+
+export interface ClientStatsDto {
+    visits: number;
+    upcoming: number;
+    noShows: number;
+    cancellations: number;
+    totalSpent: number;
+    firstVisit: string | null;
+    lastVisit: string | null;
+    nextVisit: string | null;
+}
+
+export interface ClientUpsertRequest {
+    name: string;
+    phone: string;
+    email: string | null;
+    notes: string | null;
+    tags: string[] | null;
+    customFields: { [key: string]: any; } | null;
+}
+
 export interface CreateBusinessCommand {
     trade: Trade;
     name: string;
@@ -94,6 +182,18 @@ export interface CreateBusinessCommand {
     services: ServicePresetInput[];
 }
 
+export interface CreateManualBookingRequest {
+    serviceId: string;
+    staffId: string;
+    startAt: string;
+    clientId: string | null;
+    newClient: NewClientInput | null;
+    notes: string | null;
+    intake: { [key: string]: any; } | null;
+    status: BookingStatus;
+    allowOutsideHours: boolean;
+}
+
 export interface CreatePublicBookingRequest {
     serviceId: string;
     staffId: string | null;
@@ -102,6 +202,24 @@ export interface CreatePublicBookingRequest {
     intake: { [key: string]: any; } | null;
     notes: string | null;
     website: string | null;
+}
+
+export interface DashboardStatsDto {
+    periodDays: number;
+    bookings: StatDto;
+    revenue: StatDto;
+    noShows: StatDto;
+    newClients: StatDto;
+}
+
+export interface DashboardSummaryDto {
+    date: string;
+    timeZoneId: string;
+    currency: string;
+    today: TodayDto;
+    timeline: BookingListItemDto[];
+    nextUp: BookingListItemDto[];
+    stats: DashboardStatsDto;
 }
 
 export type DepositType = "none" | "fixed" | "percent";
@@ -117,7 +235,33 @@ export interface MeDto {
     fullName: string;
     email: string;
     roles: string[];
-    business: BusinessSummaryDto;
+    business: BusinessSummaryDto | null;
+}
+
+export interface MoveBookingRequest {
+    startAt: string;
+    staffId: string;
+    allowOutsideHours: boolean;
+}
+
+export interface NewClientInput {
+    name: string;
+    phone: string;
+    email: string | null;
+}
+
+export interface PagedResultOfBookingListItemDto {
+    items: BookingListItemDto[];
+    total: number;
+    page: number;
+    pageSize: number;
+}
+
+export interface PagedResultOfClientListItemDto {
+    items: ClientListItemDto[];
+    total: number;
+    page: number;
+    pageSize: number;
 }
 
 export type PaymentStatusSummary = "unpaid" | "partial" | "paid" | "refunded";
@@ -282,7 +426,30 @@ export interface StaffUpsertRequest {
     serviceIds: string[];
 }
 
+export interface StatDto {
+    value: number;
+    previous: number;
+}
+
+export interface TodayDto {
+    total: number;
+    completed: number;
+    upcoming: number;
+    noShows: number;
+    cancelled: number;
+    expectedRevenue: number;
+}
+
 export type Trade = "salon" | "physio" | "tutor" | "driving" | "detailing" | "pet";
+
+export interface UpdateBookingNotesRequest {
+    notes: string | null;
+}
+
+export interface UpdateBookingStatusRequest {
+    status: BookingStatus;
+    reason: string | null;
+}
 
 export interface UpdateProfileCommand {
     name: string;
@@ -295,4 +462,11 @@ export interface UpdateProfileCommand {
     currency: string;
     logoUrl: string | null;
     coverUrl: string | null;
+}
+
+export interface FileResponse {
+    data: Blob;
+    status: number;
+    fileName?: string;
+    headers?: { [name: string]: any };
 }

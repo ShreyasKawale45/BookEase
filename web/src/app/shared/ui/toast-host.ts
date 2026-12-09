@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, ElementRef, effect, inject } from '@angular/core';
 import { ToastService } from '../../core/toast/toast.service';
 import { Icon } from './icon';
 
@@ -10,7 +10,21 @@ import { Icon } from './icon';
     class:
       'pointer-events-none fixed inset-x-0 bottom-4 z-[2000] flex flex-col items-center gap-2 px-4 sm:inset-x-auto sm:right-6 sm:bottom-6 sm:items-end',
     'aria-live': 'polite',
+    popover: 'manual',
   },
+  styles: `
+    /* Reset the UA popover box; positioning comes from the host classes. */
+    :host:popover-open {
+      top: auto;
+      width: auto;
+      height: auto;
+      margin: 0;
+      border: 0;
+      background: transparent;
+      color: inherit;
+      overflow: visible;
+    }
+  `,
   template: `
     @for (t of toasts.toasts(); track t.id) {
       <div
@@ -37,4 +51,20 @@ import { Icon } from './icon';
 })
 export class ToastHost {
   protected readonly toasts = inject(ToastService);
+
+  constructor() {
+    // Dialogs live in the browser's top layer (CDK overlays use the Popover API), where z-index
+    // can't reach. The host is a manual popover too; re-showing it on each new toast moves it to
+    // the top of the top layer, so toasts stay visible above open drawers and modals.
+    const host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
+    let count = 0;
+    effect(() => {
+      const n = this.toasts.toasts().length;
+      if (n > count && typeof host.showPopover === 'function') {
+        if (host.matches(':popover-open')) host.hidePopover();
+        host.showPopover();
+      }
+      count = n;
+    });
+  }
 }

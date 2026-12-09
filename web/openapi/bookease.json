@@ -14,17 +14,29 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/AuthController_RegisterRequest"
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/AuthController_RegisterRequest"
+                  }
+                ]
               }
             },
             "text/json": {
               "schema": {
-                "$ref": "#/components/schemas/AuthController_RegisterRequest"
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/AuthController_RegisterRequest"
+                  }
+                ]
               }
             },
             "application/*+json": {
               "schema": {
-                "$ref": "#/components/schemas/AuthController_RegisterRequest"
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/AuthController_RegisterRequest"
+                  }
+                ]
               }
             }
           }
@@ -52,17 +64,29 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/AuthController_LoginRequest"
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/AuthController_LoginRequest"
+                  }
+                ]
               }
             },
             "text/json": {
               "schema": {
-                "$ref": "#/components/schemas/AuthController_LoginRequest"
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/AuthController_LoginRequest"
+                  }
+                ]
               }
             },
             "application/*+json": {
               "schema": {
-                "$ref": "#/components/schemas/AuthController_LoginRequest"
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/AuthController_LoginRequest"
+                  }
+                ]
               }
             }
           }
@@ -132,6 +156,750 @@
         }
       }
     },
+    "/api/bookings": {
+      "get": {
+        "tags": [
+          "Bookings"
+        ],
+        "summary": "Bookings filtered by StartAt range (to exclusive), status (repeatable), staff, service, client, and a search over\r\n            ref / client name / phone. pageSize max 500 (calendar ranges).",
+        "parameters": [
+          {
+            "name": "from",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "schema": {
+              "type": "array",
+              "items": {
+                "$ref": "#/components/schemas/BookingStatus"
+              }
+            }
+          },
+          {
+            "name": "staffId",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "serviceId",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "clientId",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "search",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "schema": {
+              "allOf": [
+                {
+                  "$ref": "#/components/schemas/BookingSort"
+                }
+              ],
+              "default": "startAsc"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 1
+            }
+          },
+          {
+            "name": "pageSize",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 50
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PagedResultOfBookingListItemDto"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Bookings"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/CreateManualBookingRequest"
+                  }
+                ]
+              }
+            },
+            "text/json": {
+              "schema": {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/CreateManualBookingRequest"
+                  }
+                ]
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/CreateManualBookingRequest"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BookingDetailDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/bookings/{id}": {
+      "get": {
+        "tags": [
+          "Bookings"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BookingDetailDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/bookings/{id}/status": {
+      "patch": {
+        "tags": [
+          "Bookings"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/UpdateBookingStatusRequest"
+                  }
+                ]
+              }
+            },
+            "text/json": {
+              "schema": {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/UpdateBookingStatusRequest"
+                  }
+                ]
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/UpdateBookingStatusRequest"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BookingListItemDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/bookings/{id}/schedule": {
+      "patch": {
+        "tags": [
+          "Bookings"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/MoveBookingRequest"
+                  }
+                ]
+              }
+            },
+            "text/json": {
+              "schema": {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/MoveBookingRequest"
+                  }
+                ]
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/MoveBookingRequest"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BookingListItemDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/bookings/{id}/notes": {
+      "patch": {
+        "tags": [
+          "Bookings"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/UpdateBookingNotesRequest"
+                  }
+                ]
+              }
+            },
+            "text/json": {
+              "schema": {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/UpdateBookingNotesRequest"
+                  }
+                ]
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/UpdateBookingNotesRequest"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BookingListItemDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/clients": {
+      "get": {
+        "tags": [
+          "Clients"
+        ],
+        "parameters": [
+          {
+            "name": "search",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "tag",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "lastVisitFrom",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "name": "lastVisitTo",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "name": "neverVisited",
+            "in": "query",
+            "schema": {
+              "type": "boolean",
+              "default": false
+            }
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "schema": {
+              "allOf": [
+                {
+                  "$ref": "#/components/schemas/ClientSort"
+                }
+              ],
+              "default": "name"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 1
+            }
+          },
+          {
+            "name": "pageSize",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 25
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PagedResultOfClientListItemDto"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Clients"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/ClientUpsertRequest"
+                  }
+                ]
+              }
+            },
+            "text/json": {
+              "schema": {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/ClientUpsertRequest"
+                  }
+                ]
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/ClientUpsertRequest"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClientProfileDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/clients/tags": {
+      "get": {
+        "tags": [
+          "Clients"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/clients/export": {
+      "get": {
+        "tags": [
+          "Clients"
+        ],
+        "summary": "CSV of the clients matching the same filters as the list (all pages).",
+        "parameters": [
+          {
+            "name": "search",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "tag",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "lastVisitFrom",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "name": "lastVisitTo",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "name": "neverVisited",
+            "in": "query",
+            "schema": {
+              "type": "boolean",
+              "default": false
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/csv": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/clients/{id}": {
+      "get": {
+        "tags": [
+          "Clients"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClientProfileDto"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "Clients"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/ClientUpsertRequest"
+                  }
+                ]
+              }
+            },
+            "text/json": {
+              "schema": {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/ClientUpsertRequest"
+                  }
+                ]
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/ClientUpsertRequest"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClientProfileDto"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Clients"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/dashboard/summary": {
+      "get": {
+        "tags": [
+          "Dashboard"
+        ],
+        "summary": "Today's timeline and stat cards. `date` (yyyy-MM-dd, business-local) defaults to today; periodDays 1–90.",
+        "parameters": [
+          {
+            "name": "date",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "periodDays",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 7
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DashboardSummaryDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/onboarding/slug-check": {
       "get": {
         "tags": [
@@ -170,17 +938,29 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/CreateBusinessCommand"
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/CreateBusinessCommand"
+                  }
+                ]
               }
             },
             "text/json": {
               "schema": {
-                "$ref": "#/components/schemas/CreateBusinessCommand"
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/CreateBusinessCommand"
+                  }
+                ]
               }
             },
             "application/*+json": {
               "schema": {
-                "$ref": "#/components/schemas/CreateBusinessCommand"
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/CreateBusinessCommand"
+                  }
+                ]
               }
             }
           }
@@ -310,17 +1090,29 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/CreatePublicBookingRequest"
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/CreatePublicBookingRequest"
+                  }
+                ]
               }
             },
             "text/json": {
               "schema": {
-                "$ref": "#/components/schemas/CreatePublicBookingRequest"
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/CreatePublicBookingRequest"
+                  }
+                ]
               }
             },
             "application/*+json": {
               "schema": {
-                "$ref": "#/components/schemas/CreatePublicBookingRequest"
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/CreatePublicBookingRequest"
+                  }
+                ]
               }
             }
           }
@@ -387,17 +1179,29 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/CancelBookingRequest"
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/CancelBookingRequest"
+                  }
+                ]
               }
             },
             "text/json": {
               "schema": {
-                "$ref": "#/components/schemas/CancelBookingRequest"
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/CancelBookingRequest"
+                  }
+                ]
               }
             },
             "application/*+json": {
               "schema": {
-                "$ref": "#/components/schemas/CancelBookingRequest"
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/CancelBookingRequest"
+                  }
+                ]
               }
             }
           }
@@ -435,17 +1239,29 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/RescheduleBookingRequest"
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/RescheduleBookingRequest"
+                  }
+                ]
               }
             },
             "text/json": {
               "schema": {
-                "$ref": "#/components/schemas/RescheduleBookingRequest"
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/RescheduleBookingRequest"
+                  }
+                ]
               }
             },
             "application/*+json": {
               "schema": {
-                "$ref": "#/components/schemas/RescheduleBookingRequest"
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/RescheduleBookingRequest"
+                  }
+                ]
               }
             }
           }
@@ -493,17 +1309,29 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/ServiceUpsertRequest"
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/ServiceUpsertRequest"
+                  }
+                ]
               }
             },
             "text/json": {
               "schema": {
-                "$ref": "#/components/schemas/ServiceUpsertRequest"
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/ServiceUpsertRequest"
+                  }
+                ]
               }
             },
             "application/*+json": {
               "schema": {
-                "$ref": "#/components/schemas/ServiceUpsertRequest"
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/ServiceUpsertRequest"
+                  }
+                ]
               }
             }
           }
@@ -570,17 +1398,29 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/ServiceUpsertRequest"
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/ServiceUpsertRequest"
+                  }
+                ]
               }
             },
             "text/json": {
               "schema": {
-                "$ref": "#/components/schemas/ServiceUpsertRequest"
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/ServiceUpsertRequest"
+                  }
+                ]
               }
             },
             "application/*+json": {
               "schema": {
-                "$ref": "#/components/schemas/ServiceUpsertRequest"
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/ServiceUpsertRequest"
+                  }
+                ]
               }
             }
           }
@@ -629,17 +1469,29 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/ServicesController_ReorderRequest"
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/ServicesController_ReorderRequest"
+                  }
+                ]
               }
             },
             "text/json": {
               "schema": {
-                "$ref": "#/components/schemas/ServicesController_ReorderRequest"
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/ServicesController_ReorderRequest"
+                  }
+                ]
               }
             },
             "application/*+json": {
               "schema": {
-                "$ref": "#/components/schemas/ServicesController_ReorderRequest"
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/ServicesController_ReorderRequest"
+                  }
+                ]
               }
             }
           }
@@ -677,17 +1529,29 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/UpdateProfileCommand"
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/UpdateProfileCommand"
+                  }
+                ]
               }
             },
             "text/json": {
               "schema": {
-                "$ref": "#/components/schemas/UpdateProfileCommand"
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/UpdateProfileCommand"
+                  }
+                ]
               }
             },
             "application/*+json": {
               "schema": {
-                "$ref": "#/components/schemas/UpdateProfileCommand"
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/UpdateProfileCommand"
+                  }
+                ]
               }
             }
           }
@@ -735,17 +1599,29 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/SetBusinessHoursCommand"
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/SetBusinessHoursCommand"
+                  }
+                ]
               }
             },
             "text/json": {
               "schema": {
-                "$ref": "#/components/schemas/SetBusinessHoursCommand"
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/SetBusinessHoursCommand"
+                  }
+                ]
               }
             },
             "application/*+json": {
               "schema": {
-                "$ref": "#/components/schemas/SetBusinessHoursCommand"
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/SetBusinessHoursCommand"
+                  }
+                ]
               }
             }
           }
@@ -796,17 +1672,29 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/StaffUpsertRequest"
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/StaffUpsertRequest"
+                  }
+                ]
               }
             },
             "text/json": {
               "schema": {
-                "$ref": "#/components/schemas/StaffUpsertRequest"
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/StaffUpsertRequest"
+                  }
+                ]
               }
             },
             "application/*+json": {
               "schema": {
-                "$ref": "#/components/schemas/StaffUpsertRequest"
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/StaffUpsertRequest"
+                  }
+                ]
               }
             }
           }
@@ -873,17 +1761,29 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/StaffUpsertRequest"
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/StaffUpsertRequest"
+                  }
+                ]
               }
             },
             "text/json": {
               "schema": {
-                "$ref": "#/components/schemas/StaffUpsertRequest"
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/StaffUpsertRequest"
+                  }
+                ]
               }
             },
             "application/*+json": {
               "schema": {
-                "$ref": "#/components/schemas/StaffUpsertRequest"
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/StaffUpsertRequest"
+                  }
+                ]
               }
             }
           }
@@ -974,17 +1874,29 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/StaffController_SetHoursRequest"
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/StaffController_SetHoursRequest"
+                  }
+                ]
               }
             },
             "text/json": {
               "schema": {
-                "$ref": "#/components/schemas/StaffController_SetHoursRequest"
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/StaffController_SetHoursRequest"
+                  }
+                ]
               }
             },
             "application/*+json": {
               "schema": {
-                "$ref": "#/components/schemas/StaffController_SetHoursRequest"
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/StaffController_SetHoursRequest"
+                  }
+                ]
               }
             }
           }
@@ -1061,7 +1973,11 @@
             "format": "date-time"
           },
           "user": {
-            "$ref": "#/components/schemas/MeDto"
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/MeDto"
+              }
+            ]
           }
         },
         "additionalProperties": false
@@ -1121,6 +2037,173 @@
         },
         "additionalProperties": false
       },
+      "BookingDetailDto": {
+        "required": [
+          "booking",
+          "clientEmail",
+          "history",
+          "intake"
+        ],
+        "type": "object",
+        "properties": {
+          "booking": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/BookingListItemDto"
+              }
+            ]
+          },
+          "clientEmail": {
+            "type": "string",
+            "nullable": true
+          },
+          "intake": {
+            "type": "object",
+            "additionalProperties": { },
+            "nullable": true
+          },
+          "history": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BookingEventDto"
+            }
+          }
+        },
+        "additionalProperties": false
+      },
+      "BookingEventDto": {
+        "required": [
+          "action",
+          "at",
+          "data"
+        ],
+        "type": "object",
+        "properties": {
+          "action": {
+            "type": "string"
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "data": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "BookingListItemDto": {
+        "required": [
+          "clientId",
+          "clientName",
+          "clientPhone",
+          "createdAt",
+          "durationMin",
+          "endAt",
+          "id",
+          "notes",
+          "paidAmount",
+          "paymentStatus",
+          "ref",
+          "serviceId",
+          "serviceName",
+          "source",
+          "staffColor",
+          "staffId",
+          "staffName",
+          "startAt",
+          "status",
+          "totalAmount"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "ref": {
+            "type": "string"
+          },
+          "startAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "endAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "status": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/BookingStatus"
+              }
+            ]
+          },
+          "source": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/BookingSource"
+              }
+            ]
+          },
+          "serviceId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "serviceName": {
+            "type": "string"
+          },
+          "durationMin": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "staffId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "staffName": {
+            "type": "string"
+          },
+          "staffColor": {
+            "type": "string"
+          },
+          "clientId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "clientName": {
+            "type": "string"
+          },
+          "clientPhone": {
+            "type": "string"
+          },
+          "totalAmount": {
+            "type": "number",
+            "format": "double"
+          },
+          "paidAmount": {
+            "type": "number",
+            "format": "double"
+          },
+          "paymentStatus": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PaymentStatusSummary"
+              }
+            ]
+          },
+          "notes": {
+            "type": "string",
+            "nullable": true
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "additionalProperties": false
+      },
       "BookingRulesDto": {
         "required": [
           "freeCancellationHours",
@@ -1148,6 +2231,21 @@
           }
         },
         "additionalProperties": false
+      },
+      "BookingSort": {
+        "enum": [
+          "startAsc",
+          "startDesc",
+          "createdDesc"
+        ],
+        "type": "string"
+      },
+      "BookingSource": {
+        "enum": [
+          "online",
+          "manual"
+        ],
+        "type": "string"
       },
       "BookingStatus": {
         "enum": [
@@ -1189,7 +2287,11 @@
             "type": "string"
           },
           "trade": {
-            "$ref": "#/components/schemas/Trade"
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Trade"
+              }
+            ]
           },
           "phone": {
             "type": "string",
@@ -1251,7 +2353,11 @@
             "type": "string"
           },
           "trade": {
-            "$ref": "#/components/schemas/Trade"
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Trade"
+              }
+            ]
           },
           "city": {
             "type": "string",
@@ -1283,6 +2389,229 @@
         },
         "additionalProperties": false
       },
+      "ClientListItemDto": {
+        "required": [
+          "createdAt",
+          "email",
+          "id",
+          "lastVisit",
+          "name",
+          "nextVisit",
+          "phone",
+          "tags",
+          "totalSpent",
+          "visits"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "phone": {
+            "type": "string"
+          },
+          "email": {
+            "type": "string",
+            "nullable": true
+          },
+          "tags": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "visits": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "lastVisit": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "nextVisit": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "totalSpent": {
+            "type": "number",
+            "format": "double"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "additionalProperties": false
+      },
+      "ClientProfileDto": {
+        "required": [
+          "createdAt",
+          "customFields",
+          "email",
+          "history",
+          "id",
+          "name",
+          "notes",
+          "phone",
+          "stats",
+          "tags"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "phone": {
+            "type": "string"
+          },
+          "email": {
+            "type": "string",
+            "nullable": true
+          },
+          "notes": {
+            "type": "string",
+            "nullable": true
+          },
+          "tags": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "customFields": {
+            "type": "object",
+            "additionalProperties": { }
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "stats": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ClientStatsDto"
+              }
+            ]
+          },
+          "history": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BookingListItemDto"
+            }
+          }
+        },
+        "additionalProperties": false
+      },
+      "ClientSort": {
+        "enum": [
+          "name",
+          "lastVisitDesc",
+          "totalSpentDesc",
+          "createdDesc"
+        ],
+        "type": "string"
+      },
+      "ClientStatsDto": {
+        "required": [
+          "cancellations",
+          "firstVisit",
+          "lastVisit",
+          "nextVisit",
+          "noShows",
+          "totalSpent",
+          "upcoming",
+          "visits"
+        ],
+        "type": "object",
+        "properties": {
+          "visits": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "upcoming": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "noShows": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "cancellations": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "totalSpent": {
+            "type": "number",
+            "format": "double"
+          },
+          "firstVisit": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "lastVisit": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "nextVisit": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "ClientUpsertRequest": {
+        "required": [
+          "customFields",
+          "email",
+          "name",
+          "notes",
+          "phone",
+          "tags"
+        ],
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "phone": {
+            "type": "string"
+          },
+          "email": {
+            "type": "string",
+            "nullable": true
+          },
+          "notes": {
+            "type": "string",
+            "nullable": true
+          },
+          "tags": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "nullable": true
+          },
+          "customFields": {
+            "type": "object",
+            "additionalProperties": { },
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
       "CreateBusinessCommand": {
         "required": [
           "address",
@@ -1300,7 +2629,11 @@
         "type": "object",
         "properties": {
           "trade": {
-            "$ref": "#/components/schemas/Trade"
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Trade"
+              }
+            ]
           },
           "name": {
             "type": "string"
@@ -1343,6 +2676,67 @@
         },
         "additionalProperties": false
       },
+      "CreateManualBookingRequest": {
+        "required": [
+          "allowOutsideHours",
+          "clientId",
+          "intake",
+          "newClient",
+          "notes",
+          "serviceId",
+          "staffId",
+          "startAt",
+          "status"
+        ],
+        "type": "object",
+        "properties": {
+          "serviceId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "staffId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "startAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "clientId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "newClient": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/NewClientInput"
+              }
+            ],
+            "nullable": true
+          },
+          "notes": {
+            "type": "string",
+            "nullable": true
+          },
+          "intake": {
+            "type": "object",
+            "additionalProperties": { },
+            "nullable": true
+          },
+          "status": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/BookingStatus"
+              }
+            ]
+          },
+          "allowOutsideHours": {
+            "type": "boolean"
+          }
+        },
+        "additionalProperties": false
+      },
       "CreatePublicBookingRequest": {
         "required": [
           "client",
@@ -1369,7 +2763,11 @@
             "format": "date-time"
           },
           "client": {
-            "$ref": "#/components/schemas/BookingClientInput"
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/BookingClientInput"
+              }
+            ]
           },
           "intake": {
             "type": "object",
@@ -1383,6 +2781,101 @@
           "website": {
             "type": "string",
             "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "DashboardStatsDto": {
+        "required": [
+          "bookings",
+          "newClients",
+          "noShows",
+          "periodDays",
+          "revenue"
+        ],
+        "type": "object",
+        "properties": {
+          "periodDays": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "bookings": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/StatDto"
+              }
+            ]
+          },
+          "revenue": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/StatDto"
+              }
+            ]
+          },
+          "noShows": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/StatDto"
+              }
+            ]
+          },
+          "newClients": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/StatDto"
+              }
+            ]
+          }
+        },
+        "additionalProperties": false
+      },
+      "DashboardSummaryDto": {
+        "required": [
+          "currency",
+          "date",
+          "nextUp",
+          "stats",
+          "timeline",
+          "timeZoneId",
+          "today"
+        ],
+        "type": "object",
+        "properties": {
+          "date": {
+            "type": "string"
+          },
+          "timeZoneId": {
+            "type": "string"
+          },
+          "currency": {
+            "type": "string"
+          },
+          "today": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/TodayDto"
+              }
+            ]
+          },
+          "timeline": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BookingListItemDto"
+            }
+          },
+          "nextUp": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BookingListItemDto"
+            }
+          },
+          "stats": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/DashboardStatsDto"
+              }
+            ]
           }
         },
         "additionalProperties": false
@@ -1443,7 +2936,115 @@
             }
           },
           "business": {
-            "$ref": "#/components/schemas/BusinessSummaryDto"
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/BusinessSummaryDto"
+              }
+            ],
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "MoveBookingRequest": {
+        "required": [
+          "allowOutsideHours",
+          "staffId",
+          "startAt"
+        ],
+        "type": "object",
+        "properties": {
+          "startAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "staffId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "allowOutsideHours": {
+            "type": "boolean"
+          }
+        },
+        "additionalProperties": false
+      },
+      "NewClientInput": {
+        "required": [
+          "email",
+          "name",
+          "phone"
+        ],
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "phone": {
+            "type": "string"
+          },
+          "email": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "PagedResultOfBookingListItemDto": {
+        "required": [
+          "items",
+          "page",
+          "pageSize",
+          "total"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BookingListItemDto"
+            }
+          },
+          "total": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "page": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "pageSize": {
+            "type": "integer",
+            "format": "int32"
+          }
+        },
+        "additionalProperties": false
+      },
+      "PagedResultOfClientListItemDto": {
+        "required": [
+          "items",
+          "page",
+          "pageSize",
+          "total"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ClientListItemDto"
+            }
+          },
+          "total": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "page": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "pageSize": {
+            "type": "integer",
+            "format": "int32"
           }
         },
         "additionalProperties": false
@@ -1478,7 +3079,11 @@
             "type": "string"
           },
           "trade": {
-            "$ref": "#/components/schemas/Trade"
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Trade"
+              }
+            ]
           },
           "phone": {
             "type": "string",
@@ -1531,7 +3136,11 @@
             "type": "string"
           },
           "status": {
-            "$ref": "#/components/schemas/BookingStatus"
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/BookingStatus"
+              }
+            ]
           },
           "startAt": {
             "type": "string",
@@ -1542,7 +3151,11 @@
             "format": "date-time"
           },
           "business": {
-            "$ref": "#/components/schemas/PublicBookingBusinessDto"
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PublicBookingBusinessDto"
+              }
+            ]
           },
           "serviceId": {
             "type": "string",
@@ -1574,7 +3187,11 @@
             "format": "double"
           },
           "paymentStatus": {
-            "$ref": "#/components/schemas/PaymentStatusSummary"
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PaymentStatusSummary"
+              }
+            ]
           },
           "canCancel": {
             "type": "boolean"
@@ -1618,7 +3235,11 @@
             "type": "string"
           },
           "trade": {
-            "$ref": "#/components/schemas/Trade"
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Trade"
+              }
+            ]
           },
           "city": {
             "type": "string",
@@ -1661,7 +3282,11 @@
             }
           },
           "rules": {
-            "$ref": "#/components/schemas/BookingRulesDto"
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/BookingRulesDto"
+              }
+            ]
           },
           "services": {
             "type": "array",
@@ -1717,7 +3342,11 @@
             "format": "double"
           },
           "depositType": {
-            "$ref": "#/components/schemas/DepositType"
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/DepositType"
+              }
+            ]
           },
           "depositValue": {
             "type": "number",
@@ -1837,7 +3466,11 @@
             "format": "double"
           },
           "depositType": {
-            "$ref": "#/components/schemas/DepositType"
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/DepositType"
+              }
+            ]
           },
           "depositValue": {
             "type": "number",
@@ -1931,7 +3564,11 @@
             "format": "double"
           },
           "depositType": {
-            "$ref": "#/components/schemas/DepositType"
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/DepositType"
+              }
+            ]
           },
           "depositValue": {
             "type": "number",
@@ -2138,6 +3775,62 @@
         },
         "additionalProperties": false
       },
+      "StatDto": {
+        "required": [
+          "previous",
+          "value"
+        ],
+        "type": "object",
+        "properties": {
+          "value": {
+            "type": "number",
+            "format": "double"
+          },
+          "previous": {
+            "type": "number",
+            "format": "double"
+          }
+        },
+        "additionalProperties": false
+      },
+      "TodayDto": {
+        "required": [
+          "cancelled",
+          "completed",
+          "expectedRevenue",
+          "noShows",
+          "total",
+          "upcoming"
+        ],
+        "type": "object",
+        "properties": {
+          "total": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "completed": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "upcoming": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "noShows": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "cancelled": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "expectedRevenue": {
+            "type": "number",
+            "format": "double"
+          }
+        },
+        "additionalProperties": false
+      },
       "Trade": {
         "enum": [
           "salon",
@@ -2148,6 +3841,40 @@
           "pet"
         ],
         "type": "string"
+      },
+      "UpdateBookingNotesRequest": {
+        "required": [
+          "notes"
+        ],
+        "type": "object",
+        "properties": {
+          "notes": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "UpdateBookingStatusRequest": {
+        "required": [
+          "reason",
+          "status"
+        ],
+        "type": "object",
+        "properties": {
+          "status": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/BookingStatus"
+              }
+            ]
+          },
+          "reason": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
       },
       "UpdateProfileCommand": {
         "required": [

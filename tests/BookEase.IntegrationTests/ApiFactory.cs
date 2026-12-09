@@ -69,6 +69,16 @@ public static class HttpExtensions
     public static Task<HttpResponseMessage> PutJson(this HttpClient c, string url, object body) =>
         c.PutAsJsonAsync(url, body, ApiFactory.Json);
 
+    public static Task<HttpResponseMessage> PatchJson(this HttpClient c, string url, object body) =>
+        c.PatchAsJsonAsync(url, body, ApiFactory.Json);
+
+    /// <summary>The machine-readable <c>code</c> extension of a ProblemDetails response (409s).</summary>
+    public static async Task<string?> ProblemCode(this HttpResponseMessage response)
+    {
+        using var doc = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+        return doc.RootElement.TryGetProperty("code", out var code) ? code.GetString() : null;
+    }
+
     public static void UseToken(this HttpClient c, string token) =>
         c.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
 }

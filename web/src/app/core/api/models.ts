@@ -58,6 +58,30 @@ export type PublicBookingDto = Api.PublicBookingDto;
 export type CancelBookingRequest = Api.CancelBookingRequest;
 export type RescheduleBookingRequest = Api.RescheduleBookingRequest;
 
+// ---------- Dashboard (Phase 3) ----------
+export type BookingSource = Api.BookingSource;
+export type BookingSort = Api.BookingSort;
+export type ClientSort = Api.ClientSort;
+/** One booking row (table, calendar, timeline). Instants are ISO strings with offset. */
+export type BookingListItemDto = Api.BookingListItemDto;
+export type BookingEventDto = Api.BookingEventDto;
+export type BookingDetailDto = Api.BookingDetailDto;
+export type BookingPage = Api.PagedResultOfBookingListItemDto;
+export type NewClientInput = Api.NewClientInput;
+export type CreateManualBookingRequest = Api.CreateManualBookingRequest;
+export type UpdateBookingStatusRequest = Api.UpdateBookingStatusRequest;
+export type MoveBookingRequest = Api.MoveBookingRequest;
+export type UpdateBookingNotesRequest = Api.UpdateBookingNotesRequest;
+export type StatDto = Api.StatDto;
+export type TodayDto = Api.TodayDto;
+export type DashboardStatsDto = Api.DashboardStatsDto;
+export type DashboardSummaryDto = Api.DashboardSummaryDto;
+export type ClientListItemDto = Api.ClientListItemDto;
+export type ClientPage = Api.PagedResultOfClientListItemDto;
+export type ClientStatsDto = Api.ClientStatsDto;
+export type ClientProfileDto = Api.ClientProfileDto;
+export type ClientUpsertRequest = Api.ClientUpsertRequest;
+
 // Compile-time guard: the API's trade enum and the theme registry must list the same trades.
 type Same<A, B> = [A] extends [B] ? ([B] extends [A] ? true : never) : never;
 export const TRADES_MATCH_API: Same<Trade, TradeId> = true;

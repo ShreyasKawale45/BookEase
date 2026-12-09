@@ -8,6 +8,8 @@ export interface ParsedProblem {
   detail: string | null;
   /** camelCase field name → first message. */
   fieldErrors: Record<string, string>;
+  /** Machine-readable reason on some 409s: "slot_taken", "time_off", "outside_hours", "not_changeable". */
+  code: string | null;
 }
 
 /** Normalise "Services[0].Price" / "Email" / "$.email" → "services[0].price" / "email". */
@@ -22,10 +24,10 @@ export function normaliseFieldKey(key: string): string {
 /** Turn any HTTP error into a readable message + field errors from ValidationProblemDetails. */
 export function parseProblem(err: unknown): ParsedProblem {
   if (!(err instanceof HttpErrorResponse)) {
-    return { status: 0, title: 'Something went wrong', detail: err instanceof Error ? err.message : null, fieldErrors: {} };
+    return { status: 0, title: 'Something went wrong', detail: err instanceof Error ? err.message : null, fieldErrors: {}, code: null };
   }
   if (err.status === 0) {
-    return { status: 0, title: 'Cannot reach the server', detail: 'Check your connection and try again.', fieldErrors: {} };
+    return { status: 0, title: 'Cannot reach the server', detail: 'Check your connection and try again.', fieldErrors: {}, code: null };
   }
   const body = (typeof err.error === 'object' && err.error ? err.error : {}) as ProblemDetails;
   const fieldErrors: Record<string, string> = {};
@@ -39,6 +41,7 @@ export function parseProblem(err: unknown): ParsedProblem {
     title: body.title || fallback,
     detail: body.detail ?? (typeof err.error === 'string' && err.error.length < 300 ? err.error : null),
     fieldErrors,
+    code: typeof body['code'] === 'string' ? (body['code'] as string) : null,
   };
 }
 

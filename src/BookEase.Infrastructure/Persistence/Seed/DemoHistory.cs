@@ -1,0 +1,129 @@
+using System.Text.Json;
+using BookEase.Application.Common;
+using BookEase.Application.Features.Availability;
+using BookEase.Domain.Entities;
+using BookEase.Domain.Enums;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
+
+namespace BookEase.Infrastructure.Persistence.Seed;
+
+/// <summary>Demo booking history so the dashboard, calendar and client profiles have something to show:
+/// ~45 days back and 2 days ahead, never overlapping (buffers included) existing bookings. Deterministic per business.
+/// Runs once per business (skipped when bookings older than a week already exist).</summary>
+public sealed partial class DemoSeeder
+{
+    private const int HistoryDaysBack = 45;
+    private const int HistoryDaysAhead = 2; // integration tests book from day +3 onwards
+
+    private static readonly string[] FirstNames =
+        ["Aditi", "Rahul", "Sneha", "Vikram", "Pooja", "Arjun", "Divya", "Siddharth", "Riya", "Manish", "Tanvi", "Harsh",
+         "Neha", "Kunal", "Shreya", "Aakash", "Meghna", "Varun", "Anjali", "Yash", "Isha", "Gaurav", "Nidhi", "Omkar"];
+    private static readonly string[] LastNames =
+        ["Sharma", "Patil", "Iyer", "Kulkarni", "Reddy", "Gupta", "Pillai", "Deshpande", "Chopra", "Banerjee", "Naik", "Malhotra"];
+    private static readonly string[][] TagSets = [[], [], ["regular"], ["vip"], ["referral"], ["regular", "vip"], ["new"]];
+
+    private async Task SeedHistoryAsync(string slug, int index, CancellationToken ct)
+    {
+        var business = await db.Businesses.FirstOrDefaultAsync(b => b.Slug == slug, ct);
+        if (business is null) return;
+        var now = clock.GetUtcNow();
+        var bid = business.Id;
+        if (await db.Bookings.IgnoreQueryFilters().AnyAsync(b => b.BusinessId == bid && b.StartAt < now.AddDays(-7), ct)) return;
+
+        var rng = new Random(7919 * (index + 1));
+        var tz = AvailabilityService.TimeZoneOf(business);
+        var today = AvailabilityService.LocalDate(now, tz);
+
+        var staff = await db.Staff.IgnoreQueryFilters().Where(s => s.BusinessId == bid && s.Active).OrderBy(s => s.SortOrder).ToListAsync(ct);
+        var hours = await db.StaffHours.IgnoreQueryFilters().Where(h => h.BusinessId == bid).ToListAsync(ct);
+        var services = await db.Services.IgnoreQueryFilters().Where(s => s.BusinessId == bid && s.Active).ToListAsync(ct);
+        var links = await db.ServiceStaff.IgnoreQueryFilters().Where(x => x.BusinessId == bid).ToListAsync(ct);
+        var clients = await db.Clients.IgnoreQueryFilters().Where(c => c.BusinessId == bid).ToListAsync(ct);
+        if (staff.Count == 0 || services.Count == 0) return;
+
+        // More clients so lists, filters and stats look realistic.
+        var phones = clients.Select(c => c.Phone).ToHashSet();
+        for (var i = 0; i < 22; i++)
+        {
+            var phone = $"+9188{index:00}{i:000000}";
+            if (!phones.Add(phone)) continue;
+            var name = $"{FirstNames[rng.Next(FirstNames.Length)]} {LastNames[rng.Next(LastNames.Length)]}";
+            var client = new Client
+            {
+                BusinessId = bid, Name = name, Phone = phone,
+                Email = rng.Next(3) == 0 ? null : $"{name.ToLowerInvariant().Replace(' ', '.')}{i}@example.com",
+                Tags = JsonSerializer.Serialize(TagSets[rng.Next(TagSets.Length)]), CustomFields = "{}",
+                CreatedAt = now.AddDays(-rng.Next(0, 120)).AddMinutes(-rng.Next(0, 600))
+            };
+            db.Clients.Add(client);
+            clients.Add(client);
+        }
+
+        var windowStart = AvailabilityService.LocalMidnight(today.AddDays(-HistoryDaysBack), tz);
+        var windowEnd = AvailabilityService.LocalMidnight(today.AddDays(HistoryDaysAhead + 1), tz);
+        var busy = (await db.Bookings.IgnoreQueryFilters()
+                .Where(b => b.BusinessId == bid && b.StartAt < windowEnd && b.EndAt > windowStart && b.Status != BookingStatus.Cancelled)
+                .Select(b => new { b.StaffId, b.StartAt, End = b.EndAt.AddMinutes(b.Service.BufferMin) }).ToListAsync(ct))
+            .Select(b => (b.StaffId, b.StartAt, b.End)).ToList();
+
+        var created = 0;
+        for (var offset = -HistoryDaysBack; offset <= HistoryDaysAhead; offset++)
+        {
+            var date = today.AddDays(offset);
+            foreach (var s in staff)
+            {
+                if (rng.NextDouble() < 0.1) continue; // occasional quiet day
+                var offered = services.Where(sv => links.Any(l => l.ServiceId == sv.Id && l.StaffId == s.Id)).ToList();
+                if (offered.Count == 0) continue;
+                foreach (var range in hours.Where(h => h.StaffId == s.Id && h.Weekday == (byte)date.DayOfWeek).OrderBy(h => h.StartTime))
+                {
+                    var cursor = range.StartTime.Hour * 60 + range.StartTime.Minute;
+                    var rangeEnd = range.EndTime.Hour * 60 + range.EndTime.Minute;
+                    while (true)
+                    {
+                        cursor += new[] { 0, 15, 30, 45, 60, 90, 120 }[rng.Next(7)];
+                        cursor = (cursor + 14) / 15 * 15;
+                        var service = offered[rng.Next(offered.Count)];
+                        if (cursor + service.DurationMin > rangeEnd) break;
+
+                        var local = date.ToDateTime(new TimeOnly(cursor / 60, cursor % 60));
+                        if (tz.IsInvalidTime(local)) { cursor += 15; continue; }
+                        var start = new DateTimeOffset(local, tz.GetUtcOffset(local));
+                        var end = start.AddMinutes(service.DurationMin);
+                        var blockedEnd = end.AddMinutes(service.BufferMin);
+                        if (busy.Any(b => b.StaffId == s.Id && b.StartAt < blockedEnd && start < b.End)) { cursor += 15; continue; }
+
+                        var client = clients[rng.Next(clients.Count)];
+                        var status = PickStatus(rng, start, end, now);
+                        db.Bookings.Add(new Booking
+                        {
+                            BusinessId = bid, Ref = BookingRef.New(), ClientId = client.Id, ServiceId = service.Id, StaffId = s.Id,
+                            StartAt = start, EndAt = end, Status = status,
+                            Source = rng.NextDouble() < 0.65 ? BookingSource.Online : BookingSource.Manual,
+                            Intake = client.CustomFields is { Length: > 2 } ? client.CustomFields : null,
+                            TotalAmount = service.Price, PaymentStatus = PaymentStatusSummary.Unpaid,
+                            CreatedAt = Min(start.AddDays(-rng.Next(0, 10)).AddHours(-rng.Next(1, 12)), now)
+                        });
+                        if (status != BookingStatus.Cancelled) busy.Add((s.Id, start, blockedEnd));
+                        created++;
+                        cursor += service.DurationMin + service.BufferMin;
+                    }
+                }
+            }
+        }
+
+        await db.SaveChangesAsync(ct);
+        logger.LogInformation("Seeded {Count} demo bookings for {Slug}", created, slug);
+    }
+
+    private static BookingStatus PickStatus(Random rng, DateTimeOffset start, DateTimeOffset end, DateTimeOffset now)
+    {
+        var roll = rng.NextDouble();
+        if (end <= now) return roll < 0.84 ? BookingStatus.Completed : roll < 0.91 ? BookingStatus.NoShow : BookingStatus.Cancelled;
+        if (start <= now) return BookingStatus.Confirmed;
+        return roll < 0.88 ? BookingStatus.Confirmed : roll < 0.95 ? BookingStatus.Pending : BookingStatus.Cancelled;
+    }
+
+    private static DateTimeOffset Min(DateTimeOffset a, DateTimeOffset b) => a < b ? a : b;
+}

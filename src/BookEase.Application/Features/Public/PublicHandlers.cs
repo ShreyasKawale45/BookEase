@@ -72,14 +72,7 @@ internal static class PublicMapping
             ? d
             : throw new RequestValidationException(new Dictionary<string, string[]> { ["Date"] = ["Use yyyy-MM-dd."] });
 
-    /// <summary>Public booking reference, e.g. "BE-7K3Q9XMA" (~40 bits, no ambiguous characters).</summary>
-    public static string NewRef()
-    {
-        const string alphabet = "23456789ABCDEFGHJKMNPQRSTUVWXYZ";
-        Span<char> chars = stackalloc char[8];
-        for (var i = 0; i < chars.Length; i++) chars[i] = alphabet[RandomNumberGenerator.GetInt32(alphabet.Length)];
-        return "BE-" + new string(chars);
-    }
+    public static string NewRef() => BookingRef.New();
 
     public static void Audit(IAppDbContext db, Booking booking, string action, object? data, DateTimeOffset now) =>
         db.AuditLogs.Add(new AuditLog
@@ -213,7 +206,7 @@ public sealed class CreatePublicBookingHandler(
             // Re-validate inside the locked, serializable transaction: the slot must still be free.
             var slots = await availability.GetSlotsAsync(business, service, candidates, date, null, token);
             var slot = slots.FirstOrDefault(s => s.StartAt == r.StartAt)
-                       ?? throw new ConflictException("Sorry, that time was just taken. Please pick another slot.");
+                       ?? throw new ConflictException("Sorry, that time was just taken. Please pick another slot.", "slot_taken");
 
             var staffId = r.StaffId ?? AvailabilityCalculator.PickStaff(slot.StaffIds,
                 await availability.BookingCountsAsync(business, slot.StaffIds, date, token));
@@ -300,10 +293,10 @@ internal static class OwnershipCheck
     public static void EnsureChangeable(Business business, Booking booking, DateTimeOffset now)
     {
         if (!PublicMapping.IsChangeable(booking.Status))
-            throw new ConflictException("This booking can no longer be changed.");
+            throw new ConflictException("This booking can no longer be changed.", "not_changeable");
         var hours = BookingSettingsModel.Parse(business.BookingSettings).FreeCancellationHours;
         if (now >= booking.StartAt.AddHours(-hours))
-            throw new ConflictException($"Changes are only possible up to {hours} hours before the appointment. Please contact {business.Name}.");
+            throw new ConflictException($"Changes are only possible up to {hours} hours before the appointment. Please contact {business.Name}.", "change_window_closed");
     }
 }
 
@@ -356,7 +349,7 @@ public sealed class ReschedulePublicBookingHandler(
             var current = await db.Bookings.FirstAsync(b => b.Id == bookingId, token);
             var slots = await availability.GetSlotsAsync(business, service, candidates, date, current.Id, token);
             var slot = slots.FirstOrDefault(s => s.StartAt == c.Body.StartAt)
-                       ?? throw new ConflictException("Sorry, that time isn't available. Please pick another slot.");
+                       ?? throw new ConflictException("Sorry, that time isn't available. Please pick another slot.", "slot_taken");
 
             var staffId = c.Body.StaffId
                           ?? (slot.StaffIds.Contains(current.StaffId) ? current.StaffId

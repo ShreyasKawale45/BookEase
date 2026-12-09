@@ -18,7 +18,7 @@ public sealed class ProblemDetailsExceptionHandler(IProblemDetailsService proble
                 Status = StatusCodes.Status400BadRequest, Title = "Please fix the highlighted fields."
             },
             NotFoundException => new ProblemDetails { Status = StatusCodes.Status404NotFound, Title = "Not found", Detail = ex.Message },
-            ConflictException => new ProblemDetails { Status = StatusCodes.Status409Conflict, Title = "Conflict", Detail = ex.Message },
+            ConflictException c => WithCode(new ProblemDetails { Status = StatusCodes.Status409Conflict, Title = "Conflict", Detail = ex.Message }, c.Code),
             DbUpdateConcurrencyException => new ProblemDetails
             {
                 Status = StatusCodes.Status409Conflict, Title = "Conflict", Detail = "This record was changed by someone else. Reload and try again."
@@ -34,6 +34,12 @@ public sealed class ProblemDetailsExceptionHandler(IProblemDetailsService proble
 
         http.Response.StatusCode = details.Status!.Value;
         return await problems.TryWriteAsync(new ProblemDetailsContext { HttpContext = http, ProblemDetails = details, Exception = ex });
+    }
+
+    private static ProblemDetails WithCode(ProblemDetails p, string? code)
+    {
+        if (code is not null) p.Extensions["code"] = code;
+        return p;
     }
 
     /// <summary>"Body.DepositValue" → "depositValue", "Ranges[0].Start" → "ranges[0].start".</summary>

@@ -20,6 +20,7 @@ public static class DependencyInjection
         services.AddScoped<Features.Auth.AuthResponseFactory>();
         services.AddScoped<Features.Availability.AvailabilityService>();
         services.AddScoped<Features.Public.PublicTenant>();
+        services.AddScoped<Features.Bookings.CurrentBusiness>();
         services.TryAddSingleton(TimeProvider.System);
         return services;
     }
