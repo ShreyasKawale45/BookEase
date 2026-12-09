@@ -31,9 +31,9 @@ export class BusinessHome {
   protected readonly compact = computed(() => this.layout().density === 'compact');
 
   protected readonly category = signal<string | null>(null);
-  protected readonly categories = computed(() => [
-    ...new Set(this.b().services.map((s) => s.category).filter((c): c is string => !!c)),
-  ]);
+  protected readonly categories = computed<string[]>(() =>
+    Array.from(new Set(this.b().services.map((s) => s.category).filter((c): c is string => !!c))),
+  );
   protected readonly visibleServices = computed(() => {
     const c = this.category();
     return c ? this.b().services.filter((s) => s.category === c) : this.b().services;
