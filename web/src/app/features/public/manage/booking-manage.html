@@ -1,0 +1,200 @@
+@switch (state()) {
+  @case ('loading') {
+    <div class="mx-auto max-w-lg animate-pulse space-y-4 p-4 pt-12" aria-busy="true" aria-label="Loading">
+      <div class="mx-auto size-20 rounded-full bg-primary/12"></div>
+      <div class="mx-auto h-7 w-2/3 rounded bg-muted/15"></div>
+      <div class="h-64 rounded-theme bg-muted/10"></div>
+    </div>
+  }
+  @case ('notFound') {
+    <div class="grid min-h-dvh place-items-center p-6">
+      <div class="card max-w-sm p-8 text-center">
+        <div class="mx-auto mb-4 grid size-14 place-items-center rounded-full bg-primary/10 text-primary"><be-icon name="search-x" [size]="26" /></div>
+        <h1 class="font-display text-xl font-bold">Booking not found</h1>
+        <p class="mt-1.5 text-sm text-muted">Check the reference <span class="font-mono font-semibold text-text">{{ ref() }}</span> and try the link from your confirmation again.</p>
+        <a beBtn variant="outline" class="mt-6" routerLink="/">Go to BookEase</a>
+      </div>
+    </div>
+  }
+  @case ('error') {
+    <div class="grid min-h-dvh place-items-center p-6">
+      <div class="card max-w-sm p-8 text-center">
+        <h1 class="font-display text-xl font-bold">Couldn't load your booking</h1>
+        <p class="mt-1.5 text-sm text-muted">{{ errorText() }}</p>
+      </div>
+    </div>
+  }
+  @default {
+    @let b = booking()!;
+    @let w = when()!;
+
+    @if (celebrate()) {
+      <be-confetti />
+    }
+
+    <main class="relative mx-auto max-w-lg px-4 pt-8 pb-16">
+      <a [routerLink]="['/b', b.business.slug]" class="mb-8 flex items-center justify-center gap-2 text-sm font-semibold text-muted hover:text-text">
+        <span class="grid size-7 place-items-center rounded-full bg-primary text-primary-fg"><be-icon [name]="theme().icon" [size]="14" /></span>
+        {{ b.business.name }}
+      </a>
+
+      <!-- Status header -->
+      <div class="text-center">
+        @if (celebrate()) {
+          <div class="tick pop mx-auto mb-5" [class.tick-pending]="b.status !== 'confirmed'">
+            <svg viewBox="0 0 52 52" class="size-full" aria-hidden="true">
+              <circle cx="26" cy="26" r="24" fill="none" />
+              @if (b.status === 'confirmed') {
+                <path fill="none" d="M15 27l7.5 7.5L38 19" />
+              } @else {
+                <path fill="none" d="M26 14v13l8 5" />
+              }
+            </svg>
+          </div>
+        } @else {
+          <div class="mb-3"><be-chip [tone]="status().tone">{{ status().label }}</be-chip></div>
+        }
+        <h1 class="font-display text-3xl font-bold fade-up">{{ heading() }}</h1>
+        @if (celebrate()) {
+          <p class="mt-2 text-muted fade-up">
+            @if (b.status === 'confirmed') {
+              See you soon, {{ b.clientName.split(' ')[0] }}. We've saved your spot.
+            } @else {
+              {{ b.business.name }} will confirm shortly. Keep this page handy.
+            }
+          </p>
+        }
+      </div>
+
+      <!-- Reference -->
+      <button type="button" class="ref-pill mx-auto mt-6 flex items-center gap-2" (click)="copyRef()" aria-label="Copy booking reference">
+        <span class="text-xs font-semibold tracking-wider text-muted uppercase">Ref</span>
+        <span class="font-mono text-base font-bold tracking-wider">{{ b.ref }}</span>
+        <be-icon name="copy" [size]="15" class="text-muted" />
+      </button>
+
+      <!-- Details -->
+      <section class="card mt-6 overflow-hidden" [class.opacity-70]="b.status === 'cancelled'">
+        <div class="border-b border-border bg-primary/8 p-5">
+          <p class="font-display text-xl font-bold leading-snug" [class.line-through]="b.status === 'cancelled'">{{ b.serviceName }}</p>
+          <p class="mt-0.5 text-sm text-muted">with {{ b.staffName }} · {{ w.duration }}</p>
+        </div>
+        <dl class="divide-y divide-border px-5 text-sm">
+          <div class="flex items-start gap-3 py-3.5">
+            <dt class="mt-0.5 text-primary"><be-icon name="calendar" [size]="18" /><span class="sr-only">Date</span></dt>
+            <dd>
+              <p class="font-semibold">{{ w.date }}</p>
+              <p class="text-muted tabular-nums">{{ w.time }}</p>
+            </dd>
+          </div>
+          @if (location()) {
+            <div class="flex items-start gap-3 py-3.5">
+              <dt class="mt-0.5 text-primary"><be-icon name="map-pin" [size]="18" /><span class="sr-only">Where</span></dt>
+              <dd class="flex-1">
+                <p>{{ location() }}</p>
+                @if (mapsHref(); as maps) {
+                  <a [href]="maps" target="_blank" rel="noopener" class="mt-0.5 inline-flex items-center gap-1 text-sm font-semibold text-primary">Directions <be-icon name="external-link" [size]="13" /></a>
+                }
+              </dd>
+            </div>
+          }
+          <div class="flex items-start gap-3 py-3.5">
+            <dt class="mt-0.5 text-primary"><be-icon name="wallet" [size]="18" /><span class="sr-only">Price</span></dt>
+            <dd class="flex flex-1 items-center justify-between gap-3">
+              <span class="font-semibold">{{ price(b.totalAmount) }}</span>
+              @if (b.paidAmount > 0) {
+                <be-chip tone="success">{{ price(b.paidAmount) }} paid</be-chip>
+              }
+            </dd>
+          </div>
+        </dl>
+      </section>
+
+      <!-- Actions -->
+      @if (isActive()) {
+        <div class="mt-4 grid grid-cols-2 gap-2">
+          <button type="button" beBtn variant="outline" (click)="addToCalendar()"><be-icon name="calendar-plus" [size]="17" /> Add to calendar</button>
+          <a beBtn variant="outline" [href]="shareHref()" target="_blank" rel="noopener"><be-icon name="share" [size]="17" /> Share</a>
+          @if (contactHref(); as wa) {
+            <a beBtn variant="secondary" [href]="wa" target="_blank" rel="noopener"><be-icon name="message-circle" [size]="17" /> WhatsApp</a>
+          }
+          @if (callHref(); as tel) {
+            <a beBtn variant="secondary" [href]="tel"><be-icon name="phone" [size]="17" /> Call</a>
+          }
+        </div>
+      }
+
+      <!-- Manage -->
+      @if (isActive()) {
+        <section class="card mt-6 p-5" aria-labelledby="manage-h">
+          <h2 id="manage-h" class="font-display text-lg font-bold">Need to change plans?</h2>
+          @if (b.canCancel || b.canReschedule) {
+            @if (w.deadline) {
+              <p class="mt-1 text-sm text-muted">Free changes until <span class="font-semibold text-text">{{ w.deadline }}</span>.</p>
+            }
+            <div class="mt-4 flex flex-wrap gap-2">
+              @if (b.canReschedule) {
+                <button type="button" beBtn variant="secondary" [disabled]="rescheduling()" (click)="startReschedule()"><be-icon name="rotate-ccw" [size]="16" /> Reschedule</button>
+              }
+              @if (b.canCancel) {
+                <button type="button" beBtn variant="ghost" class="!text-rose-600 hover:!bg-rose-500/10" (click)="cancel()"><be-icon name="calendar-x" [size]="16" /> Cancel</button>
+              }
+            </div>
+          } @else {
+            <p class="mt-1 text-sm text-muted">
+              Online changes have closed for this {{ 'booking' | vocab: 'singular' : 'lower' }}@if (w.deadline) { (the cut-off was {{ w.deadline }})}. Please contact {{ b.business.name }} directly.
+            </p>
+          }
+        </section>
+
+        @if (rescheduling()) {
+          <section id="reschedule" class="card mt-4 scroll-mt-4 p-5" animate.enter="fade-up">
+            <div class="mb-4 flex items-start justify-between gap-3">
+              <div>
+                <h2 class="font-display text-lg font-bold">Pick a new time</h2>
+                <p class="text-sm text-muted">{{ b.serviceName }} with {{ b.staffName }}</p>
+              </div>
+              <button type="button" class="grid size-9 place-items-center rounded-full text-muted hover:bg-primary/10" (click)="rescheduling.set(false)" aria-label="Close reschedule">
+                <be-icon name="x" [size]="18" />
+              </button>
+            </div>
+            @if (business(); as biz) {
+              <be-slot-picker
+                [slug]="b.business.slug"
+                [serviceId]="b.serviceId"
+                [staffId]="b.staffId"
+                [rescheduleRef]="b.ref"
+                [timeZone]="b.business.timeZoneId"
+                [maxAdvanceDays]="biz.rules.maxAdvanceDays"
+                [openingHours]="biz.openingHours"
+                [selected]="newSlot()?.startAt ?? null"
+                [refreshKey]="refreshSlots()"
+                [date]="newDate()"
+                (dateChange)="pickDate($event)"
+                (picked)="newSlot.set($event)"
+              />
+              @if (newSlot(); as s) {
+                <div class="mt-5 space-y-3 border-t border-border pt-5" animate.enter="fade-up">
+                  <be-field label="Mobile number you booked with" for="rs-phone" [control]="phone" [messages]="{ pattern: 'Enter a valid phone number' }">
+                    <input id="rs-phone" class="input" type="tel" inputmode="tel" autocomplete="tel" [formControl]="phone" placeholder="+91 98765 43210" />
+                  </be-field>
+                  <button type="button" beBtn [block]="true" size="lg" [loading]="saving()" (click)="confirmReschedule()">Move to {{ s.time }}</button>
+                </div>
+              }
+            } @else {
+              <div class="h-40 animate-pulse rounded-theme bg-muted/10" aria-busy="true"></div>
+            }
+          </section>
+        }
+      } @else if (b.status === 'cancelled') {
+        <div class="mt-6 text-center">
+          <a beBtn size="lg" [routerLink]="['/b', b.business.slug, 'book']">Book again</a>
+        </div>
+      }
+
+      <p class="mt-10 text-center text-xs text-muted">
+        Online booking by <a routerLink="/" class="font-semibold text-text hover:text-primary">BookEase</a>
+      </p>
+    </main>
+  }
+}

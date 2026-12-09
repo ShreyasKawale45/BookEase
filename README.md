@@ -132,6 +132,17 @@ dotnet ef database update -p src/BookEase.Infrastructure -s src/BookEase.Api
 | CRUD | `/api/services`, `PUT /api/services/reorder` | |
 | CRUD | `/api/staff`, `GET/PUT /api/staff/{id}/hours` | |
 | GET/PUT | `/api/settings/profile`, `/api/settings/hours` | default opening hours (+ apply to all staff) |
+| GET | `/api/public/b/{slug}` | public business page: services, staff, hours, booking rules |
+| GET | `/api/public/b/{slug}/availability?serviceIds=&staffId=&date=` | free start times (one service; omit `staffId` = any) |
+| POST | `/api/public/b/{slug}/bookings` | create booking (honeypot `website` must be empty) |
+| GET | `/api/public/bookings/{ref}` | view booking |
+| POST | `/api/public/bookings/{ref}/cancel`, `/reschedule` | customer proves ownership with the booking phone number |
+
+### Availability and double-booking protection
+
+- `AvailabilityCalculator` (pure, unit-tested) turns staff hours, bookings (+ service buffers), time off, lead time, max advance days and the business time zone into start times on a 15-minute grid. DST gaps are skipped; ambiguous fall-back times use the standard offset.
+- Creating or rescheduling runs in a **SERIALIZABLE** transaction that also takes an exclusive `sp_getapplock` per staff member per day (in a fixed order), then re-computes availability before inserting. Deadlock victims are retried.
+- `PublicBookingTests` fires parallel requests at one slot: exactly one wins for a single-staff service, and one per staff member for "any available". Removing the lock makes those tests fail.
 
 Errors are RFC 7807 ProblemDetails; validation errors return `errors` keyed by camelCase field.
 

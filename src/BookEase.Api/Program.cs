@@ -29,6 +29,7 @@ builder.Services.AddHttpContextAccessor();
 builder.Services.AddScoped<HttpCurrentUser>();
 builder.Services.AddScoped<ICurrentUser>(sp => sp.GetRequiredService<HttpCurrentUser>());
 builder.Services.AddScoped<ITenantProvider>(sp => sp.GetRequiredService<HttpCurrentUser>());
+builder.Services.AddScoped<ITenantScope>(sp => sp.GetRequiredService<HttpCurrentUser>());
 
 // ---------- MVC, JSON, ProblemDetails ----------
 builder.Services.AddControllers()
@@ -89,6 +90,7 @@ builder.Services.AddRateLimiter(o =>
     };
     o.AddPolicy(RateLimits.Auth, http => FixedWindow(http, builder.Configuration.GetValue("RateLimiting:AuthPermitPerMinute", 10)));
     o.AddPolicy(RateLimits.Public, http => FixedWindow(http, builder.Configuration.GetValue("RateLimiting:PublicPermitPerMinute", 60)));
+    o.AddPolicy(RateLimits.Booking, http => FixedWindow(http, builder.Configuration.GetValue("RateLimiting:BookingPermitPerMinute", 10)));
 });
 
 // ---------- Swagger ----------

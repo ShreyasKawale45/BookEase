@@ -2,6 +2,7 @@ using BookEase.Application.Common.Behaviors;
 using FluentValidation;
 using MediatR;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 
 namespace BookEase.Application;
 
@@ -17,6 +18,9 @@ public static class DependencyInjection
         });
         services.AddValidatorsFromAssembly(assembly, includeInternalTypes: true);
         services.AddScoped<Features.Auth.AuthResponseFactory>();
+        services.AddScoped<Features.Availability.AvailabilityService>();
+        services.AddScoped<Features.Public.PublicTenant>();
+        services.TryAddSingleton(TimeProvider.System);
         return services;
     }
 }

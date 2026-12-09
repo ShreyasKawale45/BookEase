@@ -1,8 +1,10 @@
+import { DOCUMENT } from '@angular/common';
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
-import { Observable, catchError, finalize, firstValueFrom, of, shareReplay, tap } from 'rxjs';
+import { Observable, catchError, finalize, firstValueFrom, map, of, shareReplay, tap } from 'rxjs';
 import { AuthApi } from '../api/api';
 import { AuthResponse, BusinessSummaryDto, LoginRequest, MeDto, RegisterRequest } from '../api/models';
+import { isPublicPage } from './public-routes';
 
 /**
  * Session state. The access token lives in memory only (never localStorage);
@@ -12,6 +14,9 @@ import { AuthResponse, BusinessSummaryDto, LoginRequest, MeDto, RegisterRequest 
 export class AuthService {
   private readonly api = inject(AuthApi);
   private readonly router = inject(Router);
+  private readonly document = inject(DOCUMENT);
+  /** A session restore (refresh) has been attempted. */
+  private restoreAttempted = false;
 
   private readonly _accessToken = signal<string | null>(null);
   private readonly _expiresAt = signal<number | null>(null);
@@ -32,7 +37,17 @@ export class AuthService {
 
   /** Called once on app start: restore the session from the refresh cookie (401 = signed out). */
   init(): Promise<unknown> {
+    // Customer booking pages are anonymous: skip the refresh call (and its 401) there.
+    // Guards restore lazily via ensureSession() if the user later opens the dashboard.
+    if (isPublicPage(this.document.location?.pathname)) return Promise.resolve();
     return firstValueFrom(this.refresh());
+  }
+
+  /** Resolves true when signed in, restoring the session from the cookie once if not yet tried. */
+  ensureSession(): Observable<boolean> {
+    if (this.isAuthenticated()) return of(true);
+    if (this.restoreAttempted) return of(false);
+    return this.refresh().pipe(map((r) => r !== null));
   }
 
   register(body: RegisterRequest): Observable<AuthResponse> {
@@ -45,6 +60,7 @@ export class AuthService {
 
   /** Exchange the refresh cookie for a new access token. Concurrent callers share one request. */
   refresh(): Observable<AuthResponse | null> {
+    this.restoreAttempted = true;
     if (!this.refreshInFlight) {
       this.refreshInFlight = this.api.refresh().pipe(
         tap((r) => this.setSession(r)),

@@ -35,6 +35,8 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
         builder.UseSetting("Seed:DemoPassword", DemoPassword);
         builder.UseSetting("Auth:RefreshCookieSecure", "false"); // TestServer is plain http
         builder.UseSetting("RateLimiting:AuthPermitPerMinute", "1000");
+        builder.UseSetting("RateLimiting:PublicPermitPerMinute", "10000");
+        builder.UseSetting("RateLimiting:BookingPermitPerMinute", "10000");
     }
 
     public Task InitializeAsync() => Task.CompletedTask;

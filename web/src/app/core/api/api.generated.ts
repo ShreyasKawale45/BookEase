@@ -26,6 +26,29 @@ export interface AuthResponse {
     user: MeDto;
 }
 
+export interface AvailabilityDto {
+    date: string;
+    timeZoneId: string;
+    serviceId: string;
+    staffId: string | null;
+    slots: SlotDto[];
+}
+
+export interface BookingClientInput {
+    name: string;
+    phone: string;
+    email: string | null;
+}
+
+export interface BookingRulesDto {
+    leadTimeMinutes: number;
+    maxAdvanceDays: number;
+    slotStepMinutes: number;
+    freeCancellationHours: number;
+}
+
+export type BookingStatus = "pendingPayment" | "pending" | "confirmed" | "completed" | "cancelled" | "noShow";
+
 export interface BusinessProfileDto {
     id: string;
     name: string;
@@ -52,6 +75,11 @@ export interface BusinessSummaryDto {
     currency: string;
 }
 
+export interface CancelBookingRequest {
+    phone: string;
+    reason: string | null;
+}
+
 export interface CreateBusinessCommand {
     trade: Trade;
     name: string;
@@ -64,6 +92,16 @@ export interface CreateBusinessCommand {
     currency: string;
     hours: HoursRangeDto[];
     services: ServicePresetInput[];
+}
+
+export interface CreatePublicBookingRequest {
+    serviceId: string;
+    staffId: string | null;
+    startAt: string;
+    client: BookingClientInput;
+    intake: { [key: string]: any; } | null;
+    notes: string | null;
+    website: string | null;
 }
 
 export type DepositType = "none" | "fixed" | "percent";
@@ -80,6 +118,86 @@ export interface MeDto {
     email: string;
     roles: string[];
     business: BusinessSummaryDto;
+}
+
+export type PaymentStatusSummary = "unpaid" | "partial" | "paid" | "refunded";
+
+export interface PublicBookingBusinessDto {
+    slug: string;
+    name: string;
+    trade: Trade;
+    phone: string | null;
+    whatsApp: string | null;
+    address: string | null;
+    city: string | null;
+    timeZoneId: string;
+    currency: string;
+}
+
+export interface PublicBookingDto {
+    ref: string;
+    status: BookingStatus;
+    startAt: string;
+    endAt: string;
+    business: PublicBookingBusinessDto;
+    serviceId: string;
+    serviceName: string;
+    durationMin: number;
+    staffId: string;
+    staffName: string;
+    clientName: string;
+    totalAmount: number;
+    paidAmount: number;
+    paymentStatus: PaymentStatusSummary;
+    canCancel: boolean;
+    canReschedule: boolean;
+    changeDeadline: string | null;
+}
+
+export interface PublicBusinessDto {
+    slug: string;
+    name: string;
+    trade: Trade;
+    city: string | null;
+    address: string | null;
+    phone: string | null;
+    whatsApp: string | null;
+    logoUrl: string | null;
+    coverUrl: string | null;
+    timeZoneId: string;
+    currency: string;
+    themeOverrides: string | null;
+    openingHours: HoursRangeDto[];
+    rules: BookingRulesDto;
+    services: PublicServiceDto[];
+    staff: PublicStaffDto[];
+}
+
+export interface PublicServiceDto {
+    id: string;
+    name: string;
+    description: string | null;
+    category: string | null;
+    durationMin: number;
+    price: number;
+    depositType: DepositType;
+    depositValue: number;
+    imageUrl: string | null;
+    staffIds: string[];
+}
+
+export interface PublicStaffDto {
+    id: string;
+    name: string;
+    bio: string | null;
+    photoUrl: string | null;
+    color: string;
+}
+
+export interface RescheduleBookingRequest {
+    phone: string;
+    startAt: string;
+    staffId: string | null;
 }
 
 export interface ServiceDto {
@@ -126,6 +244,12 @@ export interface ServicesController_ReorderRequest {
 export interface SetBusinessHoursCommand {
     ranges: HoursRangeDto[];
     applyToAllStaff: boolean;
+}
+
+export interface SlotDto {
+    time: string;
+    startAt: string;
+    staffIds: string[];
 }
 
 export interface SlugCheckDto {
