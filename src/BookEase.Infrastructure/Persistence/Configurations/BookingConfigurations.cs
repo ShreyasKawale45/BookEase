@@ -25,6 +25,8 @@ public sealed class BookingConfiguration : IEntityTypeConfiguration<Booking>
         b.HasOne(x => x.Client).WithMany().HasForeignKey(x => x.ClientId);
         b.HasOne(x => x.Service).WithMany().HasForeignKey(x => x.ServiceId);
         b.HasOne(x => x.Staff).WithMany().HasForeignKey(x => x.StaffId);
+        b.HasOne<ClientPackage>().WithMany().HasForeignKey(x => x.ClientPackageId).IsRequired(false).OnDelete(DeleteBehavior.NoAction);
+        b.HasIndex(x => x.ClientPackageId).HasFilter("[ClientPackageId] IS NOT NULL");
         b.HasOne<Business>().WithMany().HasForeignKey(x => x.BusinessId);
     }
 }
@@ -37,6 +39,7 @@ public sealed class PaymentConfiguration : IEntityTypeConfiguration<Payment>
         {
             t.HasCheckConstraint("CK_Payments_Amount", "[Amount] >= 0");
             t.HasCheckConstraint("CK_Payments_Refunded", "[RefundedAmount] >= 0 AND [RefundedAmount] <= [Amount]");
+            t.HasCheckConstraint("CK_Payments_Target", "[BookingId] IS NOT NULL OR [ClientPackageId] IS NOT NULL");
         });
         b.Property(x => x.Currency).HasColumnType("char(3)").IsRequired();
         b.Property(x => x.ProviderOrderId).HasMaxLength(100);
@@ -47,7 +50,9 @@ public sealed class PaymentConfiguration : IEntityTypeConfiguration<Payment>
         b.HasIndex(x => x.BookingId);
         b.HasIndex(x => x.ProviderOrderId).HasFilter("[ProviderOrderId] IS NOT NULL");
         b.HasIndex(x => new { x.BusinessId, x.PaidAt }).HasFilter("[PaidAt] IS NOT NULL");
-        b.HasOne(x => x.Booking).WithMany().HasForeignKey(x => x.BookingId);
+        b.HasOne(x => x.Booking).WithMany().HasForeignKey(x => x.BookingId).IsRequired(false);
+        b.HasIndex(x => x.ClientPackageId).HasFilter("[ClientPackageId] IS NOT NULL");
+        b.HasOne(x => x.ClientPackage).WithMany().HasForeignKey(x => x.ClientPackageId).IsRequired(false).OnDelete(DeleteBehavior.NoAction);
         b.HasOne<Business>().WithMany().HasForeignKey(x => x.BusinessId);
     }
 }
@@ -105,6 +110,7 @@ public sealed class PackageConfiguration : IEntityTypeConfiguration<Package>
         b.ToTable("Packages", t => t.HasCheckConstraint("CK_Packages_Sessions", "[Sessions] > 0"));
         b.Property(x => x.Name).HasMaxLength(120).IsRequired();
         b.HasIndex(x => x.BusinessId);
+        b.HasOne(x => x.Service).WithMany().HasForeignKey(x => x.ServiceId).IsRequired(false).OnDelete(DeleteBehavior.NoAction);
         b.HasOne<Business>().WithMany().HasForeignKey(x => x.BusinessId);
     }
 }
@@ -113,7 +119,7 @@ public sealed class ClientPackageConfiguration : IEntityTypeConfiguration<Client
 {
     public void Configure(EntityTypeBuilder<ClientPackage> b)
     {
-        b.ToTable("ClientPackages", t => t.HasCheckConstraint("CK_ClientPackages_Sessions", "[SessionsLeft] >= 0"));
+        b.ToTable("ClientPackages", t => t.HasCheckConstraint("CK_ClientPackages_Sessions", "[SessionsLeft] >= 0 AND [SessionsLeft] <= [SessionsTotal]"));
         b.HasIndex(x => new { x.BusinessId, x.ClientId });
         b.HasOne(x => x.Client).WithMany().HasForeignKey(x => x.ClientId);
         b.HasOne(x => x.Package).WithMany().HasForeignKey(x => x.PackageId);
@@ -128,7 +134,7 @@ public sealed class ReviewConfiguration : IEntityTypeConfiguration<Review>
         b.ToTable("Reviews", t => t.HasCheckConstraint("CK_Reviews_Rating", "[Rating] BETWEEN 1 AND 5"));
         b.Property(x => x.Comment).HasMaxLength(2000);
         b.HasIndex(x => x.BookingId).IsUnique();
-        b.HasIndex(x => x.BusinessId);
+        b.HasIndex(x => new { x.BusinessId, x.IsPublished, x.CreatedAt });
         b.HasOne(x => x.Booking).WithMany().HasForeignKey(x => x.BookingId);
         b.HasOne<Business>().WithMany().HasForeignKey(x => x.BusinessId);
     }
@@ -168,5 +174,20 @@ public sealed class RefreshTokenConfiguration : IEntityTypeConfiguration<Refresh
         b.HasIndex(x => x.TokenHash).IsUnique();
         b.HasIndex(x => x.FamilyId);
         b.HasOne<AppUser>().WithMany().HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.Cascade);
+    }
+}
+
+public sealed class SubscriptionConfiguration : IEntityTypeConfiguration<Subscription>
+{
+    public void Configure(EntityTypeBuilder<Subscription> b)
+    {
+        b.ToTable("Subscriptions");
+        b.Property(x => x.Provider).HasMaxLength(20).IsRequired();
+        b.Property(x => x.ProviderSubscriptionId).HasMaxLength(100).IsRequired();
+        b.Property(x => x.Currency).HasColumnType("char(3)").IsRequired();
+        b.Property(x => x.RowVersion).IsRowVersion();
+        b.HasIndex(x => x.ProviderSubscriptionId).IsUnique();
+        b.HasIndex(x => new { x.BusinessId, x.CreatedAt });
+        b.HasOne<Business>().WithMany().HasForeignKey(x => x.BusinessId);
     }
 }

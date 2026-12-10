@@ -4,6 +4,7 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 using BookEase.Infrastructure.Persistence;
 using BookEase.Application.Common.Interfaces;
+using BookEase.Application.Features.Billing;
 using BookEase.Application.Features.Payments;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.TestHost;
@@ -16,7 +17,7 @@ namespace BookEase.IntegrationTests;
 
 /// <summary>Runs the real API in-process against a throwaway SQL Server database (LocalDB by default;
 /// override the server with BOOKEASE_TEST_SQL, e.g. for Docker SQL Server in CI).</summary>
-public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
+public class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
 {
     public const string DemoPassword = "Demo@12345";
     private readonly string _connectionString;
@@ -43,6 +44,12 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
         builder.UseSetting("RateLimiting:BookingPermitPerMinute", "10000");
         builder.UseSetting("Hangfire:Enabled", "false");
         builder.UseSetting("Notifications:PublicWebBaseUrl", "https://book.example.test");
+        builder.UseSetting("Billing:RazorpayKeyId", FakeBillingGateway.KeyId);
+        builder.UseSetting("Billing:RazorpayKeySecret", FakeBillingGateway.KeySecret);
+        builder.UseSetting("Billing:RazorpayWebhookSecret", FakeBillingGateway.WebhookSecret);
+        builder.UseSetting("Billing:RazorpayPlanMonthly", "plan_monthly_test");
+        builder.UseSetting("Billing:RazorpayPlanYearly", "plan_yearly_test");
+        Configure(builder);
         builder.ConfigureTestServices(s =>
         {
             // Never call the real Razorpay from tests.
@@ -53,11 +60,18 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
             s.RemoveAll<IEmailSender>();
             s.AddSingleton<FakeEmailSender>();
             s.AddSingleton<IEmailSender>(sp => sp.GetRequiredService<FakeEmailSender>());
+            s.RemoveAll<IBillingGateway>();
+            s.AddSingleton<FakeBillingGateway>();
+            s.AddSingleton<IBillingGateway>(sp => sp.GetRequiredService<FakeBillingGateway>());
         });
     }
 
+    /// <summary>Extra settings for a variant of the API (e.g. Free limits on).</summary>
+    protected virtual void Configure(IWebHostBuilder builder) { }
+
     public FakeRazorpayGateway Razorpay => Services.GetRequiredService<FakeRazorpayGateway>();
     public FakeEmailSender Email => Services.GetRequiredService<FakeEmailSender>();
+    public FakeBillingGateway Billing => Services.GetRequiredService<FakeBillingGateway>();
 
     public Task InitializeAsync() => Task.CompletedTask;
 
@@ -72,6 +86,12 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
     {
         Converters = { new JsonStringEnumConverter(JsonNamingPolicy.CamelCase) }
     };
+}
+
+/// <summary>The API with Free-plan limits enforced (Billing:EnforceFreeLimits=true).</summary>
+public sealed class LimitsApiFactory : ApiFactory
+{
+    protected override void Configure(IWebHostBuilder builder) => builder.UseSetting("Billing:EnforceFreeLimits", "true");
 }
 
 public static class HttpExtensions

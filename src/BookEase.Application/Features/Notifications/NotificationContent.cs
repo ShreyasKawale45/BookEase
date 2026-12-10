@@ -17,6 +17,7 @@ public sealed class NotificationOptions
     public int MaxLateMinutes { get; set; } = 60;
 
     public string ManageLink(string bookingRef) => $"{PublicWebBaseUrl.TrimEnd('/')}/booking/{Uri.EscapeDataString(bookingRef)}";
+    public string ReviewLink(string bookingRef) => $"{ManageLink(bookingRef)}?review=1";
     public string DashboardLink(string path) => $"{PublicWebBaseUrl.TrimEnd('/')}/app/{path.TrimStart('/')}";
 }
 
@@ -46,6 +47,7 @@ public static class NotificationKeys
     public static string Reminder(Guid bookingId, DateTimeOffset start, int hours) => $"reminder:{bookingId:N}:{start.UtcTicks}:{hours}h";
     public static string Cancellation(Guid bookingId) => $"cancel:{bookingId:N}";
     public static string Receipt(Guid paymentId) => $"receipt:{paymentId:N}";
+    public static string ReviewRequest(Guid bookingId) => $"review:{bookingId:N}";
     public static string DailySummary(DateOnly date, Guid userId) => $"summary:{date:yyyy-MM-dd}:{userId:N}";
     public static string Manual(string channel) => $"{channel}:{Guid.NewGuid():N}";
     public static string ConfirmationPrefix(Guid bookingId) => $"confirm:{bookingId:N}:";

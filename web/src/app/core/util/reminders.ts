@@ -131,6 +131,7 @@ export const KIND_META: Record<ReminderKind, { label: string; icon: string }> = 
   cancellation: { label: 'Cancellation', icon: 'calendar-x' },
   receipt: { label: 'Receipt', icon: 'receipt' },
   dailySummary: { label: 'Daily summary', icon: 'list' },
+  reviewRequest: { label: 'Review request', icon: 'star' },
 };
 export const REMINDER_KINDS = Object.keys(KIND_META) as ReminderKind[];
 

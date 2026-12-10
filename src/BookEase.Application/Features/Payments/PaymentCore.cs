@@ -339,6 +339,13 @@ public sealed class PaymentLedger(
     /// <summary>PaidAmount = Σ(succeeded − refunded); PaymentStatus summarises it against the total.</summary>
     public async Task RecalculateAsync(Booking booking, CancellationToken ct)
     {
+        if (booking.ClientPackageId is not null)
+        {
+            // Paid with a package session: the package sale was the payment.
+            booking.PaidAmount = booking.TotalAmount;
+            booking.PaymentStatus = PaymentStatusSummary.Paid;
+            return;
+        }
         var tracked = db.Payments.Local.Where(x => x.BookingId == booking.Id).ToList();
         var stored = await db.Payments.AsNoTracking().Where(x => x.BookingId == booking.Id).ToListAsync(ct);
         var all = stored.Where(s => tracked.All(t => t.Id != s.Id)).Concat(tracked).ToList();

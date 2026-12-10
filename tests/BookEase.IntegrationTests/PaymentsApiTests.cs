@@ -15,7 +15,7 @@ public sealed record UpiInfo(string UpiId, string Uri, string? SubmittedReferenc
 public sealed record Instructions(Guid PaymentId, string Provider, string Method, decimal Amount, DateTimeOffset? ExpiresAt, Checkout? Razorpay, UpiInfo? Upi);
 public sealed record PaidBooking(string Ref, string Status, DateTimeOffset StartAt, Guid StaffId, decimal TotalAmount, decimal PaidAmount, string PaymentStatus,
     decimal DepositAmount, decimal BalanceDue, DateTimeOffset? HoldExpiresAt, List<PayRow> Payments, Instructions? PendingPayment, bool CanPayOnline);
-public sealed record PaymentItem(Guid Id, Guid BookingId, string BookingRef, string Provider, string Method, decimal Amount, decimal RefundedAmount,
+public sealed record PaymentItem(Guid Id, Guid? BookingId, string? BookingRef, string Provider, string Method, decimal Amount, decimal RefundedAmount,
     string Status, string? Reference);
 public sealed record BookingMoney(Guid BookingId, string Ref, decimal Total, decimal Deposit, decimal Paid, decimal Due, string PaymentStatus,
     string BookingStatus, List<PaymentItem> Payments);
@@ -462,7 +462,7 @@ public class PaymentsApiTests(ApiFactory factory) : IClassFixture<ApiFactory>
         var physioPayments = await (await physio.GetAsync("/api/payments?pageSize=5&status=succeeded")).ReadAs<Paged<PaymentItem>>();
         physioPayments.Items.Should().NotBeEmpty(); // demo history is paid at the venue
 
-        var target = physioPayments.Items[0];
+        var target = physioPayments.Items.First(p => p.BookingId != null);
         (await salon.PostJson($"/api/payments/{target.Id}/refund", new { amount = 1, reason = (string?)null })).StatusCode.Should().Be(HttpStatusCode.NotFound);
         (await salon.GetAsync($"/api/bookings/{target.BookingId}/payments")).StatusCode.Should().Be(HttpStatusCode.NotFound);
         var salonList = await (await salon.GetAsync("/api/payments?pageSize=200")).ReadAs<Paged<PaymentItem>>();

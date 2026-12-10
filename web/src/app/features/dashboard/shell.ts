@@ -29,6 +29,9 @@ const NAV: NavItem[] = [
   { path: '/app/services', icon: 'tag', vocab: 'service' },
   { path: '/app/staff', icon: 'user', vocab: 'staff' },
   { path: '/app/payments', icon: 'wallet', label: 'Payments' },
+  { path: '/app/packages', icon: 'package', label: 'Packages' },
+  { path: '/app/reviews', icon: 'star', label: 'Reviews' },
+  { path: '/app/analytics', icon: 'bar-chart', label: 'Analytics' },
   { path: '/app/reminders', icon: 'bell', label: 'Reminders' },
   { path: '/app/settings', icon: 'settings', label: 'Settings' },
 ];

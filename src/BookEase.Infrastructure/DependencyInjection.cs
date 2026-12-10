@@ -1,3 +1,4 @@
+using BookEase.Application.Features.Billing;
 using BookEase.Application.Common.Interfaces;
 using BookEase.Application.Features.Payments;
 using BookEase.Infrastructure.Payments;
@@ -86,6 +87,15 @@ public static class DependencyInjection
             http.BaseAddress = new Uri(baseUrl.EndsWith('/') ? baseUrl : baseUrl + "/");
             http.Timeout = TimeSpan.FromSeconds(20);
         });
+        // SaaS billing: BookEase Pro via Razorpay Subscriptions on the platform account.
+        services.AddOptions<BillingOptions>().Bind(config.GetSection(BillingOptions.Section));
+        services.AddHttpClient<IBillingGateway, RazorpayBillingGateway>((sp, http) =>
+        {
+            var baseUrl = config[$"{PaymentOptions.Section}:{nameof(PaymentOptions.RazorpayApiBaseUrl)}"] ?? new PaymentOptions().RazorpayApiBaseUrl;
+            http.BaseAddress = new Uri(baseUrl.EndsWith('/') ? baseUrl : baseUrl + "/");
+            http.Timeout = TimeSpan.FromSeconds(20);
+        });
+        services.AddScoped<SubscriptionExpiryJob>();
         services.AddScoped<IPaymentProvider, CashPaymentProvider>();
         services.AddScoped<IPaymentProvider, UpiManualPaymentProvider>();
         services.AddScoped<IPaymentProvider, RazorpayPaymentProvider>();

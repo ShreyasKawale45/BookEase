@@ -32,9 +32,16 @@ describe('plans', () => {
   });
 
   it('marks unbuilt features as coming soon, consistently in cards and table', () => {
-    expect(PLAN_FEATURES.filter((f) => f.soon).map((f) => f.label)).toEqual(['Packages and memberships', 'Custom domain']);
+    expect(PLAN_FEATURES.filter((f) => f.soon).map((f) => f.label)).toEqual(['Custom domain']);
     const soonHighlights = PLANS.flatMap((p) => p.highlights.filter((h) => h.soon).map((h) => h.text));
-    expect(soonHighlights).toEqual(['Packages and memberships', 'Your own domain']);
+    expect(soonHighlights).toEqual(['Your own domain']);
+  });
+
+  it('lists packages as a live Pro feature', () => {
+    const packages = PLAN_FEATURES.find((f) => f.label === 'Prepaid packages');
+    expect(packages).toMatchObject({ free: false, pro: true });
+    expect(packages?.soon).toBeFalsy();
+    expect(getPlan('pro').highlights.some((h) => h.text.startsWith('Prepaid packages') && !h.soon)).toBe(true);
   });
 
   it('has exactly one featured plan and every CTA goes to registration', () => {

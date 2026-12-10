@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
-import { NgTemplateOutlet } from '@angular/common';
+import { DOCUMENT, NgTemplateOutlet } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { PublicServiceDto } from '../../core/api/models';
 import { formatMoney } from '../../core/tenant/tenant.service';
@@ -11,12 +11,15 @@ import { Avatar } from '../../shared/ui/avatar';
 import { Button } from '../../shared/ui/button';
 import { Chip } from '../../shared/ui/card';
 import { Icon } from '../../shared/ui/icon';
+import { Stars } from '../../shared/ui/stars';
 import { PublicBusinessService } from './public-business.service';
+import { BusinessReviews } from './reviews/business-reviews';
+import { formatAverage, reviewCountLabel } from './reviews/review-utils';
 
-/** /b/:slug — the business's public page: hero, services, team, hours, location. */
+/** /b/:slug — the business's public page: hero, services, team, reviews, hours, location. */
 @Component({
   selector: 'be-business-home',
-  imports: [NgTemplateOutlet, RouterLink, VocabPipe, Avatar, Button, Chip, Icon],
+  imports: [NgTemplateOutlet, RouterLink, VocabPipe, Avatar, Button, BusinessReviews, Chip, Icon, Stars],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'block' },
   templateUrl: './business-home.html',
@@ -24,6 +27,7 @@ import { PublicBusinessService } from './public-business.service';
 })
 export class BusinessHome {
   private readonly store = inject(PublicBusinessService);
+  private readonly document = inject(DOCUMENT);
 
   protected readonly b = computed(() => this.store.business()!);
   protected readonly theme = this.store.theme;
@@ -42,6 +46,12 @@ export class BusinessHome {
   protected readonly fromPrice = computed(() => {
     const prices = this.b().services.map((s) => s.price);
     return prices.length ? formatMoney(Math.min(...prices), this.b().currency) : null;
+  });
+
+  /** Rating summary for the header, only once there are reviews. */
+  protected readonly rating = computed(() => {
+    const r = this.b().reviews;
+    return r && r.count > 0 ? { value: r.average, average: formatAverage(r.average), count: reviewCountLabel(r.count) } : null;
   });
 
   protected readonly cc = computed(() => countryCodeForCurrency(this.b().currency));
@@ -76,6 +86,14 @@ export class BusinessHome {
     const range = this.b().openingHours.find((r) => r.weekday === weekday && r.start <= hhmm && hhmm < r.end);
     return range ? { open: true, text: `Open now · until ${range.end}` } : { open: false, text: 'Closed now' };
   });
+
+  protected scrollToReviews(): void {
+    const el = this.document.getElementById('reviews');
+    if (!el) return;
+    const reduce = this.document.defaultView?.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    el.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' });
+    el.querySelector<HTMLElement>('h2')?.focus({ preventScroll: true });
+  }
 
   protected price(s: PublicServiceDto): string {
     return formatMoney(s.price, this.b().currency);

@@ -152,6 +152,11 @@
         </div>
       }
 
+      <!-- Review (completed bookings) -->
+      @if (b.canReview || b.review) {
+        <be-review-card [booking]="b" [focusOnLoad]="review() === '1'" (updated)="onReviewed($event)" />
+      }
+
       <!-- Manage -->
       @if (isActive()) {
         <section class="card mt-6 p-5" aria-labelledby="manage-h">
@@ -220,9 +225,11 @@
         </div>
       }
 
-      <p class="mt-10 text-center text-xs text-muted">
-        Online booking by <a routerLink="/" class="font-semibold text-text hover:text-primary-ink">BookEase</a>
-      </p>
+      @if (business()?.showBadge) {
+        <p class="mt-10 text-center">
+          <a routerLink="/" class="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-border bg-surface-alt px-4 text-xs font-medium text-muted shadow-sm transition hover:border-primary/40 hover:text-text"><be-icon name="calendar" [size]="13" class="text-primary-ink" /> Powered by <span class="font-bold text-text">BookEase</span></a>
+        </p>
+      }
     </main>
   }
 }

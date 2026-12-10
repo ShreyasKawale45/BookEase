@@ -88,7 +88,8 @@ public sealed class GetPublicBusinessHandler(IAppDbContext db, PublicTenant tena
         return new PublicBusinessDto(b.Slug, b.Name, b.Trade, b.City, b.Address, b.Phone, b.WhatsApp, b.LogoUrl, b.CoverUrl,
             b.TimeZoneId, b.Currency, b.ThemeOverrides, HoursRules.Sorted(settings.OpeningHours),
             new BookingRulesDto(settings.LeadTimeMinutes, settings.MaxAdvanceDays, settings.SlotStepMinutes, settings.FreeCancellationHours),
-            bookable, staff, payments.Options(await payments.SettingsAsync(b.Id, ct), settings));
+            bookable, staff, payments.Options(await payments.SettingsAsync(b.Id, ct), settings),
+            await Reviews.ReviewQueries.SummaryAsync(db, 6, ct), b.Plan == SubscriptionPlan.Free);
     }
 }
 
@@ -161,13 +162,14 @@ public sealed partial class CreatePublicBookingValidator : AbstractValidator<Cre
 
 public sealed class CreatePublicBookingHandler(
     IAppDbContext db, PublicTenant tenant, AvailabilityService availability, IBookingTransaction transaction, TimeProvider clock,
-    PaymentPolicy payments, PaymentStarter starter, PublicBookingView view)
+    PaymentPolicy payments, PaymentStarter starter, PublicBookingView view, Billing.PlanGate planGate)
     : IRequestHandler<CreatePublicBookingCommand, PublicBookingDto>
 {
     public async Task<PublicBookingDto> Handle(CreatePublicBookingCommand c, CancellationToken ct)
     {
         var r = c.Body;
         var business = await tenant.BySlugAsync(c.Slug, ct);
+        await planGate.EnsureCanBookAsync(business, ct);
         var service = await db.Services.AsNoTracking().FirstOrDefaultAsync(s => s.Id == r.ServiceId && s.Active, ct)
                       ?? throw new NotFoundException("Service", r.ServiceId);
 
@@ -293,7 +295,8 @@ internal static class OwnershipCheck
     }
 }
 
-public sealed class CancelPublicBookingHandler(IAppDbContext db, PublicTenant tenant, TimeProvider clock, PaymentLedger ledger, PublicBookingView view)
+public sealed class CancelPublicBookingHandler(
+    IAppDbContext db, PublicTenant tenant, TimeProvider clock, PaymentLedger ledger, PublicBookingView view, Packages.PackageLedger packages)
     : IRequestHandler<CancelPublicBookingCommand, PublicBookingDto>
 {
     public async Task<PublicBookingDto> Handle(CancelPublicBookingCommand c, CancellationToken ct)
@@ -306,6 +309,7 @@ public sealed class CancelPublicBookingHandler(IAppDbContext db, PublicTenant te
         var previous = booking.Status;
         booking.Status = BookingStatus.Cancelled;
         booking.HoldExpiresAt = null;
+        await packages.ReleaseAsync(booking, ct);
         PublicMapping.Audit(db, booking, "cancelled_by_client", new { from = previous, reason = c.Body.Reason.NullIfBlank() }, now);
         await db.SaveChangesAsync(ct);
         // Cancelled inside the free window (checked above): refund online payments per the business's policy.

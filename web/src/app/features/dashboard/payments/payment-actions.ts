@@ -9,6 +9,7 @@ import { paymentErrorMessage } from '../../../core/util/payments';
 import { DialogService } from '../../../shared/ui/dialog';
 import { DashboardData } from '../shared/dashboard-data';
 import { MarkPaidData, MarkPaidDialog } from './mark-paid-dialog';
+import { paymentBookingId } from './payment-row';
 import { RefundData, RefundDialog } from './refund-dialog';
 
 /** Mark paid / confirm UPI / refund, shared by the booking drawer and the payments page. Resolves with the
@@ -27,6 +28,8 @@ export class PaymentActions {
   }
 
   async confirmUpi(p: PaymentListItemDto, currency: string): Promise<BookingPaymentsDto | undefined> {
+    const bookingId = paymentBookingId(p);
+    if (!bookingId) return undefined; // package sales are recorded as paid when sold
     const ok = await firstValueFrom(
       this.dialogs.confirm({
         title: 'Confirm UPI payment?',
@@ -36,7 +39,7 @@ export class PaymentActions {
     );
     if (!ok) return undefined;
     try {
-      const result = await firstValueFrom(this.api.markPaid(p.bookingId, { paymentId: p.id, amount: null, method: 'upi', reference: p.reference }));
+      const result = await firstValueFrom(this.api.markPaid(bookingId, { paymentId: p.id, amount: null, method: 'upi', reference: p.reference }));
       this.done('UPI payment confirmed');
       return result;
     } catch (err) {
@@ -47,6 +50,10 @@ export class PaymentActions {
   }
 
   async refund(payment: PaymentListItemDto, currency: string): Promise<BookingPaymentsDto | undefined> {
+    if (!paymentBookingId(payment)) {
+      this.toast.error('Package sales can’t be refunded here.');
+      return undefined;
+    }
     const result = await firstValueFrom(this.dialogs.modal<RefundDialog, RefundData, BookingPaymentsDto>(RefundDialog, { payment, currency }).closed);
     if (result) this.done('Refund recorded');
     return result;

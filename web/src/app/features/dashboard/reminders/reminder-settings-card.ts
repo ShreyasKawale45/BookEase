@@ -31,7 +31,7 @@ import { BookingActions } from '../shared/booking-actions';
 import { DashboardData } from '../shared/dashboard-data';
 import { ReminderSettingsStore } from '../shared/reminder-settings.store';
 
-type Toggle = 'emailConfirmations' | 'emailReminders' | 'emailCancellations' | 'emailReceipts' | 'ownerDailySummary';
+type Toggle = 'emailConfirmations' | 'emailReminders' | 'emailCancellations' | 'emailReceipts' | 'emailReviewRequests' | 'ownerDailySummary';
 
 interface Draft {
   emailConfirmations: boolean;
@@ -39,6 +39,7 @@ interface Draft {
   reminderHours: number[];
   emailCancellations: boolean;
   emailReceipts: boolean;
+  emailReviewRequests: boolean;
   ownerDailySummary: boolean;
   dailySummaryHour: number;
   template: string;
@@ -50,6 +51,7 @@ const draftOf = (s: ReminderSettingsDto): Draft => ({
   reminderHours: [...s.reminderHours].sort((a, b) => b - a),
   emailCancellations: s.emailCancellations,
   emailReceipts: s.emailReceipts,
+  emailReviewRequests: s.emailReviewRequests,
   ownerDailySummary: s.ownerDailySummary,
   dailySummaryHour: s.dailySummaryHour,
   template: s.template,
@@ -346,6 +348,7 @@ export class ReminderSettingsCard {
       { key: 'emailReminders' as Toggle, icon: 'bell', label: 'Reminders', hint: `Before each upcoming ${booking}. Cuts no-shows.` },
       { key: 'emailCancellations' as Toggle, icon: 'calendar-x', label: 'Cancellation notices', hint: `When one is cancelled (only to ${clients} who got a confirmation).` },
       { key: 'emailReceipts' as Toggle, icon: 'receipt', label: 'Payment receipts', hint: 'When a payment is received, online or at the venue.' },
+      { key: 'emailReviewRequests' as Toggle, icon: 'star', label: 'Ask for a review', hint: `A couple of hours after a ${booking} is marked completed, once.` },
       { key: 'ownerDailySummary' as Toggle, icon: 'list', label: 'Daily summary for you', hint: `The day's ${bookings} in your inbox each morning.` },
     ];
   });

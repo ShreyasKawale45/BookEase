@@ -140,13 +140,15 @@ public sealed class CreateManualBookingValidator : AbstractValidator<CreateManua
 }
 
 public sealed class CreateManualBookingHandler(
-    IAppDbContext db, CurrentBusiness current, AvailabilityService availability, IBookingTransaction transaction, TimeProvider clock)
+    IAppDbContext db, CurrentBusiness current, AvailabilityService availability, IBookingTransaction transaction, TimeProvider clock,
+    Billing.PlanGate plan)
     : IRequestHandler<CreateManualBookingCommand, BookingDetailDto>
 {
     public async Task<BookingDetailDto> Handle(CreateManualBookingCommand c, CancellationToken ct)
     {
         var r = c.Body;
         var business = await current.GetAsync(ct);
+        await plan.EnsureCanBookAsync(business, ct);
         var service = await db.Services.AsNoTracking().FirstOrDefaultAsync(s => s.Id == r.ServiceId, ct)
                       ?? throw new NotFoundException("Service", r.ServiceId);
         await BookingRules.EnsureStaffOffersAsync(db, service.Id, r.StaffId, ct);
@@ -216,7 +218,8 @@ public sealed class UpdateBookingStatusValidator : AbstractValidator<UpdateBooki
 }
 
 public sealed class UpdateBookingStatusHandler(
-    IAppDbContext db, CurrentBusiness current, AvailabilityService availability, IBookingTransaction transaction, TimeProvider clock)
+    IAppDbContext db, CurrentBusiness current, AvailabilityService availability, IBookingTransaction transaction, TimeProvider clock,
+    Packages.PackageLedger packages)
     : IRequestHandler<UpdateBookingStatusCommand, BookingListItemDto>
 {
     public async Task<BookingListItemDto> Handle(UpdateBookingStatusCommand c, CancellationToken ct)
@@ -241,6 +244,8 @@ public sealed class UpdateBookingStatusHandler(
             var from = b.Status;
             b.Status = target;
             b.HoldExpiresAt = null;
+            // A cancelled booking gives its package session back.
+            if (target == BookingStatus.Cancelled) await packages.ReleaseAsync(b, token);
             BookingAudit.Add(db, b, current.UserId, "status_changed", new { from, to = target, reason = c.Body.Reason.NullIfBlank() }, now);
             await db.SaveChangesAsync(token);
             return true;

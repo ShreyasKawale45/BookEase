@@ -1,6 +1,6 @@
 import { DOCUMENT } from '@angular/common';
 import { Injectable, NgZone, inject } from '@angular/core';
-import { RazorpayCheckoutDto, RazorpayVerifyRequest } from '../api/models';
+import { BillingCheckoutDto, RazorpayCheckoutDto, RazorpayVerifyRequest, VerifySubscriptionRequest } from '../api/models';
 
 const SCRIPT_URL = 'https://checkout.razorpay.com/v1/checkout.js';
 
@@ -15,6 +15,43 @@ export type CheckoutResult =
   | { kind: 'success'; verify: RazorpayVerifyRequest }
   | { kind: 'dismissed' }
   | { kind: 'failed'; message: string };
+
+export type SubscriptionCheckoutResult = { kind: 'success'; verify: VerifySubscriptionRequest } | { kind: 'dismissed' };
+
+/** What Razorpay Checkout hands the success handler in subscription mode. */
+export interface SubscriptionCheckoutResponse {
+  razorpay_payment_id: string;
+  razorpay_subscription_id: string;
+  razorpay_signature: string;
+}
+
+/**
+ * Checkout options for subscription mode: `subscription_id` instead of `order_id`, and no amount
+ * (Razorpay charges what the subscription's plan says). Handler and modal callbacks are added by the caller.
+ */
+export function subscriptionCheckoutOptions(dto: BillingCheckoutDto, themeColor?: string | null): Record<string, unknown> {
+  return {
+    key: dto.keyId,
+    subscription_id: dto.subscriptionId,
+    name: dto.name,
+    description: dto.description,
+    prefill: {
+      ...(dto.prefillName ? { name: dto.prefillName } : {}),
+      ...(dto.prefillEmail ? { email: dto.prefillEmail } : {}),
+      ...(dto.prefillContact ? { contact: dto.prefillContact } : {}),
+    },
+    theme: themeColor ? { color: themeColor } : undefined,
+  };
+}
+
+/** Razorpay's success payload → the body for POST /api/billing/verify. */
+export function toVerifySubscription(resp: SubscriptionCheckoutResponse): VerifySubscriptionRequest {
+  return {
+    razorpayPaymentId: resp.razorpay_payment_id,
+    razorpaySubscriptionId: resp.razorpay_subscription_id,
+    razorpaySignature: resp.razorpay_signature,
+  };
+}
 
 /**
  * Opens Razorpay Checkout (UPI intent, cards, netbanking, wallets). The script is loaded lazily, once.
@@ -81,6 +118,30 @@ export class RazorpayCheckout {
         modal: { ondismiss: () => done({ kind: 'dismissed' }), confirm_close: true },
       });
       // With retry enabled the modal stays open after a failure; we only learn about it if the customer closes it.
+      rzp.on('payment.failed', () => undefined);
+      rzp.open();
+    });
+  }
+
+  /**
+   * Opens Checkout for a BookEase Pro subscription (the business paying BookEase). Success only means the
+   * owner authorised the mandate in the modal: the server verifies the signature and asks Razorpay for the status.
+   */
+  async openSubscription(dto: BillingCheckoutDto, themeColor?: string | null): Promise<SubscriptionCheckoutResult> {
+    const Razorpay = await this.load();
+    return new Promise<SubscriptionCheckoutResult>((resolve) => {
+      let settled = false;
+      const done = (r: SubscriptionCheckoutResult) => {
+        if (settled) return;
+        settled = true;
+        this.zone.run(() => resolve(r));
+      };
+      const rzp = new Razorpay({
+        ...subscriptionCheckoutOptions(dto, themeColor),
+        handler: (resp: SubscriptionCheckoutResponse) => done({ kind: 'success', verify: toVerifySubscription(resp) }),
+        modal: { ondismiss: () => done({ kind: 'dismissed' }), confirm_close: true },
+      });
+      // Failures stay inside the modal (the owner can retry there); closing it counts as dismissed.
       rzp.on('payment.failed', () => undefined);
       rzp.open();
     });

@@ -31,6 +31,8 @@ function business(): PublicBusinessDto {
       { id: B, name: 'Bilal', bio: null, photoUrl: null, color: '#F59E0B' },
     ],
     payments: { acceptCod: true, requireDeposit: false, onlineMethods: [], razorpayEnabled: false, manualUpi: false, holdMinutes: 10 },
+    reviews: null,
+    showBadge: false,
   };
 }
 

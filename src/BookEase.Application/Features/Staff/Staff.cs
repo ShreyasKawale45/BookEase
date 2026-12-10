@@ -93,11 +93,14 @@ public sealed class CreateStaffValidator : AbstractValidator<CreateStaffCommand>
     public CreateStaffValidator() => RuleFor(x => x.Body).NotNull().SetValidator(new StaffUpsertValidator());
 }
 
-public sealed class CreateStaffHandler(IAppDbContext db, ICurrentUser current, ISender sender) : IRequestHandler<CreateStaffCommand, StaffDto>
+public sealed class CreateStaffHandler(IAppDbContext db, ICurrentUser current, ISender sender, Billing.PlanGate plan)
+    : IRequestHandler<CreateStaffCommand, StaffDto>
 {
     public async Task<StaffDto> Handle(CreateStaffCommand c, CancellationToken ct)
     {
         var businessId = current.BusinessId ?? throw new ForbiddenException();
+        if (c.Body.Active)
+            await plan.EnsureCanAddStaffAsync(await db.Businesses.FirstAsync(b => b.Id == businessId, ct), ct);
         var maxOrder = await db.Staff.MaxAsync(s => (int?)s.SortOrder, ct) ?? -1;
         var staff = new StaffEntity { SortOrder = maxOrder + 1 };
         c.Body.ApplyTo(staff);

@@ -87,6 +87,7 @@ Seeded when `Seed:Enabled` is true (Development, Docker). The password is `Seed:
 
 Each demo business has 2–3 staff with weekly hours, 3–5 services (some with deposits) and clients with trade-specific fields.
 On first start the seeder also adds about 25 extra clients and 200–480 bookings per business (45 days back to 2 days ahead, mixed statuses), so the dashboard, calendar and client profiles have data. It never overlaps existing bookings and runs once per business.
+Demo businesses are on the Pro plan, with two session packages (a few sold) and client reviews on most completed bookings (one low rating hidden by the owner). `admin@bookease.demo` opens the platform admin area at `/admin`.
 
 ## Tests
 
@@ -124,7 +125,7 @@ dotnet ef database update -p src/BookEase.Infrastructure -s src/BookEase.Api
 - `TenantSaveChangesInterceptor` stamps `BusinessId` on new rows, blocks writes to another tenant's rows, prevents changing `BusinessId`, and maintains `CreatedAt`/`UpdatedAt`.
 - Dashboard endpoints require the `BusinessMember` policy; mutations require `Owner`.
 
-## API (Phases 1–6)
+## API (Phases 1–7)
 
 | Method | Path | Notes |
 |---|---|---|
@@ -168,8 +169,21 @@ dotnet ef database update -p src/BookEase.Infrastructure -s src/BookEase.Api
 | GET | `/api/bookings/{id}/reminders` | messages for one booking |
 | POST | `/api/bookings/{id}/reminders/email` | email the client a reminder now |
 | POST | `/api/bookings/{id}/reminders/whatsapp` | log a wa.me reminder the owner opened |
+| CRUD | `/api/packages` | session packages (name, optional service, sessions, price, validity days, active); write = owner; a sold package can't be deleted (`in_use`) |
+| GET/POST | `/api/clients/{id}/packages` | a client's packages; POST sells one (`packageId`, `method` cash/upi/card/other, `reference`) and records the money as a payment with no booking |
+| GET | `/api/bookings/{id}/package-options` | the client's packages that can pay for this booking |
+| POST/DELETE | `/api/bookings/{id}/redeem-package` | use one session to pay for the booking / undo; cancelling the booking gives the session back |
+| GET | `/api/reviews?rating=&published=&page=&pageSize=` | all reviews with the rating summary |
+| PUT | `/api/reviews/{id}/published` | owner only; hide a review from the public page or show it again |
+| GET | `/api/public/b/{slug}/reviews?page=&pageSize=` | published reviews (first name + initial only); the business page also carries `reviews` (average, count, breakdown, recent) and `showBadge` (Free plan) |
+| POST | `/api/public/bookings/{ref}/review` | client rates a completed booking once (`phone`, `rating` 1–5, `comment`) |
+| GET | `/api/analytics?from=&to=` | owner only; totals vs the previous period, daily series, by service / staff / source, weekday × hour heatmap, rating |
+| GET | `/api/billing` | plan, usage against Free limits, current subscription, whether online upgrade is configured |
+| POST | `/api/billing/subscribe`, `/verify`, `/cancel` | owner only; Razorpay Subscriptions checkout for BookEase Pro; cancel keeps Pro to the end of the paid period |
+| GET | `/api/admin/stats`, `/api/admin/businesses`, `/api/admin/businesses/{id}`, `/api/admin/subscriptions` | super admin only |
+| PATCH | `/api/admin/businesses/{id}` | super admin; `isActive` (suspend hides the public page) and/or `plan`, with an audited `reason` |
 
-409 responses carry a `code` (`slot_taken`, `time_off`, `outside_hours`, `not_changeable`, `duplicate_phone`, `has_bookings`, `payment_required`, `deposit_required`, `hold_expired`, `payment_pending`, `nothing_due`, `not_pending`, `not_refundable`, `provider_unavailable`, `no_email`, `not_remindable`, `not_failed`); a Razorpay failure is a 502 with `code: gateway_error`, a refused test email a 502 with `code: email_error`. Owner bookings and moves may go outside working hours with `allowOutsideHours: true`, but never over another booking (buffers included) or time off. Dashboard "revenue" and a client's "total spent" are money actually collected (payments net of refunds).
+409 responses carry a `code` (`slot_taken`, `time_off`, `outside_hours`, `not_changeable`, `duplicate_phone`, `has_bookings`, `payment_required`, `deposit_required`, `hold_expired`, `payment_pending`, `nothing_due`, `not_pending`, `not_refundable`, `provider_unavailable`, `no_email`, `not_remindable`, `not_failed`, `in_use`, `already_redeemed`, `already_paid`, `wrong_service`, `package_unusable`, `package_payment`, `already_reviewed`, `not_completed`, `plan_limit`, `billing_unavailable`, `already_subscribed`, `not_subscribed`); a Razorpay failure is a 502 with `code: gateway_error`, a refused test email a 502 with `code: email_error`. Owner bookings and moves may go outside working hours with `allowOutsideHours: true`, but never over another booking (buffers included) or time off. Dashboard "revenue" and a client's "total spent" are money actually collected (payments net of refunds).
 
 ### Availability and double-booking protection
 
@@ -231,7 +245,7 @@ curl -X POST http://localhost:5080/api/webhooks/razorpay -H "Content-Type: appli
 
 ### Background jobs
 
-Hangfire uses the same SQL Server database (schema `HangFire`, created on first start). The dashboard is at `/hangfire` in Development, local requests only. Turn the server off with `Hangfire__Enabled=false` (tests do). Two recurring jobs run every minute: `release-expired-holds` (Phase 4) and `dispatch-notifications` (Phase 5).
+Hangfire uses the same SQL Server database (schema `HangFire`, created on first start). The dashboard is at `/hangfire` in Development, local requests only. Turn the server off with `Hangfire__Enabled=false` (tests do). Two recurring jobs run every minute: `release-expired-holds` (Phase 4) and `dispatch-notifications` (Phase 5); `expire-subscriptions` (Phase 7) runs daily at 01:00 UTC and moves businesses whose paid Pro period ended back to Free.
 
 ## Reminders and notifications (Phase 5)
 
@@ -273,10 +287,22 @@ Gmail SMTP works the same way (`smtp.gmail.com`, port 587, an app password). Set
 - **Owner branding:** Settings → Theme & branding sets a brand colour, an accent and light/dark (`/api/settings/theme`). Button text colour is picked automatically so it stays readable. The preview can show any of the six trades. Logo and cover stay in Business profile.
 - **Public pages:** `/` (landing), `/pricing` (plans in `web/src/app/features/marketing/plans.ts`), `/demo/:trade` (a themed sales demo; links to the live demo business when `/api/public/demos` lists one). "Create your … page" links go to `/auth/register?trade=…`, and onboarding starts with that trade picked.
 
+## Packages, reviews, analytics, billing and admin (Phase 7)
+
+- **Packages:** Packages (sidebar) defines bundles such as "10 lessons". Sell one from a client's profile (cash, UPI, card or other — it shows in Payments as a package sale). In a booking's drawer, "Use a package session" pays for it; cancelling the booking gives the session back.
+- **Reviews:** a couple of hours after a booking is marked completed, the client gets a "How was your …?" email (Reminders settings → Ask for a review) linking to their booking page, where they rate it with the phone number on the booking. Reviews show on the public page; owners can hide one in Reviews.
+- **Analytics:** owner-only page with the selected period compared with the one before it.
+- **Plan & billing (Settings):** Free vs Pro (₹499/month or ₹4,990/year). Pro is sold through **your own** Razorpay account with Razorpay Subscriptions:
+  1. In the Razorpay dashboard (test mode first) create two plans: ₹499 monthly and ₹4,990 yearly.
+  2. Set `Billing:RazorpayKeyId`, `Billing:RazorpayPlanMonthly`, `Billing:RazorpayPlanYearly` in config, and the secrets with user-secrets (`dotnet user-secrets set "Billing:RazorpayKeySecret" "…" --project src/BookEase.Api`, same for `Billing:RazorpayWebhookSecret`) or the `BILLING_*` variables in `.env` for Docker.
+  3. Add a webhook to `<public API URL>/api/webhooks/razorpay-billing` with the `subscription.*` events and that webhook secret.
+  Without these the page shows plan and usage but no Upgrade button. Free limits (1 staff, 50 bookings a month) are shown as usage only; set `Billing:EnforceFreeLimits=true` to enforce them (Free businesses then also can't sell packages). Free public pages show a small "Powered by BookEase" badge.
+- **Super admin:** `/admin` (role SuperAdmin): platform stats, businesses (suspend/reactivate, change plan — each audited with a reason) and subscriptions.
+
 ## Secrets
 
-Never commit secrets. Locally use `dotnet user-secrets`; in Docker/hosting use environment variables (`Jwt__SigningKey`, `ConnectionStrings__Default`, `Email__Password`, …). `appsettings.json` is the template and holds no secrets. `.env` is git-ignored; `.env.example` lists what to set. Per-business Razorpay secrets are entered in the app and stored encrypted (Data Protection), never in configuration.
+Never commit secrets. Locally use `dotnet user-secrets`; in Docker/hosting use environment variables (`Jwt__SigningKey`, `ConnectionStrings__Default`, `Email__Password`, …). `appsettings.json` is the template and holds no secrets. `.env` is git-ignored; `.env.example` lists what to set. Per-business Razorpay secrets are entered in the app and stored encrypted (Data Protection), never in configuration. BookEase's own billing keys (`Billing:RazorpayKeySecret`, `Billing:RazorpayWebhookSecret`) go in user-secrets or environment variables only.
 
 ## Build phases
 
-See STACK-DOTNET-ANGULAR.md §8. **Done: Phases 0–6** (foundation, onboarding, availability + public booking, owner dashboard, payments, reminders, themes + demo/landing/pricing pages). Next: Phase 7 (packages, reviews, analytics, SaaS subscription billing, super admin).
+See STACK-DOTNET-ANGULAR.md §8. **Done: Phases 0–7** (foundation, onboarding, availability + public booking, owner dashboard, payments, reminders, themes + demo/landing/pricing pages, packages + reviews + analytics + SaaS billing + super admin). Next: Phase 8 (end-to-end tests, accessibility pass, deployment guide).

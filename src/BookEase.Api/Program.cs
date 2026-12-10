@@ -73,7 +73,8 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
 builder.Services.AddAuthorizationBuilder()
     .AddPolicy(Policies.BusinessMember, p => p.RequireAuthenticatedUser().RequireClaim(AppClaims.BusinessId))
     .AddPolicy(Policies.Owner, p => p.RequireAuthenticatedUser().RequireClaim(AppClaims.BusinessId)
-        .RequireRole(BookEase.Domain.Enums.Roles.Owner));
+        .RequireRole(BookEase.Domain.Enums.Roles.Owner))
+    .AddPolicy(Policies.SuperAdmin, p => p.RequireAuthenticatedUser().RequireRole(BookEase.Domain.Enums.Roles.SuperAdmin));
 
 // ---------- CORS (locked to the Angular origin) ----------
 var origins = builder.Configuration.GetSection("Cors:AllowedOrigins").Get<string[]>() ?? [];
@@ -146,6 +147,8 @@ if (app.Configuration.GetValue("Hangfire:Enabled", true))
         .AddOrUpdate<HoldReleaseJob>("release-expired-holds", j => j.RunAsync(), Cron.Minutely());
     app.Services.GetRequiredService<IRecurringJobManager>()
         .AddOrUpdate<NotificationJob>("dispatch-notifications", j => j.RunAsync(), Cron.Minutely());
+    app.Services.GetRequiredService<IRecurringJobManager>()
+        .AddOrUpdate<SubscriptionExpiryJob>("expire-subscriptions", j => j.RunAsync(), Cron.Daily(1));
     if (app.Environment.IsDevelopment()) app.UseHangfireDashboard("/hangfire"); // local requests only
 }
 

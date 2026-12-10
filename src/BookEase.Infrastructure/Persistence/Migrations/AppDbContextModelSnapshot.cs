@@ -82,6 +82,9 @@ namespace BookEase.Infrastructure.Persistence.Migrations
                     b.Property<Guid>("ClientId")
                         .HasColumnType("uniqueidentifier");
 
+                    b.Property<Guid?>("ClientPackageId")
+                        .HasColumnType("uniqueidentifier");
+
                     b.Property<DateTimeOffset>("CreatedAt")
                         .HasColumnType("datetimeoffset");
 
@@ -145,6 +148,9 @@ namespace BookEase.Infrastructure.Persistence.Migrations
                     b.HasKey("Id");
 
                     b.HasIndex("ClientId");
+
+                    b.HasIndex("ClientPackageId")
+                        .HasFilter("[ClientPackageId] IS NOT NULL");
 
                     b.HasIndex("HoldExpiresAt")
                         .HasFilter("[HoldExpiresAt] IS NOT NULL");
@@ -372,7 +378,14 @@ namespace BookEase.Infrastructure.Persistence.Migrations
                     b.Property<Guid>("PackageId")
                         .HasColumnType("uniqueidentifier");
 
+                    b.Property<decimal>("PricePaid")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
                     b.Property<int>("SessionsLeft")
+                        .HasColumnType("int");
+
+                    b.Property<int>("SessionsTotal")
                         .HasColumnType("int");
 
                     b.Property<DateTimeOffset?>("UpdatedAt")
@@ -388,7 +401,7 @@ namespace BookEase.Infrastructure.Persistence.Migrations
 
                     b.ToTable("ClientPackages", null, t =>
                         {
-                            t.HasCheckConstraint("CK_ClientPackages_Sessions", "[SessionsLeft] >= 0");
+                            t.HasCheckConstraint("CK_ClientPackages_Sessions", "[SessionsLeft] >= 0 AND [SessionsLeft] <= [SessionsTotal]");
                         });
                 });
 
@@ -398,6 +411,9 @@ namespace BookEase.Infrastructure.Persistence.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uniqueidentifier")
                         .HasDefaultValueSql("NEWSEQUENTIALID()");
+
+                    b.Property<bool>("Active")
+                        .HasColumnType("bit");
 
                     b.Property<Guid>("BusinessId")
                         .HasColumnType("uniqueidentifier");
@@ -414,6 +430,9 @@ namespace BookEase.Infrastructure.Persistence.Migrations
                         .HasPrecision(18, 2)
                         .HasColumnType("decimal(18,2)");
 
+                    b.Property<Guid?>("ServiceId")
+                        .HasColumnType("uniqueidentifier");
+
                     b.Property<int>("Sessions")
                         .HasColumnType("int");
 
@@ -426,6 +445,8 @@ namespace BookEase.Infrastructure.Persistence.Migrations
                     b.HasKey("Id");
 
                     b.HasIndex("BusinessId");
+
+                    b.HasIndex("ServiceId");
 
                     b.ToTable("Packages", null, t =>
                         {
@@ -444,10 +465,13 @@ namespace BookEase.Infrastructure.Persistence.Migrations
                         .HasPrecision(18, 2)
                         .HasColumnType("decimal(18,2)");
 
-                    b.Property<Guid>("BookingId")
+                    b.Property<Guid?>("BookingId")
                         .HasColumnType("uniqueidentifier");
 
                     b.Property<Guid>("BusinessId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid?>("ClientPackageId")
                         .HasColumnType("uniqueidentifier");
 
                     b.Property<DateTimeOffset>("CreatedAt")
@@ -497,6 +521,9 @@ namespace BookEase.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("BookingId");
 
+                    b.HasIndex("ClientPackageId")
+                        .HasFilter("[ClientPackageId] IS NOT NULL");
+
                     b.HasIndex("ProviderOrderId")
                         .HasFilter("[ProviderOrderId] IS NOT NULL");
 
@@ -512,6 +539,8 @@ namespace BookEase.Infrastructure.Persistence.Migrations
                             t.HasCheckConstraint("CK_Payments_PaymentRaw_Json", "[PaymentRaw] IS NULL OR ISJSON([PaymentRaw]) = 1");
 
                             t.HasCheckConstraint("CK_Payments_Refunded", "[RefundedAmount] >= 0 AND [RefundedAmount] <= [Amount]");
+
+                            t.HasCheckConstraint("CK_Payments_Target", "[BookingId] IS NOT NULL OR [ClientPackageId] IS NOT NULL");
                         });
                 });
 
@@ -656,6 +685,9 @@ namespace BookEase.Infrastructure.Persistence.Migrations
                     b.Property<DateTimeOffset>("CreatedAt")
                         .HasColumnType("datetimeoffset");
 
+                    b.Property<bool>("IsPublished")
+                        .HasColumnType("bit");
+
                     b.Property<byte>("Rating")
                         .HasColumnType("tinyint");
 
@@ -667,7 +699,7 @@ namespace BookEase.Infrastructure.Persistence.Migrations
                     b.HasIndex("BookingId")
                         .IsUnique();
 
-                    b.HasIndex("BusinessId");
+                    b.HasIndex("BusinessId", "IsPublished", "CreatedAt");
 
                     b.ToTable("Reviews", null, t =>
                         {
@@ -843,6 +875,71 @@ namespace BookEase.Infrastructure.Persistence.Migrations
 
                             t.HasCheckConstraint("CK_StaffHours_Weekday", "[Weekday] BETWEEN 0 AND 6");
                         });
+                });
+
+            modelBuilder.Entity("BookEase.Domain.Entities.Subscription", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier")
+                        .HasDefaultValueSql("NEWSEQUENTIALID()");
+
+                    b.Property<decimal>("Amount")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<Guid>("BusinessId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<bool>("CancelAtPeriodEnd")
+                        .HasColumnType("bit");
+
+                    b.Property<DateTimeOffset?>("CancelledAt")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("Currency")
+                        .IsRequired()
+                        .HasColumnType("char(3)");
+
+                    b.Property<DateTimeOffset?>("CurrentPeriodEnd")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<byte>("Interval")
+                        .HasColumnType("tinyint");
+
+                    b.Property<string>("Provider")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<string>("ProviderSubscriptionId")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<byte[]>("RowVersion")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("rowversion");
+
+                    b.Property<byte>("Status")
+                        .HasColumnType("tinyint");
+
+                    b.Property<DateTimeOffset?>("UpdatedAt")
+                        .HasColumnType("datetimeoffset");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ProviderSubscriptionId")
+                        .IsUnique();
+
+                    b.HasIndex("BusinessId", "CreatedAt");
+
+                    b.ToTable("Subscriptions", (string)null);
                 });
 
             modelBuilder.Entity("BookEase.Domain.Entities.TimeOff", b =>
@@ -1186,6 +1283,11 @@ namespace BookEase.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
+                    b.HasOne("BookEase.Domain.Entities.ClientPackage", null)
+                        .WithMany()
+                        .HasForeignKey("ClientPackageId")
+                        .OnDelete(DeleteBehavior.NoAction);
+
                     b.HasOne("BookEase.Domain.Entities.Service", "Service")
                         .WithMany()
                         .HasForeignKey("ServiceId")
@@ -1268,15 +1370,20 @@ namespace BookEase.Infrastructure.Persistence.Migrations
                         .HasForeignKey("BusinessId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
+
+                    b.HasOne("BookEase.Domain.Entities.Service", "Service")
+                        .WithMany()
+                        .HasForeignKey("ServiceId")
+                        .OnDelete(DeleteBehavior.NoAction);
+
+                    b.Navigation("Service");
                 });
 
             modelBuilder.Entity("BookEase.Domain.Entities.Payment", b =>
                 {
                     b.HasOne("BookEase.Domain.Entities.Booking", "Booking")
                         .WithMany()
-                        .HasForeignKey("BookingId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
+                        .HasForeignKey("BookingId");
 
                     b.HasOne("BookEase.Domain.Entities.Business", null)
                         .WithMany()
@@ -1284,7 +1391,14 @@ namespace BookEase.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
+                    b.HasOne("BookEase.Domain.Entities.ClientPackage", "ClientPackage")
+                        .WithMany()
+                        .HasForeignKey("ClientPackageId")
+                        .OnDelete(DeleteBehavior.NoAction);
+
                     b.Navigation("Booking");
+
+                    b.Navigation("ClientPackage");
                 });
 
             modelBuilder.Entity("BookEase.Domain.Entities.PaymentSettings", b =>
@@ -1386,6 +1500,15 @@ namespace BookEase.Infrastructure.Persistence.Migrations
                         .IsRequired();
 
                     b.Navigation("Staff");
+                });
+
+            modelBuilder.Entity("BookEase.Domain.Entities.Subscription", b =>
+                {
+                    b.HasOne("BookEase.Domain.Entities.Business", null)
+                        .WithMany()
+                        .HasForeignKey("BusinessId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("BookEase.Domain.Entities.TimeOff", b =>

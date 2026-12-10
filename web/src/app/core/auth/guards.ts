@@ -18,13 +18,19 @@ export const authGuard: CanActivateFn = (_route, state) => {
 /** Signed-in users who already own/belong to a business (dashboard). */
 export const businessGuard: CanActivateFn = () => {
   const auth = inject(AuthService);
-  return auth.business() ? true : inject(Router).createUrlTree(['/onboarding']);
+  return auth.business() ? true : inject(Router).createUrlTree([auth.homeUrl()]);
 };
 
-/** Onboarding is only for users without a business yet. */
+/** Onboarding is only for users without a business yet (not the platform admin). */
 export const noBusinessGuard: CanActivateFn = () => {
   const auth = inject(AuthService);
-  return auth.business() ? inject(Router).createUrlTree(['/app']) : true;
+  return auth.business() || auth.isSuperAdmin() ? inject(Router).createUrlTree([auth.homeUrl()]) : true;
+};
+
+/** Platform admin area (SuperAdmin role). Run after authGuard. */
+export const superAdminGuard: CanActivateFn = () => {
+  const auth = inject(AuthService);
+  return auth.isSuperAdmin() ? true : inject(Router).createUrlTree([auth.homeUrl()]);
 };
 
 /** Login/register pages: bounce signed-in users to where they belong. */

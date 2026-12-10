@@ -50,6 +50,13 @@ services:
       Email__User: ${EMAIL_USER:-}
       Email__Password: ${EMAIL_PASSWORD:-}
       Email__FromAddress: ${EMAIL_FROM:-no-reply@bookease.local}
+      # BookEase Pro billing (platform Razorpay account). Empty = online upgrades hidden.
+      Billing__RazorpayKeyId: ${BILLING_RAZORPAY_KEY_ID:-}
+      Billing__RazorpayKeySecret: ${BILLING_RAZORPAY_KEY_SECRET:-}
+      Billing__RazorpayWebhookSecret: ${BILLING_RAZORPAY_WEBHOOK_SECRET:-}
+      Billing__RazorpayPlanMonthly: ${BILLING_RAZORPAY_PLAN_MONTHLY:-}
+      Billing__RazorpayPlanYearly: ${BILLING_RAZORPAY_PLAN_YEARLY:-}
+      Billing__EnforceFreeLimits: ${BILLING_ENFORCE_FREE_LIMITS:-false}
     volumes:
       - dpkeys:/keys
     ports:

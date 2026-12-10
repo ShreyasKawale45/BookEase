@@ -64,6 +64,27 @@ import {
   DemoBusinessDto,
   ThemeSettingsDto,
   ThemeSettingsUpdate,
+  PackageDto,
+  PackageUpsertRequest,
+  ClientPackageDto,
+  SellPackageRequest,
+  PublicReviewPage,
+  SubmitReviewRequest,
+  ReviewItemDto,
+  ReviewListDto,
+  AnalyticsDto,
+  BillingDto,
+  BillingCheckoutDto,
+  BillingInterval,
+  VerifySubscriptionRequest,
+  AdminStatsDto,
+  AdminBusinessPage,
+  AdminBusinessDetailDto,
+  AdminUpdateBusinessRequest,
+  AdminSubscriptionPage,
+  SubscriptionPlan,
+  SubscriptionStatus,
+  Trade,
 } from './models';
 
 const base = `${environment.apiBaseUrl}/api`;
@@ -429,5 +450,126 @@ export class RemindersApi {
   /** Record a wa.me reminder the owner opened, for the delivery log. */
   logWhatsApp(bookingId: string, text: string): Observable<ReminderLogItemDto> {
     return this.http.post<ReminderLogItemDto>(`${base}/bookings/${bookingId}/reminders/whatsapp`, { text });
+  }
+}
+
+// ---------- Phase 7 ----------
+
+@Injectable({ providedIn: 'root' })
+export class PackagesApi {
+  private readonly http = inject(HttpClient);
+
+  list(): Observable<PackageDto[]> {
+    return this.http.get<PackageDto[]>(`${base}/packages`);
+  }
+  create(body: PackageUpsertRequest): Observable<PackageDto> {
+    return this.http.post<PackageDto>(`${base}/packages`, body);
+  }
+  update(id: string, body: PackageUpsertRequest): Observable<PackageDto> {
+    return this.http.put<PackageDto>(`${base}/packages/${id}`, body);
+  }
+  delete(id: string): Observable<void> {
+    return this.http.delete<void>(`${base}/packages/${id}`);
+  }
+  forClient(clientId: string): Observable<ClientPackageDto[]> {
+    return this.http.get<ClientPackageDto[]>(`${base}/clients/${clientId}/packages`);
+  }
+  sell(clientId: string, body: SellPackageRequest): Observable<ClientPackageDto> {
+    return this.http.post<ClientPackageDto>(`${base}/clients/${clientId}/packages`, body);
+  }
+  /** The client's packages that can pay for this booking. */
+  optionsForBooking(bookingId: string): Observable<ClientPackageDto[]> {
+    return this.http.get<ClientPackageDto[]>(`${base}/bookings/${bookingId}/package-options`);
+  }
+  redeem(bookingId: string, clientPackageId: string): Observable<BookingPaymentsDto> {
+    return this.http.post<BookingPaymentsDto>(`${base}/bookings/${bookingId}/redeem-package`, { clientPackageId });
+  }
+  undoRedeem(bookingId: string): Observable<BookingPaymentsDto> {
+    return this.http.delete<BookingPaymentsDto>(`${base}/bookings/${bookingId}/redeem-package`);
+  }
+}
+
+export interface ReviewQuery {
+  rating?: number | null;
+  published?: boolean | null;
+  page?: number;
+  pageSize?: number;
+}
+
+@Injectable({ providedIn: 'root' })
+export class ReviewsApi {
+  private readonly http = inject(HttpClient);
+
+  list(query: ReviewQuery = {}): Observable<ReviewListDto> {
+    return this.http.get<ReviewListDto>(`${base}/reviews`, { params: toParams(query) });
+  }
+  setPublished(id: string, isPublished: boolean): Observable<ReviewItemDto> {
+    return this.http.put<ReviewItemDto>(`${base}/reviews/${id}/published`, { isPublished });
+  }
+  /** Public: published reviews of a business. */
+  forBusiness(slug: string, page = 1, pageSize = 10): Observable<PublicReviewPage> {
+    return this.http.get<PublicReviewPage>(`${base}/public/b/${encodeURIComponent(slug)}/reviews`, { params: toParams({ page, pageSize }) });
+  }
+  /** Public: the client rates their completed booking (phone proves it's them). */
+  submit(ref: string, body: SubmitReviewRequest): Observable<PublicBookingDto> {
+    return this.http.post<PublicBookingDto>(`${base}/public/bookings/${encodeURIComponent(ref)}/review`, body);
+  }
+}
+
+@Injectable({ providedIn: 'root' })
+export class AnalyticsApi {
+  private readonly http = inject(HttpClient);
+
+  /** from/to: business-local yyyy-MM-dd (default: last 30 days). */
+  get(from?: string | null, to?: string | null): Observable<AnalyticsDto> {
+    return this.http.get<AnalyticsDto>(`${base}/analytics`, { params: toParams({ from, to }) });
+  }
+}
+
+@Injectable({ providedIn: 'root' })
+export class BillingApi {
+  private readonly http = inject(HttpClient);
+
+  get(): Observable<BillingDto> {
+    return this.http.get<BillingDto>(`${base}/billing`);
+  }
+  subscribe(interval: BillingInterval): Observable<BillingCheckoutDto> {
+    return this.http.post<BillingCheckoutDto>(`${base}/billing/subscribe`, { interval });
+  }
+  verify(body: VerifySubscriptionRequest): Observable<BillingDto> {
+    return this.http.post<BillingDto>(`${base}/billing/verify`, body);
+  }
+  cancel(): Observable<BillingDto> {
+    return this.http.post<BillingDto>(`${base}/billing/cancel`, {});
+  }
+}
+
+export interface AdminBusinessQuery {
+  search?: string | null;
+  trade?: Trade | null;
+  plan?: SubscriptionPlan | null;
+  active?: boolean | null;
+  page?: number;
+  pageSize?: number;
+}
+
+@Injectable({ providedIn: 'root' })
+export class AdminApi {
+  private readonly http = inject(HttpClient);
+
+  stats(): Observable<AdminStatsDto> {
+    return this.http.get<AdminStatsDto>(`${base}/admin/stats`);
+  }
+  businesses(query: AdminBusinessQuery = {}): Observable<AdminBusinessPage> {
+    return this.http.get<AdminBusinessPage>(`${base}/admin/businesses`, { params: toParams(query) });
+  }
+  business(id: string): Observable<AdminBusinessDetailDto> {
+    return this.http.get<AdminBusinessDetailDto>(`${base}/admin/businesses/${id}`);
+  }
+  updateBusiness(id: string, body: AdminUpdateBusinessRequest): Observable<AdminBusinessDetailDto> {
+    return this.http.patch<AdminBusinessDetailDto>(`${base}/admin/businesses/${id}`, body);
+  }
+  subscriptions(status?: SubscriptionStatus | null, page = 1, pageSize = 25): Observable<AdminSubscriptionPage> {
+    return this.http.get<AdminSubscriptionPage>(`${base}/admin/subscriptions`, { params: toParams({ status, page, pageSize }) });
   }
 }

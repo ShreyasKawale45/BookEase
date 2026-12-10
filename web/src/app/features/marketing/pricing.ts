@@ -28,7 +28,7 @@ const FAQ: FaqItem[] = [
   },
   {
     q: 'What does “Coming soon” mean?',
-    a: 'Packages and custom domains are being built now. They will be part of Pro when they launch.',
+    a: 'Custom domains are being built now. They will be part of Pro when they launch.',
   },
 ];
 

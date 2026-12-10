@@ -27,6 +27,7 @@ import { timeOptions } from '../shared/time-options';
 import { ZonedPipe } from '../shared/zoned.pipe';
 import { BookingPayments } from '../payments/booking-payments';
 import { BookingMessages } from './booking-messages';
+import { BookingPackage } from './booking-package';
 
 export interface BookingDrawerData {
   id: string;
@@ -41,7 +42,7 @@ const ACTION_META: Partial<Record<BookingStatus, { label: string; icon: string; 
 /** Booking detail + actions (drawer). Closes with `true` when something changed. */
 @Component({
   selector: 'be-booking-drawer',
-  imports: [FormsModule, RouterLink, Avatar, BookingMessages, BookingPayments, Button, DrawerShell, Icon, MoneyPipe, StatusChip, VocabPipe, ZonedPipe],
+  imports: [FormsModule, RouterLink, Avatar, BookingMessages, BookingPackage, BookingPayments, Button, DrawerShell, Icon, MoneyPipe, StatusChip, VocabPipe, ZonedPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <be-drawer-shell [title]="title()" [eyebrow]="detail()?.booking?.ref ?? ('booking' | vocab)" (closed)="close()">
@@ -79,6 +80,7 @@ const ACTION_META: Partial<Record<BookingStatus, { label: string; icon: string; 
           <!-- Payments -->
           <section>
             <be-booking-payments [bookingId]="b.id" [label]="b.clientName + ' · ' + b.serviceName" (changed)="paymentsChanged()" />
+            <be-booking-package [bookingId]="b.id" [bookingStatus]="b.status" (changed)="packageChanged()" />
             @if (b.status === 'pendingPayment' && b.holdExpiresAt) {
               <p class="mt-2 text-xs text-muted">Held for online payment until {{ b.holdExpiresAt | zoned: 'time' }}; released automatically if unpaid.</p>
             }
@@ -245,6 +247,8 @@ export class BookingDrawer {
   private readonly lookups = inject(DashboardData);
   protected readonly actions = inject(BookingActions);
   private readonly messages = viewChild(BookingMessages);
+  private readonly paymentsView = viewChild(BookingPayments);
+  private readonly packageView = viewChild(BookingPackage);
 
   protected readonly detail = signal<BookingDetailDto | null>(null);
   protected readonly error = signal<string | null>(null);
@@ -314,6 +318,8 @@ export class BookingDrawer {
       rebooked_after_late_payment: 'Restored after a late payment',
       auto_refund_failed: 'Automatic refund failed',
       upi_reference_submitted: 'UPI transaction ID sent',
+      package_redeemed: 'Paid with a package session',
+      package_redemption_undone: 'Package session given back',
     };
     return known[action] ?? humanizeKey(action);
   }
@@ -353,6 +359,14 @@ export class BookingDrawer {
 
   protected async paymentsChanged(): Promise<void> {
     this.changed = true;
+    this.packageView()?.reload(); // e.g. Mark paid → no more "Use a package session"
+    await this.load();
+  }
+
+  /** A package session was used / given back: refresh the payment view and the booking. */
+  protected async packageChanged(): Promise<void> {
+    this.changed = true;
+    this.paymentsView()?.reload();
     await this.load();
   }
 

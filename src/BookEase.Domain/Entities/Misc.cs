@@ -30,19 +30,29 @@ public class Reminder : TenantEntity
     public Booking? Booking { get; set; }
 }
 
+/// <summary>A bundle of sessions sold up front, e.g. "10-lesson pack" (physio, driving, tutor).</summary>
 public class Package : TenantEntity
 {
     public string Name { get; set; } = default!;
+    /// <summary>The service a session can be used for; null = any service.</summary>
+    public Guid? ServiceId { get; set; }
     public int Sessions { get; set; }
     public decimal Price { get; set; }
     public int ValidityDays { get; set; }
+    /// <summary>Inactive packages can't be sold; ones already sold keep working.</summary>
+    public bool Active { get; set; } = true;
+    public Service? Service { get; set; }
 }
 
 public class ClientPackage : TenantEntity
 {
     public Guid ClientId { get; set; }
     public Guid PackageId { get; set; }
+    /// <summary>Sessions bought (copied from the package at sale time).</summary>
+    public int SessionsTotal { get; set; }
     public int SessionsLeft { get; set; }
+    /// <summary>Price the client paid (copied at sale time).</summary>
+    public decimal PricePaid { get; set; }
     public DateTimeOffset? ExpiresAt { get; set; }
     public Client Client { get; set; } = default!;
     public Package Package { get; set; } = default!;
@@ -53,6 +63,8 @@ public class Review : TenantEntity
     public Guid BookingId { get; set; }
     public byte Rating { get; set; }
     public string? Comment { get; set; }
+    /// <summary>Shown on the public page. Owners can hide abusive reviews.</summary>
+    public bool IsPublished { get; set; } = true;
     public Booking Booking { get; set; } = default!;
 }
 

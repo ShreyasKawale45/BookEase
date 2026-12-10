@@ -9,6 +9,141 @@
 
 
 
+export interface AdminAuditDto {
+    action: string;
+    data: string | null;
+    createdAt: string;
+}
+
+export interface AdminBusinessDetailDto {
+    business: AdminBusinessItemDto;
+    phone: string | null;
+    email: string | null;
+    address: string | null;
+    services: number;
+    clients: number;
+    bookingsTotal: number;
+    collected30d: number;
+    currency: string;
+    reviewAverage: number;
+    reviewCount: number;
+    subscriptions: SubscriptionDto[];
+    platformActions: AdminAuditDto[];
+}
+
+export interface AdminBusinessItemDto {
+    id: string;
+    slug: string;
+    name: string;
+    trade: Trade;
+    city: string | null;
+    plan: SubscriptionPlan;
+    isActive: boolean;
+    createdAt: string;
+    ownerEmail: string | null;
+    staff: number;
+    bookings30d: number;
+    lastBookingAt: string | null;
+}
+
+export interface AdminDayDto {
+    date: string;
+    signups: number;
+    bookings: number;
+}
+
+export interface AdminStatsDto {
+    businesses: number;
+    activeBusinesses: number;
+    proBusinesses: number;
+    newBusinesses30d: number;
+    bookings30d: number;
+    clients: number;
+    mrr: number;
+    currency: string;
+    activeSubscriptions: number;
+    byTrade: AdminTradeCountDto[];
+    last30Days: AdminDayDto[];
+}
+
+export interface AdminSubscriptionItemDto {
+    id: string;
+    businessId: string;
+    businessName: string;
+    businessSlug: string;
+    interval: BillingInterval;
+    status: SubscriptionStatus;
+    amount: number;
+    currency: string;
+    currentPeriodEnd: string | null;
+    cancelAtPeriodEnd: boolean;
+    providerSubscriptionId: string;
+    createdAt: string;
+}
+
+export interface AdminTradeCountDto {
+    trade: Trade;
+    businesses: number;
+}
+
+export interface AdminUpdateBusinessRequest {
+    isActive: boolean | null;
+    plan: SubscriptionPlan | null;
+    reason: string | null;
+}
+
+export interface AnalyticsDayDto {
+    date: string;
+    bookings: number;
+    bookedValue: number;
+    collected: number;
+}
+
+export interface AnalyticsDto {
+    from: string;
+    to: string;
+    currency: string;
+    totals: AnalyticsTotalsDto;
+    previous: AnalyticsTotalsDto;
+    previousFrom: string;
+    previousTo: string;
+    days: AnalyticsDayDto[];
+    byService: AnalyticsSliceDto[];
+    byStaff: AnalyticsSliceDto[];
+    onlineBookings: number;
+    manualBookings: number;
+    heatmap: number[][];
+    rating: AnalyticsRatingDto;
+}
+
+export interface AnalyticsRatingDto {
+    average: number;
+    count: number;
+}
+
+export interface AnalyticsSliceDto {
+    id: string | null;
+    name: string;
+    bookings: number;
+    bookedValue: number;
+    color: string | null;
+}
+
+export interface AnalyticsTotalsDto {
+    bookings: number;
+    completed: number;
+    cancelled: number;
+    noShows: number;
+    bookedValue: number;
+    collected: number;
+    averageValue: number;
+    newClients: number;
+    returningClients: number;
+    cancellationRate: number;
+    noShowRate: number;
+    onlineShare: number;
+}
+
 export interface AuthController_LoginRequest {
     email: string;
     password: string;
@@ -32,6 +167,34 @@ export interface AvailabilityDto {
     serviceId: string;
     staffId: string | null;
     slots: SlotDto[];
+}
+
+export interface BillingCheckoutDto {
+    keyId: string;
+    subscriptionId: string;
+    name: string;
+    description: string;
+    amount: number;
+    currency: string;
+    prefillName: string | null;
+    prefillEmail: string | null;
+    prefillContact: string | null;
+}
+
+export interface BillingDto {
+    plan: SubscriptionPlan;
+    usage: PlanUsageDto;
+    subscription: SubscriptionDto | null;
+    onlineUpgradeAvailable: boolean;
+    prices: BillingPricesDto;
+}
+
+export type BillingInterval = "monthly" | "yearly";
+
+export interface BillingPricesDto {
+    monthly: number;
+    yearly: number;
+    currency: string;
 }
 
 export interface BookingClientInput {
@@ -102,6 +265,8 @@ export interface BookingPaymentsDto {
     paymentStatus: PaymentStatusSummary;
     bookingStatus: BookingStatus;
     payments: PaymentListItemDto[];
+    clientPackageId: string | null;
+    packageName: string | null;
 }
 
 export interface BookingPoliciesDto {
@@ -171,6 +336,22 @@ export interface ClientListItemDto {
     nextVisit: string | null;
     totalSpent: number;
     createdAt: string;
+}
+
+export interface ClientPackageDto {
+    id: string;
+    clientId: string;
+    packageId: string;
+    name: string;
+    serviceId: string | null;
+    serviceName: string | null;
+    sessionsTotal: number;
+    sessionsLeft: number;
+    pricePaid: number;
+    purchasedAt: string;
+    expiresAt: string | null;
+    status: string;
+    redemptions: PackageRedemptionDto[];
 }
 
 export interface ClientProfileDto {
@@ -326,6 +507,49 @@ export interface NewClientInput {
     email: string | null;
 }
 
+export interface PackageDto {
+    id: string;
+    name: string;
+    serviceId: string | null;
+    serviceName: string | null;
+    sessions: number;
+    price: number;
+    validityDays: number;
+    active: boolean;
+    soldCount: number;
+}
+
+export interface PackageRedemptionDto {
+    bookingId: string;
+    ref: string;
+    startAt: string;
+    status: BookingStatus;
+    serviceName: string;
+}
+
+export interface PackageUpsertRequest {
+    name: string;
+    serviceId: string | null;
+    sessions: number;
+    price: number;
+    validityDays: number;
+    active: boolean;
+}
+
+export interface PagedResultOfAdminBusinessItemDto {
+    items: AdminBusinessItemDto[];
+    total: number;
+    page: number;
+    pageSize: number;
+}
+
+export interface PagedResultOfAdminSubscriptionItemDto {
+    items: AdminSubscriptionItemDto[];
+    total: number;
+    page: number;
+    pageSize: number;
+}
+
 export interface PagedResultOfBookingListItemDto {
     items: BookingListItemDto[];
     total: number;
@@ -347,8 +571,22 @@ export interface PagedResultOfPaymentListItemDto {
     pageSize: number;
 }
 
+export interface PagedResultOfPublicReviewDto {
+    items: PublicReviewDto[];
+    total: number;
+    page: number;
+    pageSize: number;
+}
+
 export interface PagedResultOfReminderLogItemDto {
     items: ReminderLogItemDto[];
+    total: number;
+    page: number;
+    pageSize: number;
+}
+
+export interface PagedResultOfReviewItemDto {
+    items: ReviewItemDto[];
     total: number;
     page: number;
     pageSize: number;
@@ -377,11 +615,11 @@ export interface PaymentInstructionsDto {
 
 export interface PaymentListItemDto {
     id: string;
-    bookingId: string;
-    bookingRef: string;
+    bookingId: string | null;
+    bookingRef: string | null;
     clientName: string;
     serviceName: string;
-    bookingStartAt: string;
+    bookingStartAt: string | null;
     provider: PaymentProviderType;
     method: PaymentMethod;
     amount: number;
@@ -392,6 +630,8 @@ export interface PaymentListItemDto {
     reference: string | null;
     createdAt: string;
     paidAt: string | null;
+    clientPackageId: string | null;
+    clientId: string | null;
 }
 
 export type PaymentMethod = "cash" | "upi" | "card" | "netbanking" | "wallet" | "other";
@@ -432,6 +672,14 @@ export interface PaymentsSummaryDto {
     awaitingConfirmation: PaymentListItemDto[];
 }
 
+export interface PlanUsageDto {
+    staffCount: number;
+    staffLimit: number;
+    bookingsThisMonth: number;
+    bookingsLimit: number;
+    limitsEnforced: boolean;
+}
+
 export interface PublicBookingBusinessDto {
     slug: string;
     name: string;
@@ -469,6 +717,14 @@ export interface PublicBookingDto {
     payments: PublicPaymentDto[];
     pendingPayment: PaymentInstructionsDto | null;
     canPayOnline: boolean;
+    canReview: boolean;
+    review: PublicBookingReviewDto | null;
+}
+
+export interface PublicBookingReviewDto {
+    rating: number;
+    comment: string | null;
+    createdAt: string;
 }
 
 export interface PublicBusinessDto {
@@ -489,6 +745,8 @@ export interface PublicBusinessDto {
     services: PublicServiceDto[];
     staff: PublicStaffDto[];
     payments: PublicPaymentOptionsDto;
+    reviews: ReviewSummaryDto | null;
+    showBadge: boolean;
 }
 
 export interface PublicPaymentDto {
@@ -509,6 +767,15 @@ export interface PublicPaymentOptionsDto {
     razorpayEnabled: boolean;
     manualUpi: boolean;
     holdMinutes: number;
+}
+
+export interface PublicReviewDto {
+    id: string;
+    rating: number;
+    comment: string | null;
+    clientName: string;
+    serviceName: string;
+    createdAt: string;
 }
 
 export interface PublicServiceDto {
@@ -557,6 +824,10 @@ export interface RazorpayVerifyRequest {
     razorpaySignature: string;
 }
 
+export interface RedeemPackageRequest {
+    clientPackageId: string;
+}
+
 export interface RefundRequest {
     amount: number;
     reason: string | null;
@@ -564,7 +835,7 @@ export interface RefundRequest {
 
 export type ReminderChannel = "email" | "whatsApp";
 
-export type ReminderKind = "confirmation" | "reminder" | "cancellation" | "receipt" | "dailySummary";
+export type ReminderKind = "confirmation" | "reminder" | "cancellation" | "receipt" | "dailySummary" | "reviewRequest";
 
 export interface ReminderLogItemDto {
     id: string;
@@ -597,6 +868,7 @@ export interface ReminderSettingsDto {
     customTemplate: boolean;
     variables: string[];
     delivery: EmailDeliveryInfo;
+    emailReviewRequests: boolean;
 }
 
 export type ReminderStatus = "scheduled" | "sent" | "failed" | "cancelled";
@@ -613,6 +885,39 @@ export interface RescheduleBookingRequest {
     phone: string;
     startAt: string;
     staffId: string | null;
+}
+
+export interface ReviewItemDto {
+    id: string;
+    bookingId: string;
+    bookingRef: string;
+    rating: number;
+    comment: string | null;
+    isPublished: boolean;
+    clientId: string;
+    clientName: string;
+    serviceName: string;
+    staffName: string;
+    bookingStartAt: string;
+    createdAt: string;
+}
+
+export interface ReviewListDto {
+    summary: ReviewSummaryDto;
+    page: PagedResultOfReviewItemDto;
+}
+
+export interface ReviewSummaryDto {
+    average: number;
+    count: number;
+    breakdown: number[];
+    recent: PublicReviewDto[];
+}
+
+export interface SellPackageRequest {
+    packageId: string;
+    method: PaymentMethod;
+    reference: string | null;
 }
 
 export interface ServiceDto {
@@ -661,6 +966,10 @@ export interface SetBusinessHoursCommand {
     applyToAllStaff: boolean;
 }
 
+export interface SetReviewPublishedRequest {
+    isPublished: boolean;
+}
+
 export interface SlotDto {
     time: string;
     startAt: string;
@@ -701,6 +1010,31 @@ export interface StatDto {
     value: number;
     previous: number;
 }
+
+export interface SubmitReviewRequest {
+    phone: string;
+    rating: number;
+    comment: string | null;
+}
+
+export interface SubscribeRequest {
+    interval: BillingInterval;
+}
+
+export interface SubscriptionDto {
+    id: string;
+    interval: BillingInterval;
+    status: SubscriptionStatus;
+    amount: number;
+    currency: string;
+    currentPeriodEnd: string | null;
+    cancelAtPeriodEnd: boolean;
+    createdAt: string;
+}
+
+export type SubscriptionPlan = "free" | "pro";
+
+export type SubscriptionStatus = "created" | "active" | "halted" | "cancelled" | "completed" | "expired";
 
 export interface TestEmailResultDto {
     sentTo: string;
@@ -777,6 +1111,7 @@ export interface UpdateReminderSettingsCommand {
     ownerDailySummary: boolean;
     dailySummaryHour: number;
     template: string | null;
+    emailReviewRequests: boolean;
 }
 
 export interface UpdateThemeSettingsCommand {
@@ -796,6 +1131,12 @@ export interface UpiInstructionsDto {
 export interface UpiReferenceRequest {
     paymentId: string;
     reference: string;
+}
+
+export interface VerifySubscriptionRequest {
+    razorpayPaymentId: string;
+    razorpaySubscriptionId: string;
+    razorpaySignature: string;
 }
 
 export interface WhatsAppReminderRequest {

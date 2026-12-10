@@ -20,7 +20,7 @@ internal static class ReminderSettingsMapping
     public static ReminderSettingsDto ToDto(ReminderSettingsModel s, EmailDeliveryInfo delivery) => new(
         s.EmailConfirmations, s.EmailReminders, s.ReminderHours.OrderByDescending(h => h).ToList(),
         s.EmailCancellations, s.EmailReceipts, s.OwnerDailySummary, s.DailySummaryHour,
-        s.Template ?? ReminderTemplate.Default, s.Template is not null, ReminderTemplate.Variables, delivery);
+        s.Template ?? ReminderTemplate.Default, s.Template is not null, ReminderTemplate.Variables, delivery, s.EmailReviewRequests);
 }
 
 public sealed class GetReminderSettingsHandler(CurrentBusiness current, IEmailSender email)
@@ -68,6 +68,7 @@ public sealed class UpdateReminderSettingsHandler(IAppDbContext db, CurrentBusin
         r.ReminderHours = c.ReminderHours.Distinct().OrderByDescending(h => h).ToList();
         r.EmailCancellations = c.EmailCancellations;
         r.EmailReceipts = c.EmailReceipts;
+        r.EmailReviewRequests = c.EmailReviewRequests;
         r.OwnerDailySummary = c.OwnerDailySummary;
         r.DailySummaryHour = c.DailySummaryHour;
         r.Template = c.Template?.Trim();

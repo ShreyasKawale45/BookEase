@@ -19,7 +19,8 @@ public sealed record ReminderSettingsDto(
     string Template,
     bool CustomTemplate,
     IReadOnlyList<string> Variables,
-    EmailDeliveryInfo Delivery);
+    EmailDeliveryInfo Delivery,
+    bool EmailReviewRequests);
 
 public sealed record GetReminderSettingsQuery : IRequest<ReminderSettingsDto>;
 
@@ -32,7 +33,8 @@ public sealed record UpdateReminderSettingsCommand(
     bool EmailReceipts,
     bool OwnerDailySummary,
     int DailySummaryHour,
-    string? Template) : IRequest<ReminderSettingsDto>;
+    string? Template,
+    bool EmailReviewRequests = true) : IRequest<ReminderSettingsDto>;
 
 public sealed record TestEmailResultDto(string SentTo, EmailDeliveryInfo Delivery);
 

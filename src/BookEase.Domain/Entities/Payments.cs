@@ -5,7 +5,10 @@ namespace BookEase.Domain.Entities;
 
 public class Payment : TenantEntity
 {
-    public Guid BookingId { get; set; }
+    /// <summary>The booking paid for. Null for a package sale (then <see cref="ClientPackageId"/> is set).</summary>
+    public Guid? BookingId { get; set; }
+    /// <summary>The client package this payment bought (package sales only).</summary>
+    public Guid? ClientPackageId { get; set; }
     public PaymentProviderType Provider { get; set; }
     public PaymentMethod Method { get; set; }
     public decimal Amount { get; set; }
@@ -20,7 +23,8 @@ public class Payment : TenantEntity
     /// <summary>JSON: raw provider payloads, kept for audit.</summary>
     public string? PaymentRaw { get; set; }
     public byte[] RowVersion { get; set; } = default!;
-    public Booking Booking { get; set; } = default!;
+    public Booking? Booking { get; set; }
+    public ClientPackage? ClientPackage { get; set; }
 }
 
 /// <summary>One row per business (BusinessId is the key).</summary>

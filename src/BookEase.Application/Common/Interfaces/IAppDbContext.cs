@@ -22,6 +22,7 @@ public interface IAppDbContext
     DbSet<Package> Packages { get; }
     DbSet<ClientPackage> ClientPackages { get; }
     DbSet<Review> Reviews { get; }
+    DbSet<Subscription> Subscriptions { get; }
     DbSet<WebhookEvent> WebhookEvents { get; }
     DbSet<AuditLog> AuditLogs { get; }
 

@@ -132,6 +132,47 @@ export type ReminderPage = Api.PagedResultOfReminderLogItemDto;
 export type ReminderSummaryDto = Api.ReminderSummaryDto;
 export type WhatsAppReminderRequest = Api.WhatsAppReminderRequest;
 
+// ---------- Packages & reviews (Phase 7) ----------
+export type PackageDto = Api.PackageDto;
+export type PackageUpsertRequest = Api.PackageUpsertRequest;
+/** status: 'active' | 'used_up' | 'expired'. */
+export type ClientPackageDto = Api.ClientPackageDto;
+export type PackageRedemptionDto = Api.PackageRedemptionDto;
+/** method: cash | upi | card | other (money taken by the owner). */
+export type SellPackageRequest = Api.SellPackageRequest;
+export type RedeemPackageRequest = Api.RedeemPackageRequest;
+export type PublicReviewDto = Api.PublicReviewDto;
+export type PublicReviewPage = Api.PagedResultOfPublicReviewDto;
+/** breakdown[i] = number of (i+1)-star reviews. */
+export type ReviewSummaryDto = Api.ReviewSummaryDto;
+export type PublicBookingReviewDto = Api.PublicBookingReviewDto;
+export type SubmitReviewRequest = Api.SubmitReviewRequest;
+export type ReviewItemDto = Api.ReviewItemDto;
+export type ReviewListDto = Api.ReviewListDto;
+// ---------- Analytics (Phase 7) ----------
+export type AnalyticsDto = Api.AnalyticsDto;
+export type AnalyticsTotalsDto = Api.AnalyticsTotalsDto;
+export type AnalyticsDayDto = Api.AnalyticsDayDto;
+export type AnalyticsSliceDto = Api.AnalyticsSliceDto;
+// ---------- Billing (BookEase Pro) ----------
+export type SubscriptionPlan = Api.SubscriptionPlan;
+export type BillingInterval = Api.BillingInterval;
+export type SubscriptionStatus = Api.SubscriptionStatus;
+export type PlanUsageDto = Api.PlanUsageDto;
+export type SubscriptionDto = Api.SubscriptionDto;
+/** onlineUpgradeAvailable: the platform's Razorpay plans are configured, so Upgrade can take payment. */
+export type BillingDto = Api.BillingDto;
+export type BillingCheckoutDto = Api.BillingCheckoutDto;
+export type VerifySubscriptionRequest = Api.VerifySubscriptionRequest;
+// ---------- Super admin ----------
+export type AdminStatsDto = Api.AdminStatsDto;
+export type AdminBusinessItemDto = Api.AdminBusinessItemDto;
+export type AdminBusinessPage = Api.PagedResultOfAdminBusinessItemDto;
+export type AdminBusinessDetailDto = Api.AdminBusinessDetailDto;
+export type AdminUpdateBusinessRequest = Api.AdminUpdateBusinessRequest;
+export type AdminSubscriptionItemDto = Api.AdminSubscriptionItemDto;
+export type AdminSubscriptionPage = Api.PagedResultOfAdminSubscriptionItemDto;
+
 // Compile-time guard: the API's trade enum and the theme registry must list the same trades.
 type Same<A, B> = [A] extends [B] ? ([B] extends [A] ? true : never) : never;
 export const TRADES_MATCH_API: Same<Trade, TradeId> = true;

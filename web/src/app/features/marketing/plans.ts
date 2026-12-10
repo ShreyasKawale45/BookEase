@@ -59,7 +59,7 @@ export const PLANS: readonly Plan[] = [
       { text: 'Unlimited bookings' },
       { text: 'Multiple staff members' },
       { text: 'Email and WhatsApp reminders' },
-      { text: 'Packages and memberships', soon: true },
+      { text: 'Prepaid packages of sessions' },
       { text: 'Remove the BookEase badge' },
       { text: 'Your own domain', soon: true },
     ],
@@ -76,7 +76,7 @@ export const PLAN_FEATURES: readonly PlanFeature[] = [
   { label: 'Calendar, bookings and client profiles', free: true, pro: true },
   { label: 'Pay at venue, UPI and cards (Razorpay)', hint: 'Deposits, holds and refunds included', free: true, pro: true },
   { label: 'Email and WhatsApp reminders', free: false, pro: true },
-  { label: 'Packages and memberships', free: false, pro: true, soon: true },
+  { label: 'Prepaid packages', hint: 'Sell bundles of sessions, used up as they are booked', free: false, pro: true },
   { label: 'Remove "Powered by BookEase" badge', free: false, pro: true },
   { label: 'Custom domain', free: false, pro: true, soon: true },
 ];

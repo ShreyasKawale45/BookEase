@@ -26,7 +26,11 @@ public sealed record PublicBusinessDto(
     string? ThemeOverrides,
     IReadOnlyList<HoursRangeDto> OpeningHours, BookingRulesDto Rules,
     IReadOnlyList<PublicServiceDto> Services, IReadOnlyList<PublicStaffDto> Staff,
-    PublicPaymentOptionsDto Payments);
+    PublicPaymentOptionsDto Payments,
+    /// <summary>Published reviews: average, count and a few recent ones with comments.</summary>
+    Reviews.ReviewSummaryDto? Reviews = null,
+    /// <summary>Free plan: show a small "Powered by BookEase" badge.</summary>
+    bool ShowBadge = false);
 
 /// <summary>One bookable start time. <c>Time</c> is local "HH:mm" in the business time zone; <c>StartAt</c> is the exact instant.</summary>
 public sealed record SlotDto(string Time, DateTimeOffset StartAt, IReadOnlyList<Guid> StaffIds);
@@ -68,7 +72,13 @@ public sealed record PublicBookingDto(
     /// <summary>An unfinished payment to complete now (Razorpay checkout or manual UPI), else null.</summary>
     PaymentInstructionsDto? PendingPayment,
     /// <summary>Online payment can be started for the balance (gateway or manual UPI available and something is due).</summary>
-    bool CanPayOnline);
+    bool CanPayOnline,
+    /// <summary>Completed and not reviewed yet.</summary>
+    bool CanReview = false,
+    /// <summary>The client's own review of this booking, once left.</summary>
+    PublicBookingReviewDto? Review = null);
+
+public sealed record PublicBookingReviewDto(int Rating, string? Comment, DateTimeOffset CreatedAt);
 
 public sealed record CancelBookingRequest(string Phone, string? Reason);
 

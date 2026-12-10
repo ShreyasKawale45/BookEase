@@ -55,10 +55,12 @@ public enum WebhookOutcome : byte { Processed = 1, Duplicate = 2, Ignored = 3, R
 
 // ---------- Dashboard ----------
 
+/// <summary>A payment for a booking, or a package sale (BookingId/BookingRef/BookingStartAt null, ServiceName = package name).</summary>
 public sealed record PaymentListItemDto(
-    Guid Id, Guid BookingId, string BookingRef, string ClientName, string ServiceName, DateTimeOffset BookingStartAt,
+    Guid Id, Guid? BookingId, string? BookingRef, string ClientName, string ServiceName, DateTimeOffset? BookingStartAt,
     PaymentProviderType Provider, PaymentMethod Method, decimal Amount, decimal RefundedAmount, PaymentStatus Status,
-    string? ProviderOrderId, string? ProviderPaymentId, string? Reference, DateTimeOffset CreatedAt, DateTimeOffset? PaidAt);
+    string? ProviderOrderId, string? ProviderPaymentId, string? Reference, DateTimeOffset CreatedAt, DateTimeOffset? PaidAt,
+    Guid? ClientPackageId = null, Guid? ClientId = null);
 
 public sealed record ListPaymentsQuery(
     DateTimeOffset? From, DateTimeOffset? To, IReadOnlyList<PaymentStatus>? Status, PaymentProviderType? Provider, PaymentMethod? Method,
@@ -82,7 +84,9 @@ public sealed record GetPaymentsSummaryQuery(string? From, string? To) : IReques
 
 public sealed record BookingPaymentsDto(
     Guid BookingId, string Ref, string Currency, decimal Total, decimal Deposit, decimal Paid, decimal Due, PaymentStatusSummary PaymentStatus,
-    BookingStatus BookingStatus, IReadOnlyList<PaymentListItemDto> Payments);
+    BookingStatus BookingStatus, IReadOnlyList<PaymentListItemDto> Payments,
+    /// <summary>Set when a package session pays for this booking.</summary>
+    Guid? ClientPackageId = null, string? PackageName = null);
 
 public sealed record GetBookingPaymentsQuery(Guid BookingId) : IRequest<BookingPaymentsDto>;
 

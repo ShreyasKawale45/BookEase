@@ -1,6 +1,8 @@
 using BookEase.Api.Infrastructure;
+using BookEase.Application.Common.Models;
 using BookEase.Application.Features.Payments;
 using BookEase.Application.Features.Public;
+using BookEase.Application.Features.Reviews;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -38,6 +40,16 @@ public sealed class PublicController(ISender sender) : ControllerBase
         var dto = await sender.Send(new CreatePublicBookingCommand(slug, body), ct);
         return CreatedAtAction(nameof(GetBooking), new { reference = dto.Ref }, dto);
     }
+
+    [HttpGet("b/{slug}/reviews")]
+    public Task<PagedResult<PublicReviewDto>> Reviews(string slug, [FromQuery] int page = 1, [FromQuery] int pageSize = 10, CancellationToken ct = default) =>
+        sender.Send(new GetPublicReviewsQuery(slug, page, pageSize), ct);
+
+    /// <summary>Rate a completed booking (once). The phone number on the booking proves it's the client.</summary>
+    [HttpPost("bookings/{reference}/review")]
+    [EnableRateLimiting(RateLimits.Booking)]
+    public Task<PublicBookingDto> Review(string reference, SubmitReviewRequest body, CancellationToken ct) =>
+        sender.Send(new SubmitReviewCommand(reference, body), ct);
 
     [HttpGet("bookings/{reference}")]
     public Task<PublicBookingDto> GetBooking(string reference, CancellationToken ct) => sender.Send(new GetPublicBookingQuery(reference), ct);

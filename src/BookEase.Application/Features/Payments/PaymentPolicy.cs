@@ -80,6 +80,8 @@ public sealed class PublicBookingView(IAppDbContext db, PaymentPolicy policy, Ti
                 x.TotalAmount, x.PaidAmount, x.PaymentStatus, x.DepositAmount, x.HoldExpiresAt
             }).FirstAsync(ct);
         var payments = await db.Payments.AsNoTracking().Where(p => p.BookingId == bookingId).OrderBy(p => p.CreatedAt).ToListAsync(ct);
+        var review = await db.Reviews.AsNoTracking().Where(r => r.BookingId == bookingId)
+            .Select(r => new Public.PublicBookingReviewDto(r.Rating, r.Comment, r.CreatedAt)).FirstOrDefaultAsync(ct);
 
         var settings = BookingSettingsModel.Parse(business.BookingSettings);
         var deadline = b.StartAt.AddHours(-settings.FreeCancellationHours);
@@ -130,6 +132,8 @@ public sealed class PublicBookingView(IAppDbContext db, PaymentPolicy policy, Ti
                 .Select(p => new PublicPaymentDto(p.Id, p.Provider, p.Method, p.Amount, p.RefundedAmount, p.Status, p.CreatedAt, p.PaidAt))
                 .ToList(),
             PendingPayment: pending,
-            CanPayOnline: active && due > 0 && options.OnlineMethods.Count > 0);
+            CanPayOnline: active && due > 0 && options.OnlineMethods.Count > 0,
+            CanReview: b.Status == BookingStatus.Completed && review is null,
+            Review: review);
     }
 }

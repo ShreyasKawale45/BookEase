@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, untracked } from '@angular/core';
 import { toObservable, takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
-import { ActivatedRoute } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import { debounceTime, distinctUntilChanged, skip } from 'rxjs';
 import { PaymentsApi } from '../../../core/api/api';
 import { BookingDueDto, PaymentListItemDto, PaymentMethod, PaymentPage, PaymentProviderType, PaymentStatus, PaymentsSummaryDto } from '../../../core/api/models';
@@ -18,7 +18,6 @@ import {
   PROVIDER_LABEL,
   PaymentRangePreset,
   paymentRange,
-  refundable,
   shareOf,
   shiftDate,
 } from '../../../core/util/payments';
@@ -34,6 +33,7 @@ import { DashboardData } from '../shared/dashboard-data';
 import { UrlState } from '../shared/url-state';
 import { ZonedPipe } from '../shared/zoned.pipe';
 import { PaymentActions } from './payment-actions';
+import { isPackageSale, paymentBookingId, paymentItemLabel, refundableAmount } from './payment-row';
 
 const PAGE_SIZE = 25;
 const TX_STATUSES: PaymentStatus[] = ['succeeded', 'pending', 'refunded', 'failed'];
@@ -210,8 +210,8 @@ const BAR_COLORS = ['var(--primary)', '#10b981', '#f59e0b', '#6366f1', '#ec4899'
           <ul class="mt-3 max-h-96 divide-y divide-border overflow-auto border-t border-border">
             @for (p of summary()!.awaitingConfirmation; track p.id) {
               <li class="flex items-center gap-3 px-5 py-3">
-                <button type="button" class="min-w-0 flex-1 text-left" (click)="openBooking(p.bookingId)">
-                  <p class="truncate text-sm font-semibold hover:text-primary-ink">{{ p.clientName }} <span class="font-normal text-muted">· {{ p.bookingRef }}</span></p>
+                <button type="button" class="min-w-0 flex-1 text-left" (click)="openBooking(bookingIdOf(p))">
+                  <p class="truncate text-sm font-semibold hover:text-primary-ink">{{ p.clientName }} <span class="font-normal text-muted">· {{ p.bookingRef ?? itemLabel(p) }}</span></p>
                   <p class="text-xs text-muted">
                     {{ p.createdAt | zoned: 'dateTime' }}
                     @if (p.reference) { · UTR <span class="font-mono">{{ p.reference }}</span> } @else { · no UTR yet }
@@ -282,14 +282,19 @@ const BAR_COLORS = ['var(--primary)', '#10b981', '#f59e0b', '#6366f1', '#ec4899'
               </thead>
               <tbody>
                 @for (p of page.items; track p.id) {
-                  <tr class="cursor-pointer border-b border-border/60 transition last:border-0 hover:bg-primary/4" (click)="openBooking(p.bookingId)">
+                  @let pkg = isPackage(p);
+                  <tr class="border-b border-border/60 transition last:border-0" class="cursor-pointer hover:bg-primary/4" (click)="openRow(p)">
                     <td class="px-5 py-3 whitespace-nowrap">
                       <p class="font-medium">{{ p.paidAt ?? p.createdAt | zoned: 'dateTime' }}</p>
-                      <p class="font-mono text-[11px] text-muted">{{ p.bookingRef }}</p>
+                      @if (pkg) {
+                        <p class="flex items-center gap-1 text-[11px] text-muted"><be-icon name="package" [size]="12" /> Package</p>
+                      } @else {
+                        <p class="font-mono text-[11px] text-muted">{{ p.bookingRef }}</p>
+                      }
                     </td>
                     <td class="max-w-[220px] px-3 py-3">
                       <p class="truncate font-medium">{{ p.clientName }}</p>
-                      <p class="truncate text-xs text-muted">{{ p.serviceName }}</p>
+                      <p class="truncate text-xs text-muted" [title]="itemLabel(p)">{{ itemLabel(p) }}</p>
                     </td>
                     <td class="px-3 py-3 whitespace-nowrap">
                       <p class="flex items-center gap-1.5"><be-icon [name]="meta[p.method].icon" [size]="15" class="text-muted" /> {{ meta[p.method].short }}</p>
@@ -305,7 +310,7 @@ const BAR_COLORS = ['var(--primary)', '#10b981', '#f59e0b', '#6366f1', '#ec4899'
                       <be-chip [tone]="statusMeta[p.status].tone">{{ p.status === 'pending' && p.provider === 'upiManual' ? 'To confirm' : statusMeta[p.status].label }}</be-chip>
                     </td>
                     <td class="px-5 py-3 text-right whitespace-nowrap" (click)="$event.stopPropagation()">
-                      @if (p.status === 'pending' && p.provider === 'upiManual') {
+                      @if (p.status === 'pending' && p.provider === 'upiManual' && !pkg) {
                         <button type="button" beBtn size="sm" variant="outline" (click)="confirmUpi(p)">Confirm</button>
                       } @else if (isOwner() && refundableOf(p) > 0) {
                         <button type="button" beBtn size="sm" variant="ghost" (click)="refund(p)"><be-icon name="undo-2" [size]="14" /> Refund</button>
@@ -343,6 +348,7 @@ export class PaymentsPage {
   private readonly actions = inject(PaymentActions);
   private readonly data = inject(DashboardData);
   private readonly url = inject(UrlState);
+  private readonly router = inject(Router);
   protected readonly isOwner = inject(AuthService).isOwner;
 
   protected readonly ranges = PAYMENT_RANGES;
@@ -353,7 +359,10 @@ export class PaymentsPage {
   protected readonly methods = METHODS;
   protected readonly providers = PROVIDERS;
   protected readonly colors = BAR_COLORS;
-  protected readonly refundableOf = refundable;
+  protected readonly refundableOf = refundableAmount;
+  protected readonly isPackage = isPackageSale;
+  protected readonly itemLabel = paymentItemLabel;
+  protected readonly bookingIdOf = paymentBookingId;
   protected readonly currency = this.tenant.currency;
 
   private readonly today = todayInZone(this.tenant.timeZone());
@@ -474,7 +483,17 @@ export class PaymentsPage {
     return new Date(`${iso}T00:00:00Z`).toLocaleDateString('en-IN', { timeZone: 'UTC', weekday: 'short', day: 'numeric', month: 'short' });
   }
 
-  protected openBooking(id: string): void {
+  /** Booking payments open the booking; package sales open the buyer's profile. */
+  protected openRow(p: PaymentListItemDto): void {
+    if (isPackageSale(p)) {
+      if (p.clientId) void this.router.navigate(['/app/clients', p.clientId]);
+    } else {
+      this.openBooking(this.bookingIdOf(p));
+    }
+  }
+
+  protected openBooking(id: string | null): void {
+    if (!id) return; // package sale: no booking to open
     this.dialogs.drawer<BookingDrawer, BookingDrawerData, boolean>(BookingDrawer, { id }).closed.subscribe((changed) => {
       if (changed) this.data.bookingsChanged();
     });

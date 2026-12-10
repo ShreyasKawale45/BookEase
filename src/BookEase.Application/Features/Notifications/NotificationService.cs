@@ -30,6 +30,7 @@ public sealed class NotificationService(
     /// <summary>Reminder rows are created up to this long before they are due, so the queue is visible.</summary>
     private static readonly TimeSpan Lookahead = TimeSpan.FromHours(24);
     private static readonly TimeSpan Grace = TimeSpan.FromMinutes(5);
+    private static readonly TimeSpan ReviewDelay = TimeSpan.FromHours(2);
 
     private readonly Dictionary<Guid, Business> _businesses = [];
     private NotificationOptions Options => options.Value;
@@ -91,12 +92,25 @@ public sealed class NotificationService(
         // Receipts: every successful payment, online or recorded by the owner.
         var paid = await db.Payments.IgnoreQueryFilters().AsNoTracking()
             .Where(p => p.Status == PaymentStatus.Succeeded && p.Amount > 0 && p.PaidAt != null && p.PaidAt >= recent
-                        && p.Booking.Client.Email != null && p.Booking.Client.Email != "")
-            .Select(p => new { p.Id, p.BusinessId, p.BookingId, p.Booking.StartAt, Email = p.Booking.Client.Email! })
+                        && p.BookingId != null && p.Booking!.Client.Email != null && p.Booking.Client.Email != "")
+            .Select(p => new { p.Id, p.BusinessId, p.BookingId, p.Booking!.StartAt, Email = p.Booking.Client.Email! })
             .Take(2000).ToListAsync(ct);
         foreach (var p in paid)
             if (settings.TryGetValue(p.BusinessId, out var s) && s.Reminders.EmailReceipts)
                 planned.Add(Row(p.BusinessId, p.BookingId, ReminderKind.Receipt, now, p.Email, p.StartAt, NotificationKeys.Receipt(p.Id)));
+
+        // Review requests: a couple of hours after a completed booking ends, once, if no review yet.
+        var reviewFrom = now - TimeSpan.FromDays(3);
+        var reviewTo = now - ReviewDelay;
+        var completed = await db.Bookings.IgnoreQueryFilters().AsNoTracking()
+            .Where(b => b.Status == BookingStatus.Completed && b.EndAt >= reviewFrom && b.EndAt <= reviewTo
+                        && b.Client.Email != null && b.Client.Email != ""
+                        && !db.Reviews.IgnoreQueryFilters().Any(r => r.BookingId == b.Id))
+            .Select(b => new Candidate(b.Id, b.BusinessId, b.StartAt, b.CreatedAt, b.Client.Email!))
+            .Take(1000).ToListAsync(ct);
+        foreach (var c in completed)
+            if (settings.TryGetValue(c.BusinessId, out var s) && s.Reminders.EmailReviewRequests)
+                planned.Add(Row(c.BusinessId, c.Id, ReminderKind.ReviewRequest, now, c.Email, c.StartAt, NotificationKeys.ReviewRequest(c.Id)));
 
         // Owner's daily summary, in a three-hour window from the chosen local hour.
         var summaryBusinesses = new List<(Business B, DateOnly Date)>();
@@ -321,6 +335,11 @@ public sealed class NotificationService(
             case ReminderKind.Receipt:
                 return await ReceiptAsync(row, business, booking, ct);
 
+            case ReminderKind.ReviewRequest:
+                if (booking.Status != BookingStatus.Completed) return Composed.Skip("The booking is not completed.");
+                if (await db.Reviews.IgnoreQueryFilters().AnyAsync(r => r.BookingId == booking.Id, ct)) return Composed.Skip("Already reviewed.");
+                return new(ReviewRequestEmail(row, business, booking), null);
+
             default:
                 return Composed.Skip("Unknown message type.");
         }
@@ -448,6 +467,17 @@ public sealed class NotificationService(
         var message = $"Hi {MessageFormat.FirstName(booking.Client.Name)}, thank you — we've received {amount}.";
         return new(Message(row, business, booking.Client.Name, $"Receipt: {amount} paid to {business.Name}",
             new EmailContent(business, "Payment received", message, details, ("View booking", Options.ManageLink(booking.Ref)))), null);
+    }
+
+    private EmailMessage ReviewRequestEmail(Reminder row, Business business, Booking booking)
+    {
+        var when = LocalTime(business, booking.StartAt);
+        var message = $"Hi {MessageFormat.FirstName(booking.Client.Name)}, thanks for visiting {business.Name}. How was your {booking.Service.Name} with {booking.Staff.Name}? "
+                      + "A quick rating helps others choose, and takes ten seconds.";
+        return Message(row, business, booking.Client.Name, $"How was your {booking.Service.Name}?",
+            new EmailContent(business, "How did we do?", message,
+                [("What", booking.Service.Name), ("When", $"{when.Date}, {when.Time}"), ("With", booking.Staff.Name)],
+                ("Leave a review", Options.ReviewLink(booking.Ref))));
     }
 
     public static string MethodLabel(PaymentMethod m) => m switch

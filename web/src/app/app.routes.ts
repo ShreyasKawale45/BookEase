@@ -1,5 +1,5 @@
 import { Routes } from '@angular/router';
-import { authGuard, businessGuard, guestGuard, noBusinessGuard } from './core/auth/guards';
+import { authGuard, businessGuard, guestGuard, noBusinessGuard, superAdminGuard } from './core/auth/guards';
 import { DEFAULT_DEMO_TRADE, demoTitle, knownTradeGuard } from './features/marketing/demo-route';
 
 export const routes: Routes = [
@@ -36,6 +36,11 @@ export const routes: Routes = [
     path: 'app',
     canActivate: [authGuard, businessGuard],
     loadChildren: () => import('./features/dashboard/dashboard.routes').then((m) => m.DASHBOARD_ROUTES),
+  },
+  {
+    path: 'admin',
+    canActivate: [authGuard, superAdminGuard],
+    loadChildren: () => import('./features/admin/admin.routes').then((m) => m.ADMIN_ROUTES),
   },
   // Public customer pages (anonymous; theme comes from the business's trade).
   {

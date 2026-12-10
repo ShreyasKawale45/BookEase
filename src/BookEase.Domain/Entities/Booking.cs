@@ -24,6 +24,8 @@ public class Booking : TenantEntity
     public decimal DepositAmount { get; set; }
     public decimal PaidAmount { get; set; }
     public PaymentStatusSummary PaymentStatus { get; set; } = PaymentStatusSummary.Unpaid;
+    /// <summary>Paid with one session of this client package (no payment row; the package sale was the payment).</summary>
+    public Guid? ClientPackageId { get; set; }
     public byte[] RowVersion { get; set; } = default!;
 
     public Client Client { get; set; } = default!;

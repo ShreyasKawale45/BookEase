@@ -6,6 +6,8 @@ public static class Policies
     public const string BusinessMember = "BusinessMember";
     /// <summary>BusinessMember with the Owner role: required for changes to services, staff and settings.</summary>
     public const string Owner = "Owner";
+    /// <summary>Platform operator (SuperAdmin role): the /api/admin area.</summary>
+    public const string SuperAdmin = "SuperAdmin";
 }
 
 public static class RateLimits

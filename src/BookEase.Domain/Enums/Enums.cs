@@ -32,9 +32,14 @@ public enum ReminderChannel : byte { Email = 1, WhatsApp = 2 }
 
 public enum ReminderStatus : byte { Scheduled = 0, Sent = 1, Failed = 2, Cancelled = 3 }
 
-public enum ReminderKind : byte { Confirmation = 1, Reminder = 2, Cancellation = 3, Receipt = 4, DailySummary = 5 }
+public enum ReminderKind : byte { Confirmation = 1, Reminder = 2, Cancellation = 3, Receipt = 4, DailySummary = 5, ReviewRequest = 6 }
 
 public enum SubscriptionPlan : byte { Free = 0, Pro = 1 }
+
+public enum BillingInterval : byte { Monthly = 1, Yearly = 2 }
+
+/// <summary>Mirrors Razorpay subscription states we care about.</summary>
+public enum SubscriptionStatus : byte { Created = 0, Active = 1, Halted = 2, Cancelled = 3, Completed = 4, Expired = 5 }
 
 public static class Roles
 {

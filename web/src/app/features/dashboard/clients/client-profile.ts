@@ -23,13 +23,14 @@ import { DashboardData } from '../shared/dashboard-data';
 import { StatusChip } from '../shared/status-chip';
 import { ZonedPipe } from '../shared/zoned.pipe';
 import { ClientDialog, ClientDialogData } from './client-dialog';
+import { ClientPackages } from './client-packages';
 import { ClientFieldsDialog } from './client-fields-dialog';
 import { TagInput } from './tag-input';
 
-/** /app/clients/:id — contact, tags, stats, trade fields, notes and visit history. */
+/** /app/clients/:id — contact, tags, stats, trade fields, notes, packages and visit history. */
 @Component({
   selector: 'be-client-profile',
-  imports: [FormsModule, RouterLink, Avatar, Button, Card, Icon, MoneyPipe, StatusChip, TagInput, VocabPipe, ZonedPipe],
+  imports: [FormsModule, RouterLink, Avatar, Button, Card, ClientPackages, Icon, MoneyPipe, StatusChip, TagInput, VocabPipe, ZonedPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <a routerLink="/app/clients" class="mb-4 inline-flex h-11 items-center gap-1.5 text-sm font-semibold text-muted hover:text-text">
@@ -113,10 +114,8 @@ import { TagInput } from './tag-input';
             </div>
           </be-card>
 
-          <!-- Packages placeholder -->
-          <div class="card flex items-center gap-3 border-dashed p-4 text-sm text-muted">
-            <be-icon name="package" [size]="20" /> Packages and memberships arrive in Phase 7.
-          </div>
+          <!-- Packages -->
+          <be-client-packages [clientId]="c.id" [clientName]="c.name" />
 
           @if (lookups.isOwner()) {
             <div class="card border-rose-500/30 p-4">
@@ -287,7 +286,9 @@ export class ClientProfile {
   }
 
   protected open(b: BookingListItemDto): void {
-    this.dialogs.drawer<BookingDrawer, BookingDrawerData, boolean>(BookingDrawer, { id: b.id });
+    this.dialogs.drawer<BookingDrawer, BookingDrawerData, boolean>(BookingDrawer, { id: b.id }).closed.subscribe((changed) => {
+      if (changed) this.lookups.bookingsChanged(); // refreshes history, stats and the Packages card
+    });
   }
 
   protected async remove(): Promise<void> {

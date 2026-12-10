@@ -5,6 +5,276 @@
     "version": "v1"
   },
   "paths": {
+    "/api/admin/stats": {
+      "get": {
+        "tags": [
+          "Admin"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminStatsDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/businesses": {
+      "get": {
+        "tags": [
+          "Admin"
+        ],
+        "parameters": [
+          {
+            "name": "search",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "trade",
+            "in": "query",
+            "schema": {
+              "allOf": [
+                {
+                  "$ref": "#/components/schemas/Trade"
+                }
+              ]
+            }
+          },
+          {
+            "name": "plan",
+            "in": "query",
+            "schema": {
+              "allOf": [
+                {
+                  "$ref": "#/components/schemas/SubscriptionPlan"
+                }
+              ]
+            }
+          },
+          {
+            "name": "active",
+            "in": "query",
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 1
+            }
+          },
+          {
+            "name": "pageSize",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 25
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PagedResultOfAdminBusinessItemDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/businesses/{id}": {
+      "get": {
+        "tags": [
+          "Admin"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminBusinessDetailDto"
+                }
+              }
+            }
+          }
+        }
+      },
+      "patch": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "Suspend / reactivate a business or change its plan (audited).",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/AdminUpdateBusinessRequest"
+                  }
+                ]
+              }
+            },
+            "text/json": {
+              "schema": {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/AdminUpdateBusinessRequest"
+                  }
+                ]
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/AdminUpdateBusinessRequest"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminBusinessDetailDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/subscriptions": {
+      "get": {
+        "tags": [
+          "Admin"
+        ],
+        "parameters": [
+          {
+            "name": "status",
+            "in": "query",
+            "schema": {
+              "allOf": [
+                {
+                  "$ref": "#/components/schemas/SubscriptionStatus"
+                }
+              ]
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 1
+            }
+          },
+          {
+            "name": "pageSize",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 25
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PagedResultOfAdminSubscriptionItemDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/analytics": {
+      "get": {
+        "tags": [
+          "Analytics"
+        ],
+        "summary": "Dates are yyyy-MM-dd in the business's time zone (default: the last 30 days). Compared with the period before.",
+        "parameters": [
+          {
+            "name": "from",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AnalyticsDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/auth/register": {
       "post": {
         "tags": [
@@ -149,6 +419,147 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/MeDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/billing": {
+      "get": {
+        "tags": [
+          "Billing"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BillingDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/billing/subscribe": {
+      "post": {
+        "tags": [
+          "Billing"
+        ],
+        "summary": "Creates a Razorpay subscription and returns the options for Razorpay Checkout.",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/SubscribeRequest"
+                  }
+                ]
+              }
+            },
+            "text/json": {
+              "schema": {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/SubscribeRequest"
+                  }
+                ]
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/SubscribeRequest"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BillingCheckoutDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/billing/verify": {
+      "post": {
+        "tags": [
+          "Billing"
+        ],
+        "summary": "Checkout success callback; the billing webhook is the source of truth for renewals.",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/VerifySubscriptionRequest"
+                  }
+                ]
+              }
+            },
+            "text/json": {
+              "schema": {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/VerifySubscriptionRequest"
+                  }
+                ]
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/VerifySubscriptionRequest"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BillingDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/billing/cancel": {
+      "post": {
+        "tags": [
+          "Billing"
+        ],
+        "summary": "Cancels at the end of the paid period; Pro stays on until then.",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BillingDto"
                 }
               }
             }
@@ -1137,6 +1548,374 @@
         }
       }
     },
+    "/api/packages": {
+      "get": {
+        "tags": [
+          "Packages"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/PackageDto"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Packages"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/PackageUpsertRequest"
+                  }
+                ]
+              }
+            },
+            "text/json": {
+              "schema": {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/PackageUpsertRequest"
+                  }
+                ]
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/PackageUpsertRequest"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PackageDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/packages/{id}": {
+      "put": {
+        "tags": [
+          "Packages"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/PackageUpsertRequest"
+                  }
+                ]
+              }
+            },
+            "text/json": {
+              "schema": {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/PackageUpsertRequest"
+                  }
+                ]
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/PackageUpsertRequest"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PackageDto"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Packages"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/clients/{clientId}/packages": {
+      "get": {
+        "tags": [
+          "Packages"
+        ],
+        "parameters": [
+          {
+            "name": "clientId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ClientPackageDto"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Packages"
+        ],
+        "summary": "Sell a package; the money taken (cash, UPI, card) is recorded as a payment.",
+        "parameters": [
+          {
+            "name": "clientId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/SellPackageRequest"
+                  }
+                ]
+              }
+            },
+            "text/json": {
+              "schema": {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/SellPackageRequest"
+                  }
+                ]
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/SellPackageRequest"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClientPackageDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/bookings/{bookingId}/package-options": {
+      "get": {
+        "tags": [
+          "Packages"
+        ],
+        "summary": "The client's packages that can pay for this booking.",
+        "parameters": [
+          {
+            "name": "bookingId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ClientPackageDto"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/bookings/{bookingId}/redeem-package": {
+      "post": {
+        "tags": [
+          "Packages"
+        ],
+        "parameters": [
+          {
+            "name": "bookingId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/RedeemPackageRequest"
+                  }
+                ]
+              }
+            },
+            "text/json": {
+              "schema": {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/RedeemPackageRequest"
+                  }
+                ]
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/RedeemPackageRequest"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BookingPaymentsDto"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Packages"
+        ],
+        "parameters": [
+          {
+            "name": "bookingId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BookingPaymentsDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/payments": {
       "get": {
         "tags": [
@@ -1555,6 +2334,114 @@
         "responses": {
           "201": {
             "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicBookingDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/public/b/{slug}/reviews": {
+      "get": {
+        "tags": [
+          "Public"
+        ],
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 1
+            }
+          },
+          {
+            "name": "pageSize",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 10
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PagedResultOfPublicReviewDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/public/bookings/{reference}/review": {
+      "post": {
+        "tags": [
+          "Public"
+        ],
+        "summary": "Rate a completed booking (once). The phone number on the booking proves it's the client.",
+        "parameters": [
+          {
+            "name": "reference",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/SubmitReviewRequest"
+                  }
+                ]
+              }
+            },
+            "text/json": {
+              "schema": {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/SubmitReviewRequest"
+                  }
+                ]
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/SubmitReviewRequest"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
             "content": {
               "application/json": {
                 "schema": {
@@ -2018,6 +2905,122 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ReminderLogItemDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/reviews": {
+      "get": {
+        "tags": [
+          "Reviews"
+        ],
+        "parameters": [
+          {
+            "name": "rating",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "published",
+            "in": "query",
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 1
+            }
+          },
+          {
+            "name": "pageSize",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 20
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReviewListDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/reviews/{id}/published": {
+      "put": {
+        "tags": [
+          "Reviews"
+        ],
+        "summary": "Hide a review from the public page, or show it again.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/SetReviewPublishedRequest"
+                  }
+                ]
+              }
+            },
+            "text/json": {
+              "schema": {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/SetReviewPublishedRequest"
+                  }
+                ]
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/SetReviewPublishedRequest"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReviewItemDto"
                 }
               }
             }
@@ -2978,6 +3981,625 @@
   },
   "components": {
     "schemas": {
+      "AdminAuditDto": {
+        "required": [
+          "action",
+          "createdAt",
+          "data"
+        ],
+        "type": "object",
+        "properties": {
+          "action": {
+            "type": "string"
+          },
+          "data": {
+            "type": "string",
+            "nullable": true
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "additionalProperties": false
+      },
+      "AdminBusinessDetailDto": {
+        "required": [
+          "address",
+          "bookingsTotal",
+          "business",
+          "clients",
+          "collected30d",
+          "currency",
+          "email",
+          "phone",
+          "platformActions",
+          "reviewAverage",
+          "reviewCount",
+          "services",
+          "subscriptions"
+        ],
+        "type": "object",
+        "properties": {
+          "business": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AdminBusinessItemDto"
+              }
+            ]
+          },
+          "phone": {
+            "type": "string",
+            "nullable": true
+          },
+          "email": {
+            "type": "string",
+            "nullable": true
+          },
+          "address": {
+            "type": "string",
+            "nullable": true
+          },
+          "services": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "clients": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "bookingsTotal": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "collected30d": {
+            "type": "number",
+            "format": "double"
+          },
+          "currency": {
+            "type": "string"
+          },
+          "reviewAverage": {
+            "type": "number",
+            "format": "double"
+          },
+          "reviewCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "subscriptions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SubscriptionDto"
+            }
+          },
+          "platformActions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AdminAuditDto"
+            }
+          }
+        },
+        "additionalProperties": false
+      },
+      "AdminBusinessItemDto": {
+        "required": [
+          "bookings30d",
+          "city",
+          "createdAt",
+          "id",
+          "isActive",
+          "lastBookingAt",
+          "name",
+          "ownerEmail",
+          "plan",
+          "slug",
+          "staff",
+          "trade"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "slug": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "trade": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Trade"
+              }
+            ]
+          },
+          "city": {
+            "type": "string",
+            "nullable": true
+          },
+          "plan": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SubscriptionPlan"
+              }
+            ]
+          },
+          "isActive": {
+            "type": "boolean"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "ownerEmail": {
+            "type": "string",
+            "nullable": true
+          },
+          "staff": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "bookings30d": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "lastBookingAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "AdminDayDto": {
+        "required": [
+          "bookings",
+          "date",
+          "signups"
+        ],
+        "type": "object",
+        "properties": {
+          "date": {
+            "type": "string"
+          },
+          "signups": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "bookings": {
+            "type": "integer",
+            "format": "int32"
+          }
+        },
+        "additionalProperties": false
+      },
+      "AdminStatsDto": {
+        "required": [
+          "activeBusinesses",
+          "activeSubscriptions",
+          "bookings30d",
+          "businesses",
+          "byTrade",
+          "clients",
+          "currency",
+          "last30Days",
+          "mrr",
+          "newBusinesses30d",
+          "proBusinesses"
+        ],
+        "type": "object",
+        "properties": {
+          "businesses": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "activeBusinesses": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "proBusinesses": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "newBusinesses30d": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "bookings30d": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "clients": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "mrr": {
+            "type": "number",
+            "format": "double"
+          },
+          "currency": {
+            "type": "string"
+          },
+          "activeSubscriptions": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "byTrade": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AdminTradeCountDto"
+            }
+          },
+          "last30Days": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AdminDayDto"
+            }
+          }
+        },
+        "additionalProperties": false
+      },
+      "AdminSubscriptionItemDto": {
+        "required": [
+          "amount",
+          "businessId",
+          "businessName",
+          "businessSlug",
+          "cancelAtPeriodEnd",
+          "createdAt",
+          "currency",
+          "currentPeriodEnd",
+          "id",
+          "interval",
+          "providerSubscriptionId",
+          "status"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "businessId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "businessName": {
+            "type": "string"
+          },
+          "businessSlug": {
+            "type": "string"
+          },
+          "interval": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/BillingInterval"
+              }
+            ]
+          },
+          "status": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SubscriptionStatus"
+              }
+            ]
+          },
+          "amount": {
+            "type": "number",
+            "format": "double"
+          },
+          "currency": {
+            "type": "string"
+          },
+          "currentPeriodEnd": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "cancelAtPeriodEnd": {
+            "type": "boolean"
+          },
+          "providerSubscriptionId": {
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "additionalProperties": false
+      },
+      "AdminTradeCountDto": {
+        "required": [
+          "businesses",
+          "trade"
+        ],
+        "type": "object",
+        "properties": {
+          "trade": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Trade"
+              }
+            ]
+          },
+          "businesses": {
+            "type": "integer",
+            "format": "int32"
+          }
+        },
+        "additionalProperties": false
+      },
+      "AdminUpdateBusinessRequest": {
+        "required": [
+          "isActive",
+          "plan",
+          "reason"
+        ],
+        "type": "object",
+        "properties": {
+          "isActive": {
+            "type": "boolean",
+            "nullable": true
+          },
+          "plan": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SubscriptionPlan"
+              }
+            ],
+            "nullable": true
+          },
+          "reason": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "AnalyticsDayDto": {
+        "required": [
+          "bookedValue",
+          "bookings",
+          "collected",
+          "date"
+        ],
+        "type": "object",
+        "properties": {
+          "date": {
+            "type": "string"
+          },
+          "bookings": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "bookedValue": {
+            "type": "number",
+            "format": "double"
+          },
+          "collected": {
+            "type": "number",
+            "format": "double"
+          }
+        },
+        "additionalProperties": false
+      },
+      "AnalyticsDto": {
+        "required": [
+          "byService",
+          "byStaff",
+          "currency",
+          "days",
+          "from",
+          "heatmap",
+          "manualBookings",
+          "onlineBookings",
+          "previous",
+          "previousFrom",
+          "previousTo",
+          "rating",
+          "to",
+          "totals"
+        ],
+        "type": "object",
+        "properties": {
+          "from": {
+            "type": "string"
+          },
+          "to": {
+            "type": "string"
+          },
+          "currency": {
+            "type": "string"
+          },
+          "totals": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AnalyticsTotalsDto"
+              }
+            ]
+          },
+          "previous": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AnalyticsTotalsDto"
+              }
+            ]
+          },
+          "previousFrom": {
+            "type": "string"
+          },
+          "previousTo": {
+            "type": "string"
+          },
+          "days": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AnalyticsDayDto"
+            }
+          },
+          "byService": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AnalyticsSliceDto"
+            }
+          },
+          "byStaff": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AnalyticsSliceDto"
+            }
+          },
+          "onlineBookings": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "manualBookings": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "heatmap": {
+            "type": "array",
+            "items": {
+              "type": "array",
+              "items": {
+                "type": "integer",
+                "format": "int32"
+              }
+            }
+          },
+          "rating": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AnalyticsRatingDto"
+              }
+            ]
+          }
+        },
+        "additionalProperties": false
+      },
+      "AnalyticsRatingDto": {
+        "required": [
+          "average",
+          "count"
+        ],
+        "type": "object",
+        "properties": {
+          "average": {
+            "type": "number",
+            "format": "double"
+          },
+          "count": {
+            "type": "integer",
+            "format": "int32"
+          }
+        },
+        "additionalProperties": false
+      },
+      "AnalyticsSliceDto": {
+        "required": [
+          "bookedValue",
+          "bookings",
+          "color",
+          "id",
+          "name"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "name": {
+            "type": "string"
+          },
+          "bookings": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "bookedValue": {
+            "type": "number",
+            "format": "double"
+          },
+          "color": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "AnalyticsTotalsDto": {
+        "required": [
+          "averageValue",
+          "bookedValue",
+          "bookings",
+          "cancellationRate",
+          "cancelled",
+          "collected",
+          "completed",
+          "newClients",
+          "noShowRate",
+          "noShows",
+          "onlineShare",
+          "returningClients"
+        ],
+        "type": "object",
+        "properties": {
+          "bookings": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "completed": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "cancelled": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "noShows": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "bookedValue": {
+            "type": "number",
+            "format": "double"
+          },
+          "collected": {
+            "type": "number",
+            "format": "double"
+          },
+          "averageValue": {
+            "type": "number",
+            "format": "double"
+          },
+          "newClients": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "returningClients": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "cancellationRate": {
+            "type": "number",
+            "format": "double"
+          },
+          "noShowRate": {
+            "type": "number",
+            "format": "double"
+          },
+          "onlineShare": {
+            "type": "number",
+            "format": "double"
+          }
+        },
+        "additionalProperties": false
+      },
       "AuthController_LoginRequest": {
         "required": [
           "email",
@@ -3069,6 +4691,128 @@
             "items": {
               "$ref": "#/components/schemas/SlotDto"
             }
+          }
+        },
+        "additionalProperties": false
+      },
+      "BillingCheckoutDto": {
+        "required": [
+          "amount",
+          "currency",
+          "description",
+          "keyId",
+          "name",
+          "prefillContact",
+          "prefillEmail",
+          "prefillName",
+          "subscriptionId"
+        ],
+        "type": "object",
+        "properties": {
+          "keyId": {
+            "type": "string"
+          },
+          "subscriptionId": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "amount": {
+            "type": "number",
+            "format": "double"
+          },
+          "currency": {
+            "type": "string"
+          },
+          "prefillName": {
+            "type": "string",
+            "nullable": true
+          },
+          "prefillEmail": {
+            "type": "string",
+            "nullable": true
+          },
+          "prefillContact": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "BillingDto": {
+        "required": [
+          "onlineUpgradeAvailable",
+          "plan",
+          "prices",
+          "subscription",
+          "usage"
+        ],
+        "type": "object",
+        "properties": {
+          "plan": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SubscriptionPlan"
+              }
+            ]
+          },
+          "usage": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PlanUsageDto"
+              }
+            ]
+          },
+          "subscription": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SubscriptionDto"
+              }
+            ],
+            "nullable": true
+          },
+          "onlineUpgradeAvailable": {
+            "type": "boolean"
+          },
+          "prices": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/BillingPricesDto"
+              }
+            ]
+          }
+        },
+        "additionalProperties": false
+      },
+      "BillingInterval": {
+        "enum": [
+          "monthly",
+          "yearly"
+        ],
+        "type": "string"
+      },
+      "BillingPricesDto": {
+        "required": [
+          "currency",
+          "monthly",
+          "yearly"
+        ],
+        "type": "object",
+        "properties": {
+          "monthly": {
+            "type": "number",
+            "format": "double"
+          },
+          "yearly": {
+            "type": "number",
+            "format": "double"
+          },
+          "currency": {
+            "type": "string"
           }
         },
         "additionalProperties": false
@@ -3333,9 +5077,11 @@
         "required": [
           "bookingId",
           "bookingStatus",
+          "clientPackageId",
           "currency",
           "deposit",
           "due",
+          "packageName",
           "paid",
           "payments",
           "paymentStatus",
@@ -3389,6 +5135,15 @@
             "items": {
               "$ref": "#/components/schemas/PaymentListItemDto"
             }
+          },
+          "clientPackageId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "packageName": {
+            "type": "string",
+            "nullable": true
           }
         },
         "additionalProperties": false
@@ -3684,6 +5439,81 @@
           "createdAt": {
             "type": "string",
             "format": "date-time"
+          }
+        },
+        "additionalProperties": false
+      },
+      "ClientPackageDto": {
+        "required": [
+          "clientId",
+          "expiresAt",
+          "id",
+          "name",
+          "packageId",
+          "pricePaid",
+          "purchasedAt",
+          "redemptions",
+          "serviceId",
+          "serviceName",
+          "sessionsLeft",
+          "sessionsTotal",
+          "status"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "clientId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "packageId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "serviceId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "serviceName": {
+            "type": "string",
+            "nullable": true
+          },
+          "sessionsTotal": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "sessionsLeft": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "pricePaid": {
+            "type": "number",
+            "format": "double"
+          },
+          "purchasedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "expiresAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "status": {
+            "type": "string"
+          },
+          "redemptions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PackageRedemptionDto"
+            }
           }
         },
         "additionalProperties": false
@@ -4384,6 +6214,189 @@
         },
         "additionalProperties": false
       },
+      "PackageDto": {
+        "required": [
+          "active",
+          "id",
+          "name",
+          "price",
+          "serviceId",
+          "serviceName",
+          "sessions",
+          "soldCount",
+          "validityDays"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "serviceId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "serviceName": {
+            "type": "string",
+            "nullable": true
+          },
+          "sessions": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "price": {
+            "type": "number",
+            "format": "double"
+          },
+          "validityDays": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "active": {
+            "type": "boolean"
+          },
+          "soldCount": {
+            "type": "integer",
+            "format": "int32"
+          }
+        },
+        "additionalProperties": false
+      },
+      "PackageRedemptionDto": {
+        "required": [
+          "bookingId",
+          "ref",
+          "serviceName",
+          "startAt",
+          "status"
+        ],
+        "type": "object",
+        "properties": {
+          "bookingId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "ref": {
+            "type": "string"
+          },
+          "startAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "status": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/BookingStatus"
+              }
+            ]
+          },
+          "serviceName": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      },
+      "PackageUpsertRequest": {
+        "required": [
+          "active",
+          "name",
+          "price",
+          "serviceId",
+          "sessions",
+          "validityDays"
+        ],
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "serviceId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "sessions": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "price": {
+            "type": "number",
+            "format": "double"
+          },
+          "validityDays": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "active": {
+            "type": "boolean"
+          }
+        },
+        "additionalProperties": false
+      },
+      "PagedResultOfAdminBusinessItemDto": {
+        "required": [
+          "items",
+          "page",
+          "pageSize",
+          "total"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AdminBusinessItemDto"
+            }
+          },
+          "total": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "page": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "pageSize": {
+            "type": "integer",
+            "format": "int32"
+          }
+        },
+        "additionalProperties": false
+      },
+      "PagedResultOfAdminSubscriptionItemDto": {
+        "required": [
+          "items",
+          "page",
+          "pageSize",
+          "total"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AdminSubscriptionItemDto"
+            }
+          },
+          "total": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "page": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "pageSize": {
+            "type": "integer",
+            "format": "int32"
+          }
+        },
+        "additionalProperties": false
+      },
       "PagedResultOfBookingListItemDto": {
         "required": [
           "items",
@@ -4474,6 +6487,36 @@
         },
         "additionalProperties": false
       },
+      "PagedResultOfPublicReviewDto": {
+        "required": [
+          "items",
+          "page",
+          "pageSize",
+          "total"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PublicReviewDto"
+            }
+          },
+          "total": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "page": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "pageSize": {
+            "type": "integer",
+            "format": "int32"
+          }
+        },
+        "additionalProperties": false
+      },
       "PagedResultOfReminderLogItemDto": {
         "required": [
           "items",
@@ -4487,6 +6530,36 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/ReminderLogItemDto"
+            }
+          },
+          "total": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "page": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "pageSize": {
+            "type": "integer",
+            "format": "int32"
+          }
+        },
+        "additionalProperties": false
+      },
+      "PagedResultOfReviewItemDto": {
+        "required": [
+          "items",
+          "page",
+          "pageSize",
+          "total"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReviewItemDto"
             }
           },
           "total": {
@@ -4620,7 +6693,9 @@
           "bookingId",
           "bookingRef",
           "bookingStartAt",
+          "clientId",
           "clientName",
+          "clientPackageId",
           "createdAt",
           "id",
           "method",
@@ -4641,10 +6716,12 @@
           },
           "bookingId": {
             "type": "string",
-            "format": "uuid"
+            "format": "uuid",
+            "nullable": true
           },
           "bookingRef": {
-            "type": "string"
+            "type": "string",
+            "nullable": true
           },
           "clientName": {
             "type": "string"
@@ -4654,7 +6731,8 @@
           },
           "bookingStartAt": {
             "type": "string",
-            "format": "date-time"
+            "format": "date-time",
+            "nullable": true
           },
           "provider": {
             "allOf": [
@@ -4704,6 +6782,16 @@
           "paidAt": {
             "type": "string",
             "format": "date-time",
+            "nullable": true
+          },
+          "clientPackageId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "clientId": {
+            "type": "string",
+            "format": "uuid",
             "nullable": true
           }
         },
@@ -4882,6 +6970,38 @@
         },
         "additionalProperties": false
       },
+      "PlanUsageDto": {
+        "required": [
+          "bookingsLimit",
+          "bookingsThisMonth",
+          "limitsEnforced",
+          "staffCount",
+          "staffLimit"
+        ],
+        "type": "object",
+        "properties": {
+          "staffCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "staffLimit": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "bookingsThisMonth": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "bookingsLimit": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "limitsEnforced": {
+            "type": "boolean"
+          }
+        },
+        "additionalProperties": false
+      },
       "PublicBookingBusinessDto": {
         "required": [
           "address",
@@ -4946,6 +7066,7 @@
           "canCancel",
           "canPayOnline",
           "canReschedule",
+          "canReview",
           "changeDeadline",
           "clientName",
           "depositAmount",
@@ -4957,6 +7078,7 @@
           "paymentStatus",
           "pendingPayment",
           "ref",
+          "review",
           "serviceId",
           "serviceName",
           "staffId",
@@ -5068,6 +7190,40 @@
           },
           "canPayOnline": {
             "type": "boolean"
+          },
+          "canReview": {
+            "type": "boolean"
+          },
+          "review": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PublicBookingReviewDto"
+              }
+            ],
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "PublicBookingReviewDto": {
+        "required": [
+          "comment",
+          "createdAt",
+          "rating"
+        ],
+        "type": "object",
+        "properties": {
+          "rating": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "comment": {
+            "type": "string",
+            "nullable": true
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
           }
         },
         "additionalProperties": false
@@ -5083,8 +7239,10 @@
           "openingHours",
           "payments",
           "phone",
+          "reviews",
           "rules",
           "services",
+          "showBadge",
           "slug",
           "staff",
           "themeOverrides",
@@ -5172,6 +7330,17 @@
                 "$ref": "#/components/schemas/PublicPaymentOptionsDto"
               }
             ]
+          },
+          "reviews": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ReviewSummaryDto"
+              }
+            ],
+            "nullable": true
+          },
+          "showBadge": {
+            "type": "boolean"
           }
         },
         "additionalProperties": false
@@ -5266,6 +7435,42 @@
           "holdMinutes": {
             "type": "integer",
             "format": "int32"
+          }
+        },
+        "additionalProperties": false
+      },
+      "PublicReviewDto": {
+        "required": [
+          "clientName",
+          "comment",
+          "createdAt",
+          "id",
+          "rating",
+          "serviceName"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "rating": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "comment": {
+            "type": "string",
+            "nullable": true
+          },
+          "clientName": {
+            "type": "string"
+          },
+          "serviceName": {
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
           }
         },
         "additionalProperties": false
@@ -5456,6 +7661,19 @@
         },
         "additionalProperties": false
       },
+      "RedeemPackageRequest": {
+        "required": [
+          "clientPackageId"
+        ],
+        "type": "object",
+        "properties": {
+          "clientPackageId": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "additionalProperties": false
+      },
       "RefundRequest": {
         "required": [
           "amount",
@@ -5487,7 +7705,8 @@
           "reminder",
           "cancellation",
           "receipt",
-          "dailySummary"
+          "dailySummary",
+          "reviewRequest"
         ],
         "type": "string"
       },
@@ -5599,6 +7818,7 @@
           "emailConfirmations",
           "emailReceipts",
           "emailReminders",
+          "emailReviewRequests",
           "ownerDailySummary",
           "reminderHours",
           "template",
@@ -5650,6 +7870,9 @@
                 "$ref": "#/components/schemas/EmailDeliveryInfo"
               }
             ]
+          },
+          "emailReviewRequests": {
+            "type": "boolean"
           }
         },
         "additionalProperties": false
@@ -5717,6 +7940,152 @@
           "staffId": {
             "type": "string",
             "format": "uuid",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "ReviewItemDto": {
+        "required": [
+          "bookingId",
+          "bookingRef",
+          "bookingStartAt",
+          "clientId",
+          "clientName",
+          "comment",
+          "createdAt",
+          "id",
+          "isPublished",
+          "rating",
+          "serviceName",
+          "staffName"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "bookingId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "bookingRef": {
+            "type": "string"
+          },
+          "rating": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "comment": {
+            "type": "string",
+            "nullable": true
+          },
+          "isPublished": {
+            "type": "boolean"
+          },
+          "clientId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "clientName": {
+            "type": "string"
+          },
+          "serviceName": {
+            "type": "string"
+          },
+          "staffName": {
+            "type": "string"
+          },
+          "bookingStartAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "additionalProperties": false
+      },
+      "ReviewListDto": {
+        "required": [
+          "page",
+          "summary"
+        ],
+        "type": "object",
+        "properties": {
+          "summary": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ReviewSummaryDto"
+              }
+            ]
+          },
+          "page": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PagedResultOfReviewItemDto"
+              }
+            ]
+          }
+        },
+        "additionalProperties": false
+      },
+      "ReviewSummaryDto": {
+        "required": [
+          "average",
+          "breakdown",
+          "count",
+          "recent"
+        ],
+        "type": "object",
+        "properties": {
+          "average": {
+            "type": "number",
+            "format": "double"
+          },
+          "count": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "breakdown": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          "recent": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PublicReviewDto"
+            }
+          }
+        },
+        "additionalProperties": false
+      },
+      "SellPackageRequest": {
+        "required": [
+          "method",
+          "packageId",
+          "reference"
+        ],
+        "type": "object",
+        "properties": {
+          "packageId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "method": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PaymentMethod"
+              }
+            ]
+          },
+          "reference": {
+            "type": "string",
             "nullable": true
           }
         },
@@ -5928,6 +8297,18 @@
         },
         "additionalProperties": false
       },
+      "SetReviewPublishedRequest": {
+        "required": [
+          "isPublished"
+        ],
+        "type": "object",
+        "properties": {
+          "isPublished": {
+            "type": "boolean"
+          }
+        },
+        "additionalProperties": false
+      },
       "SlotDto": {
         "required": [
           "staffIds",
@@ -6094,6 +8475,115 @@
           }
         },
         "additionalProperties": false
+      },
+      "SubmitReviewRequest": {
+        "required": [
+          "comment",
+          "phone",
+          "rating"
+        ],
+        "type": "object",
+        "properties": {
+          "phone": {
+            "type": "string"
+          },
+          "rating": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "comment": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "SubscribeRequest": {
+        "required": [
+          "interval"
+        ],
+        "type": "object",
+        "properties": {
+          "interval": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/BillingInterval"
+              }
+            ]
+          }
+        },
+        "additionalProperties": false
+      },
+      "SubscriptionDto": {
+        "required": [
+          "amount",
+          "cancelAtPeriodEnd",
+          "createdAt",
+          "currency",
+          "currentPeriodEnd",
+          "id",
+          "interval",
+          "status"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "interval": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/BillingInterval"
+              }
+            ]
+          },
+          "status": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SubscriptionStatus"
+              }
+            ]
+          },
+          "amount": {
+            "type": "number",
+            "format": "double"
+          },
+          "currency": {
+            "type": "string"
+          },
+          "currentPeriodEnd": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "cancelAtPeriodEnd": {
+            "type": "boolean"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "additionalProperties": false
+      },
+      "SubscriptionPlan": {
+        "enum": [
+          "free",
+          "pro"
+        ],
+        "type": "string"
+      },
+      "SubscriptionStatus": {
+        "enum": [
+          "created",
+          "active",
+          "halted",
+          "cancelled",
+          "completed",
+          "expired"
+        ],
+        "type": "string"
       },
       "TestEmailResultDto": {
         "required": [
@@ -6378,6 +8868,7 @@
           "emailConfirmations",
           "emailReceipts",
           "emailReminders",
+          "emailReviewRequests",
           "ownerDailySummary",
           "reminderHours",
           "template"
@@ -6413,6 +8904,9 @@
           "template": {
             "type": "string",
             "nullable": true
+          },
+          "emailReviewRequests": {
+            "type": "boolean"
           }
         },
         "additionalProperties": false
@@ -6481,6 +8975,26 @@
             "format": "uuid"
           },
           "reference": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      },
+      "VerifySubscriptionRequest": {
+        "required": [
+          "razorpayPaymentId",
+          "razorpaySignature",
+          "razorpaySubscriptionId"
+        ],
+        "type": "object",
+        "properties": {
+          "razorpayPaymentId": {
+            "type": "string"
+          },
+          "razorpaySubscriptionId": {
+            "type": "string"
+          },
+          "razorpaySignature": {
             "type": "string"
           }
         },

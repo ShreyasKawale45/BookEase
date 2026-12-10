@@ -60,6 +60,7 @@ public sealed partial class DemoSeeder(
             await SeedHistoryAsync(DemoData.All[i].Slug, i, ct);
             await SeedPaymentsAsync(DemoData.All[i].Slug, i, ct);
             await SeedNotificationsAsync(DemoData.All[i], ct);
+            await SeedExtrasAsync(DemoData.All[i].Slug, i, ct);
         }
     }
 

@@ -26,6 +26,7 @@ import { PublicBusinessService } from '../public-business.service';
 import { SlotPicker } from '../slot-picker';
 import { CancelDialog, CancelDialogData } from './cancel-dialog';
 import { PaymentPanel } from '../payment/payment-panel';
+import { ReviewCard } from './review-card';
 import { METHOD_META, PAYMENT_STATUS, paymentErrorMessage } from '../../../core/util/payments';
 
 const STATUS: Record<BookingStatus, { label: string; tone: ChipTone }> = {
@@ -40,7 +41,7 @@ const STATUS: Record<BookingStatus, { label: string; tone: ChipTone }> = {
 /** /booking/:ref — confirmation (after booking) and self-service manage page. */
 @Component({
   selector: 'be-booking-manage',
-  imports: [ReactiveFormsModule, RouterLink, VocabPipe, Button, Chip, Confetti, Field, Icon, SlotPicker, PaymentPanel],
+  imports: [ReactiveFormsModule, RouterLink, VocabPipe, Button, Chip, Confetti, Field, Icon, SlotPicker, PaymentPanel, ReviewCard],
   changeDetection: ChangeDetectionStrategy.Default,
   templateUrl: './booking-manage.html',
   styleUrl: './booking-manage.css',
@@ -52,6 +53,8 @@ export class BookingManage {
   readonly new = input<string | undefined>();
   /** ?pay=1 right after booking with an online payment: open Checkout straight away. */
   readonly pay = input<string | undefined>();
+  /** ?review=1 from the review-request email: jump to the review card. */
+  readonly review = input<string | undefined>();
 
   private readonly api = inject(PublicApi);
   private readonly businessStore = inject(PublicBusinessService);
@@ -265,6 +268,11 @@ export class BookingManage {
   }
 
   protected readonly refreshSlots = signal(0);
+
+  protected onReviewed(b: PublicBookingDto): void {
+    this.booking.set(b);
+    if (this.review()) void this.router.navigate([], { queryParams: { review: null }, queryParamsHandling: 'merge', replaceUrl: true });
+  }
 
   protected onPaymentUpdate(b: PublicBookingDto): void {
     this.booking.set(b);

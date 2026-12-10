@@ -19,30 +19,38 @@ namespace BookEase.Application.Features.Payments;
 // ---------- Shared projections ----------
 
 internal sealed record PaymentRow(
-    Guid Id, Guid BookingId, string Ref, string ClientName, string ServiceName, DateTimeOffset StartAt, PaymentProviderType Provider,
-    PaymentMethod Method, decimal Amount, decimal RefundedAmount, PaymentStatus Status, string? OrderId, string? ProviderPaymentId,
-    string? Raw, DateTimeOffset CreatedAt, DateTimeOffset? PaidAt)
+    Guid Id, Guid? BookingId, Guid? ClientPackageId, string? Ref, string ClientName, string ServiceName, DateTimeOffset? StartAt,
+    PaymentProviderType Provider, PaymentMethod Method, decimal Amount, decimal RefundedAmount, PaymentStatus Status, string? OrderId,
+    string? ProviderPaymentId, string? Raw, DateTimeOffset CreatedAt, DateTimeOffset? PaidAt, Guid ClientId)
 {
     public PaymentListItemDto ToDto() => new(Id, BookingId, Ref, ClientName, ServiceName, StartAt, Provider, Method, Amount, RefundedAmount,
-        Status, OrderId, ProviderPaymentId, PaymentRaw.Reference(Raw), CreatedAt, PaidAt);
+        Status, OrderId, ProviderPaymentId, PaymentRaw.Reference(Raw), CreatedAt, PaidAt, ClientPackageId, ClientId);
 }
 
 internal static class PaymentQueries
 {
+    /// <summary>Booking payments show the booking; package sales show the package as the "service".</summary>
     public static IQueryable<PaymentRow> Rows(IQueryable<Payment> q) => q.Select(p => new PaymentRow(
-        p.Id, p.BookingId, p.Booking.Ref, p.Booking.Client.Name, p.Booking.Service.Name, p.Booking.StartAt, p.Provider, p.Method,
-        p.Amount, p.RefundedAmount, p.Status, p.ProviderOrderId, p.ProviderPaymentId, p.PaymentRaw, p.CreatedAt, p.PaidAt));
+        p.Id, p.BookingId, p.ClientPackageId,
+        p.Booking != null ? p.Booking.Ref : null,
+        p.Booking != null ? p.Booking.Client.Name : p.ClientPackage!.Client.Name,
+        p.Booking != null ? p.Booking.Service.Name : p.ClientPackage!.Package.Name,
+        p.Booking != null ? p.Booking.StartAt : (DateTimeOffset?)null,
+        p.Provider, p.Method, p.Amount, p.RefundedAmount, p.Status, p.ProviderOrderId, p.ProviderPaymentId, p.PaymentRaw, p.CreatedAt, p.PaidAt,
+        p.Booking != null ? p.Booking.ClientId : p.ClientPackage!.ClientId));
 
     public static async Task<BookingPaymentsDto> ForBookingAsync(IAppDbContext db, Guid bookingId, CancellationToken ct)
     {
         var b = await db.Bookings.AsNoTracking().Where(x => x.Id == bookingId)
-                    .Select(x => new { x.Id, x.Ref, x.TotalAmount, x.DepositAmount, x.PaidAmount, x.PaymentStatus, x.Status, x.BusinessId })
+                    .Select(x => new { x.Id, x.Ref, x.TotalAmount, x.DepositAmount, x.PaidAmount, x.PaymentStatus, x.Status, x.BusinessId, x.ClientPackageId,
+                        PackageName = db.ClientPackages.Where(cp => cp.Id == x.ClientPackageId).Select(cp => cp.Package.Name).FirstOrDefault() })
                     .FirstOrDefaultAsync(ct)
                 ?? throw new NotFoundException("Booking", bookingId);
         var currency = await db.Businesses.Where(x => x.Id == b.BusinessId).Select(x => x.Currency).FirstAsync(ct);
         var rows = await Rows(db.Payments.AsNoTracking().Where(p => p.BookingId == bookingId).OrderByDescending(p => p.CreatedAt)).ToListAsync(ct);
         return new BookingPaymentsDto(b.Id, b.Ref, currency, b.TotalAmount, b.DepositAmount, b.PaidAmount,
-            Math.Max(0, b.TotalAmount - b.PaidAmount), b.PaymentStatus, b.Status, rows.Select(r => r.ToDto()).ToList());
+            Math.Max(0, b.TotalAmount - b.PaidAmount), b.PaymentStatus, b.Status, rows.Select(r => r.ToDto()).ToList(),
+            b.ClientPackageId, b.PackageName);
     }
 }
 
@@ -71,7 +79,8 @@ public sealed class ListPaymentsHandler(IAppDbContext db) : IRequestHandler<List
         if (q.Search.NullIfBlank() is { } s)
         {
             var deep = s.Length >= 6; // UTRs / gateway ids live in the raw log
-            payments = payments.Where(p => p.Booking.Ref.Contains(s) || p.Booking.Client.Name.Contains(s) || p.Booking.Client.Phone.Contains(s)
+            payments = payments.Where(p => (p.Booking != null && (p.Booking.Ref.Contains(s) || p.Booking.Client.Name.Contains(s) || p.Booking.Client.Phone.Contains(s)))
+                                           || (p.ClientPackage != null && (p.ClientPackage.Client.Name.Contains(s) || p.ClientPackage.Client.Phone.Contains(s) || p.ClientPackage.Package.Name.Contains(s)))
                                            || (p.ProviderOrderId != null && p.ProviderOrderId.Contains(s))
                                            || (p.ProviderPaymentId != null && p.ProviderPaymentId.Contains(s))
                                            || (deep && p.PaymentRaw != null && p.PaymentRaw.Contains(s)));
@@ -217,8 +226,10 @@ public sealed class RefundPaymentHandler(IAppDbContext db, PaymentLedger ledger)
     public async Task<BookingPaymentsDto> Handle(RefundPaymentCommand c, CancellationToken ct)
     {
         var payment = await db.Payments.FirstOrDefaultAsync(p => p.Id == c.PaymentId, ct) ?? throw new NotFoundException("Payment", c.PaymentId);
+        if (payment.BookingId is not { } bookingId)
+            throw new ConflictException("Package sales can't be refunded here. Adjust the client's package instead.", "package_payment");
         await ledger.RefundAsync(payment, c.Body.Amount, c.Body.Reason.NullIfBlank(), "owner", ct);
-        return await PaymentQueries.ForBookingAsync(db, payment.BookingId, ct);
+        return await PaymentQueries.ForBookingAsync(db, bookingId, ct);
     }
 }
 
@@ -301,7 +312,7 @@ public sealed class VerifyRazorpayPaymentHandler(
             payment.PaymentRaw = PaymentRaw.Append(payment.PaymentRaw, "checkout_verify", result.Raw, clock.GetUtcNow());
             await db.SaveChangesAsync(ct);
         }
-        return await view.BuildAsync(business, payment.BookingId, ct);
+        return await view.BuildAsync(business, payment.BookingId!.Value, ct);
     }
 }
 
@@ -364,7 +375,7 @@ public sealed class ReleaseExpiredHoldsHandler(IAppDbContext db, TimeProvider cl
 
         var ids = expired.Select(b => b.Id).ToList();
         var open = await db.Payments.IgnoreQueryFilters()
-            .Where(p => ids.Contains(p.BookingId) && (p.Status == PaymentStatus.Created || p.Status == PaymentStatus.Pending))
+            .Where(p => p.BookingId != null && ids.Contains(p.BookingId.Value) && (p.Status == PaymentStatus.Created || p.Status == PaymentStatus.Pending))
             .ToListAsync(ct);
 
         foreach (var b in expired)

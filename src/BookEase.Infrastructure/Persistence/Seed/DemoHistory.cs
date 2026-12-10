@@ -220,8 +220,8 @@ public sealed partial class DemoSeeder
 
         var payments = await db.Payments.IgnoreQueryFilters().AsNoTracking()
             .Where(p => p.BusinessId == bid && p.Status == PaymentStatus.Succeeded && p.PaidAt != null
-                        && p.Booking.Client.Email != null && p.Booking.Client.Email != "")
-            .Select(p => new { p.Id, p.BookingId, p.Amount, p.PaidAt, p.Booking.StartAt, Email = p.Booking.Client.Email! })
+                        && p.BookingId != null && p.Booking!.Client.Email != null && p.Booking.Client.Email != "")
+            .Select(p => new { p.Id, p.BookingId, p.Amount, p.PaidAt, p.Booking!.StartAt, Email = p.Booking.Client.Email! })
             .ToListAsync(ct);
         foreach (var p in payments)
             rows.Add(new Reminder

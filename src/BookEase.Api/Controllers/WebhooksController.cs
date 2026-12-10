@@ -26,6 +26,18 @@ public sealed class WebhooksController(ISender sender) : ControllerBase
         return outcome == WebhookOutcome.Rejected ? BadRequest(status) : Ok(status);
     }
 
+    /// <summary>BookEase Pro subscriptions (the platform's own Razorpay account; separate webhook secret).</summary>
+    [HttpPost("razorpay-billing")]
+    public async Task<IActionResult> RazorpayBilling(CancellationToken ct)
+    {
+        using var reader = new StreamReader(Request.Body);
+        var body = await reader.ReadToEndAsync(ct);
+        var headers = Request.Headers.ToDictionary(h => h.Key.ToLowerInvariant(), h => h.Value.ToString());
+        var outcome = await sender.Send(new BookEase.Application.Features.Billing.ProcessBillingWebhookCommand(body, headers), ct);
+        var status = new { status = outcome.ToString().ToLowerInvariant() };
+        return outcome == WebhookOutcome.Rejected ? BadRequest(status) : Ok(status);
+    }
+
     /// <summary>Stripe adapter is a stub in this version.</summary>
     [HttpPost("stripe")]
     public IActionResult Stripe() => StatusCode(StatusCodes.Status501NotImplemented, new { status = "stripe_not_enabled" });

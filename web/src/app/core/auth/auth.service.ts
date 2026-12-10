@@ -27,6 +27,8 @@ export class AuthService {
   readonly business = computed<BusinessSummaryDto | null>(() => this._user()?.business ?? null);
   /** Owner role (refunds, settings). Staff members see payments but can't refund. */
   readonly isOwner = computed(() => (this._user()?.roles ?? []).includes('Owner'));
+  /** Platform operator: the /admin area instead of a business dashboard. */
+  readonly isSuperAdmin = computed(() => (this._user()?.roles ?? []).includes('SuperAdmin'));
   readonly isAuthenticated = computed(() => this._user() !== null && this._accessToken() !== null);
   /** "Meera Iyer" → "Meera"; keeps an honorific with the next word: "Dr. Shah" → "Dr. Shah". */
   readonly firstName = computed(() => {
@@ -107,7 +109,8 @@ export class AuthService {
 
   /** Where to send a signed-in user by default. */
   homeUrl(): string {
-    return this.business() ? '/app' : '/onboarding';
+    if (this.business()) return '/app';
+    return this.isSuperAdmin() ? '/admin' : '/onboarding';
   }
 
   /** True if the token is missing or expires within 30 s. */

@@ -40,6 +40,8 @@ public sealed class ReminderSettingsModel
     public List<int> ReminderHours { get; set; } = [24, 2];
     public bool EmailCancellations { get; set; } = true;
     public bool EmailReceipts { get; set; } = true;
+    /// <summary>Ask clients for a review a couple of hours after a completed booking.</summary>
+    public bool EmailReviewRequests { get; set; } = true;
     public bool OwnerDailySummary { get; set; } = true;
     /// <summary>Business-local hour (0-23) the owner's daily summary goes out.</summary>
     public int DailySummaryHour { get; set; } = 8;
