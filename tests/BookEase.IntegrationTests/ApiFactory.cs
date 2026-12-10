@@ -3,6 +3,7 @@ using System.Net.Http.Json;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using BookEase.Infrastructure.Persistence;
+using BookEase.Application.Common.Interfaces;
 using BookEase.Application.Features.Payments;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.TestHost;
@@ -41,17 +42,22 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
         builder.UseSetting("RateLimiting:PublicPermitPerMinute", "10000");
         builder.UseSetting("RateLimiting:BookingPermitPerMinute", "10000");
         builder.UseSetting("Hangfire:Enabled", "false");
-        builder.UseSetting("Hangfire:Enabled", "false");
+        builder.UseSetting("Notifications:PublicWebBaseUrl", "https://book.example.test");
         builder.ConfigureTestServices(s =>
         {
             // Never call the real Razorpay from tests.
             s.RemoveAll<IRazorpayGateway>();
             s.AddSingleton<FakeRazorpayGateway>();
             s.AddSingleton<IRazorpayGateway>(sp => sp.GetRequiredService<FakeRazorpayGateway>());
+            // Capture email instead of sending it.
+            s.RemoveAll<IEmailSender>();
+            s.AddSingleton<FakeEmailSender>();
+            s.AddSingleton<IEmailSender>(sp => sp.GetRequiredService<FakeEmailSender>());
         });
     }
 
     public FakeRazorpayGateway Razorpay => Services.GetRequiredService<FakeRazorpayGateway>();
+    public FakeEmailSender Email => Services.GetRequiredService<FakeEmailSender>();
 
     public Task InitializeAsync() => Task.CompletedTask;
 

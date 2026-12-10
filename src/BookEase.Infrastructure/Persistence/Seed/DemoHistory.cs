@@ -1,6 +1,8 @@
 using System.Text.Json;
 using BookEase.Application.Common;
+using BookEase.Application.Common.Models;
 using BookEase.Application.Features.Availability;
+using BookEase.Application.Features.Notifications;
 using BookEase.Domain.Entities;
 using BookEase.Domain.Enums;
 using Microsoft.EntityFrameworkCore;
@@ -161,4 +163,77 @@ public sealed partial class DemoSeeder
     }
 
     private static DateTimeOffset Min(DateTimeOffset a, DateTimeOffset b) => a < b ? a : b;
+
+    /// <summary>
+    /// Delivery history for the demo: the confirmations, 24-hour reminders and receipts the seeded bookings would
+    /// have produced. Also stops the dispatcher from re-announcing seeded bookings and payments on first run.
+    /// Once per business; fills in the trade's reminder wording for databases seeded before reminders existed.
+    /// </summary>
+    private async Task SeedNotificationsAsync(DemoBusiness demo, CancellationToken ct)
+    {
+        var business = await db.Businesses.FirstOrDefaultAsync(b => b.Slug == demo.Slug, ct);
+        if (business is null) return;
+        var bid = business.Id;
+        if (await db.Reminders.IgnoreQueryFilters().AnyAsync(r => r.BusinessId == bid, ct)) return;
+
+        var settings = BookingSettingsModel.Parse(business.BookingSettings);
+        if (settings.Reminders.Template is null)
+        {
+            settings.Reminders.Template = DemoData.ReminderTemplates[demo.Trade];
+            business.BookingSettings = settings.ToJson();
+        }
+
+        var now = clock.GetUtcNow();
+        var tz = AvailabilityService.TimeZoneOf(business);
+        string Local(DateTimeOffset t)
+        {
+            var l = TimeZoneInfo.ConvertTime(t, tz);
+            return $"{MessageFormat.ShortDate(l)}, {MessageFormat.Time(l)}";
+        }
+
+        var bookings = await db.Bookings.IgnoreQueryFilters().AsNoTracking()
+            .Where(b => b.BusinessId == bid && b.Client.Email != null && b.Client.Email != ""
+                        && (b.Status == BookingStatus.Confirmed || b.Status == BookingStatus.Completed || b.Status == BookingStatus.NoShow))
+            .Select(b => new { b.Id, b.StartAt, b.CreatedAt, b.Status, Email = b.Client.Email!, Service = b.Service.Name })
+            .ToListAsync(ct);
+        var rows = new List<Reminder>();
+        foreach (var b in bookings)
+        {
+            var confirmedAt = Min(b.CreatedAt.AddMinutes(1), now);
+            rows.Add(new Reminder
+            {
+                BusinessId = bid, BookingId = b.Id, Kind = ReminderKind.Confirmation, Channel = ReminderChannel.Email,
+                Recipient = b.Email, BookingStartAt = b.StartAt, SendAt = confirmedAt, SentAt = confirmedAt, Attempts = 1,
+                Status = ReminderStatus.Sent, Subject = $"Confirmed: {b.Service} on {Local(b.StartAt)}",
+                DedupeKey = NotificationKeys.Confirmation(b.Id, b.StartAt), CreatedAt = confirmedAt
+            });
+            var remindAt = b.StartAt.AddHours(-24);
+            if (b.Status != BookingStatus.Confirmed && remindAt > b.CreatedAt && remindAt < now)
+                rows.Add(new Reminder
+                {
+                    BusinessId = bid, BookingId = b.Id, Kind = ReminderKind.Reminder, Channel = ReminderChannel.Email,
+                    Recipient = b.Email, BookingStartAt = b.StartAt, SendAt = remindAt, SentAt = remindAt, Attempts = 1,
+                    Status = ReminderStatus.Sent, Subject = $"Reminder: {b.Service} tomorrow at {MessageFormat.Time(TimeZoneInfo.ConvertTime(b.StartAt, tz))}",
+                    DedupeKey = NotificationKeys.Reminder(b.Id, b.StartAt, 24), CreatedAt = remindAt
+                });
+        }
+
+        var payments = await db.Payments.IgnoreQueryFilters().AsNoTracking()
+            .Where(p => p.BusinessId == bid && p.Status == PaymentStatus.Succeeded && p.PaidAt != null
+                        && p.Booking.Client.Email != null && p.Booking.Client.Email != "")
+            .Select(p => new { p.Id, p.BookingId, p.Amount, p.PaidAt, p.Booking.StartAt, Email = p.Booking.Client.Email! })
+            .ToListAsync(ct);
+        foreach (var p in payments)
+            rows.Add(new Reminder
+            {
+                BusinessId = bid, BookingId = p.BookingId, Kind = ReminderKind.Receipt, Channel = ReminderChannel.Email,
+                Recipient = p.Email, BookingStartAt = p.StartAt, SendAt = p.PaidAt!.Value, SentAt = p.PaidAt, Attempts = 1,
+                Status = ReminderStatus.Sent, Subject = $"Receipt: {MessageFormat.Money(p.Amount, business.Currency)} paid to {business.Name}",
+                DedupeKey = NotificationKeys.Receipt(p.Id), CreatedAt = p.PaidAt.Value
+            });
+
+        db.Reminders.AddRange(rows);
+        await db.SaveChangesAsync(ct);
+        logger.LogInformation("Seeded {Count} demo notifications for {Slug}", rows.Count, demo.Slug);
+    }
 }

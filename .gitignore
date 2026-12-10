@@ -20,3 +20,6 @@ Thumbs.db
 web/node_modules/
 web/dist/
 web/.angular/
+
+# Local email pickup folder (development)
+App_Data/

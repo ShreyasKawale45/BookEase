@@ -1,17 +1,21 @@
 import { DOCUMENT } from '@angular/common';
 import { Injectable, inject } from '@angular/core';
 import { Observable, firstValueFrom } from 'rxjs';
-import { BookingsApi } from '../../../core/api/api';
-import { BookingListItemDto, BookingStatus } from '../../../core/api/models';
+import { BookingsApi, RemindersApi } from '../../../core/api/api';
+import { BookingListItemDto, BookingStatus, ReminderLogItemDto } from '../../../core/api/models';
 import { ParsedProblem, parseProblem, problemMessage } from '../../../core/api/problem';
 import { TenantService, publicOrigin } from '../../../core/tenant/tenant.service';
 import { ThemeService } from '../../../core/theme/theme.service';
 import { ToastService } from '../../../core/toast/toast.service';
-import { LONG_DATE, TIME_ONLY, formatInZone } from '../../../core/util/booking-time';
+import { formatInZone } from '../../../core/util/booking-time';
 import { STATUS_LABELS } from '../../../core/util/booking-status';
+import { reminderValues, renderTemplate } from '../../../core/util/reminders';
 import { countryCodeForCurrency, whatsappLink } from '../../../core/util/whatsapp';
 import { DialogService } from '../../../shared/ui/dialog';
 import { DashboardData } from './dashboard-data';
+import { ReminderSettingsStore } from './reminder-settings.store';
+
+type ReminderBooking = Pick<BookingListItemDto, 'id' | 'clientName' | 'clientPhone' | 'serviceName' | 'startAt' | 'ref'>;
 
 export type ActionResult<T> = { ok: true; value: T } | { ok: false; problem: ParsedProblem | null };
 
@@ -25,6 +29,12 @@ export class BookingActions {
   private readonly tenant = inject(TenantService);
   private readonly theme = inject(ThemeService);
   private readonly document = inject(DOCUMENT);
+  private readonly reminders = inject(RemindersApi);
+  private readonly reminderSettings = inject(ReminderSettingsStore);
+
+  constructor() {
+    this.reminderSettings.ensure();
+  }
 
   /**
    * Run a create/move request. On 409 `outside_hours` ask "book anyway?" and retry with
@@ -99,17 +109,50 @@ export class BookingActions {
     return `${publicOrigin(this.document)}/booking/${encodeURIComponent(ref)}`;
   }
 
-  /** wa.me reminder using the trade theme's template ({client_name} {service} {date} {time} {business} {link}). */
-  reminderLink(b: Pick<BookingListItemDto, 'clientName' | 'clientPhone' | 'serviceName' | 'startAt' | 'ref'>): string {
-    const tz = this.tenant.timeZone();
-    const text = this.theme
-      .theme()
-      .copy.reminderTemplate.replaceAll('{client_name}', b.clientName.split(' ')[0] ?? b.clientName)
-      .replaceAll('{service}', b.serviceName)
-      .replaceAll('{date}', formatInZone(b.startAt, tz, { ...LONG_DATE, year: undefined }))
-      .replaceAll('{time}', formatInZone(b.startAt, tz, TIME_ONLY))
-      .replaceAll('{business}', this.tenant.business()?.name ?? '')
-      .replaceAll('{link}', this.manageLink(b.ref));
-    return whatsappLink(b.clientPhone, text, countryCodeForCurrency(this.tenant.currency()));
+  /** Reminder wording for one booking: the business's saved template (trade wording until it loads). */
+  reminderText(b: Omit<ReminderBooking, 'id' | 'clientPhone'>): string {
+    return renderTemplate(
+      this.reminderSettings.template(),
+      reminderValues({
+        clientName: b.clientName,
+        serviceName: b.serviceName,
+        startAt: b.startAt,
+        timeZone: this.tenant.timeZone(),
+        business: this.tenant.business()?.name ?? '',
+        link: this.manageLink(b.ref),
+      }),
+    );
+  }
+
+  /** wa.me reminder link (keep it a real <a href> so popup blockers allow it; call logWhatsApp on click). */
+  reminderLink(b: Omit<ReminderBooking, 'id'>): string {
+    return whatsappLink(b.clientPhone, this.reminderText(b), countryCodeForCurrency(this.tenant.currency()));
+  }
+
+  /** Record the WhatsApp reminder the owner just opened, so it shows in the delivery log. Never throws. */
+  async logWhatsApp(b: ReminderBooking): Promise<ReminderLogItemDto | null> {
+    try {
+      return await firstValueFrom(this.reminders.logWhatsApp(b.id, this.reminderText(b)));
+    } catch {
+      return null; // the message itself went out via WhatsApp; the log entry is best-effort
+    }
+  }
+
+  /** Email the client a reminder now, with friendly messages for the API's 409 codes. */
+  async emailReminder(bookingId: string): Promise<ReminderLogItemDto | null> {
+    try {
+      const item = await firstValueFrom(this.reminders.emailBooking(bookingId));
+      if (item.status === 'sent') this.toast.success(`Reminder emailed to ${item.recipient}`);
+      else this.toast.info("The mail server didn't take it yet. It will be retried automatically.");
+      return item;
+    } catch (err) {
+      const p = parseProblem(err);
+      const client = this.theme.word('client').toLowerCase();
+      const bookings = this.theme.word('booking', true).toLowerCase();
+      if (p.code === 'no_email') this.toast.error(`This ${client} has no email address. Add one to their profile first.`);
+      else if (p.code === 'not_remindable') this.toast.error(`Reminders can only go out for upcoming confirmed or pending ${bookings}.`);
+      else this.toast.error(problemMessage(p));
+      return null;
+    }
   }
 }

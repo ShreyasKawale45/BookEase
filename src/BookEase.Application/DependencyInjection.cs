@@ -25,6 +25,7 @@ public static class DependencyInjection
         services.AddScoped<Features.Payments.PaymentLedger>();
         services.AddScoped<Features.Payments.PaymentStarter>();
         services.AddScoped<Features.Payments.PublicBookingView>();
+        services.AddScoped<Features.Notifications.NotificationService>();
         services.TryAddSingleton(TimeProvider.System);
         return services;
     }

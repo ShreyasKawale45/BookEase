@@ -32,6 +32,8 @@ public enum ReminderChannel : byte { Email = 1, WhatsApp = 2 }
 
 public enum ReminderStatus : byte { Scheduled = 0, Sent = 1, Failed = 2, Cancelled = 3 }
 
+public enum ReminderKind : byte { Confirmation = 1, Reminder = 2, Cancellation = 3, Receipt = 4, DailySummary = 5 }
+
 public enum SubscriptionPlan : byte { Free = 0, Pro = 1 }
 
 public static class Roles

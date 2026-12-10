@@ -59,6 +59,7 @@ public sealed partial class DemoSeeder(
         {
             await SeedHistoryAsync(DemoData.All[i].Slug, i, ct);
             await SeedPaymentsAsync(DemoData.All[i].Slug, i, ct);
+            await SeedNotificationsAsync(DemoData.All[i], ct);
         }
     }
 
@@ -72,7 +73,11 @@ public sealed partial class DemoSeeder(
             Slug = d.Slug, Name = d.Name, Trade = d.Trade, City = d.City, Address = d.Address,
             Phone = d.Phone, WhatsApp = d.Phone, Email = $"hello@{d.Slug}.demo",
             TimeZoneId = "Asia/Kolkata", Currency = "INR",
-            BookingSettings = new BookingSettingsModel { OpeningHours = d.Hours.ToList() }.ToJson()
+            BookingSettings = new BookingSettingsModel
+            {
+                OpeningHours = d.Hours.ToList(),
+                Reminders = { Template = DemoData.ReminderTemplates[d.Trade] }
+            }.ToJson()
         };
         db.Businesses.Add(business);
         db.PaymentSettings.Add(new PaymentSettings

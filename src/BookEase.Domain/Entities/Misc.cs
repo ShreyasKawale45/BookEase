@@ -3,15 +3,31 @@ using BookEase.Domain.Enums;
 
 namespace BookEase.Domain.Entities;
 
+/// <summary>
+/// Notification outbox and delivery log: one row per message (email or WhatsApp), each sent at most once
+/// per <see cref="DedupeKey"/>. Booking-less rows (the owner's daily summary) have no BookingId.
+/// </summary>
 public class Reminder : TenantEntity
 {
-    public Guid BookingId { get; set; }
+    public Guid? BookingId { get; set; }
+    public ReminderKind Kind { get; set; } = ReminderKind.Reminder;
     public ReminderChannel Channel { get; set; }
+    /// <summary>When to send; pushed back after a failed attempt.</summary>
     public DateTimeOffset SendAt { get; set; }
     public DateTimeOffset? SentAt { get; set; }
     public ReminderStatus Status { get; set; } = ReminderStatus.Scheduled;
+    /// <summary>The message as sent (plain text). Filled when the row is sent.</summary>
     public string? Template { get; set; }
-    public Booking Booking { get; set; } = default!;
+    /// <summary>Email address or phone number.</summary>
+    public string Recipient { get; set; } = default!;
+    public string? Subject { get; set; }
+    /// <summary>The booking start this message refers to; a moved booking makes older rows stale.</summary>
+    public DateTimeOffset? BookingStartAt { get; set; }
+    public byte Attempts { get; set; }
+    public string? LastError { get; set; }
+    /// <summary>Unique per business, e.g. "reminder:{booking}:{start}:24h". Makes planning idempotent.</summary>
+    public string DedupeKey { get; set; } = default!;
+    public Booking? Booking { get; set; }
 }
 
 public class Package : TenantEntity

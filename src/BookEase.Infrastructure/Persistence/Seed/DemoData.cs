@@ -26,6 +26,17 @@ internal static class DemoData
     private static readonly int[] TueSun = [0, 2, 3, 4, 5, 6];
     private static readonly int[] AllWeek = [0, 1, 2, 3, 4, 5, 6];
 
+    /// <summary>Reminder wording per trade, copied from copy.reminderTemplate in the Angular theme registry.</summary>
+    public static readonly IReadOnlyDictionary<Trade, string> ReminderTemplates = new Dictionary<Trade, string>
+    {
+        [Trade.Salon] = "Hi {client_name}, a reminder of your {service} at {business} on {date} at {time}. See you soon! Manage: {link}",
+        [Trade.Physio] = "Hello {client_name}, this is a reminder of your {service} at {business} on {date} at {time}. Please wear comfortable clothing. Manage: {link}",
+        [Trade.Tutor] = "Hi {client_name}, your {service} at {business} is on {date} at {time}. Bring your notebook and doubts! Manage: {link}",
+        [Trade.Driving] = "Hi {client_name}, your {service} with {business} is on {date} at {time}. Please carry your learner licence. Manage: {link}",
+        [Trade.Detailing] = "Hi {client_name}, your {service} at {business} is booked for {date} at {time}. Please remove valuables from the car. Manage: {link}",
+        [Trade.Pet] = "Hi {client_name}! A reminder of {service} at {business} on {date} at {time}. Please bring the vaccination card. Manage: {link}"
+    };
+
     public static readonly DemoBusiness[] All =
     [
         new("glow-studio", "Glow Studio", Trade.Salon, "Aarti Kapoor", "Mumbai", "14 Hill Road, Bandra West", "+91 98200 11001",

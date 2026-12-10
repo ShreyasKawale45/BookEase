@@ -1,5 +1,5 @@
 import { DIALOG_DATA, DialogRef } from '@angular/cdk/dialog';
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, signal, viewChild } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
@@ -26,6 +26,7 @@ import { StatusChip } from '../shared/status-chip';
 import { timeOptions } from '../shared/time-options';
 import { ZonedPipe } from '../shared/zoned.pipe';
 import { BookingPayments } from '../payments/booking-payments';
+import { BookingMessages } from './booking-messages';
 
 export interface BookingDrawerData {
   id: string;
@@ -40,7 +41,7 @@ const ACTION_META: Partial<Record<BookingStatus, { label: string; icon: string; 
 /** Booking detail + actions (drawer). Closes with `true` when something changed. */
 @Component({
   selector: 'be-booking-drawer',
-  imports: [FormsModule, RouterLink, Avatar, BookingPayments, Button, DrawerShell, Icon, MoneyPipe, StatusChip, VocabPipe, ZonedPipe],
+  imports: [FormsModule, RouterLink, Avatar, BookingMessages, BookingPayments, Button, DrawerShell, Icon, MoneyPipe, StatusChip, VocabPipe, ZonedPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <be-drawer-shell [title]="title()" [eyebrow]="detail()?.booking?.ref ?? ('booking' | vocab)" (closed)="close()">
@@ -95,10 +96,15 @@ const ACTION_META: Partial<Record<BookingStatus, { label: string; icon: string; 
               <a [href]="tel(b.clientPhone)" class="grid size-11 place-items-center rounded-full text-muted transition hover:bg-primary/10 hover:text-primary" aria-label="Call">
                 <be-icon name="phone" [size]="18" />
               </a>
-              <a [href]="actions.reminderLink(b)" target="_blank" rel="noopener" class="grid size-11 place-items-center rounded-full text-muted transition hover:bg-emerald-500/10 hover:text-emerald-600" aria-label="Send WhatsApp reminder" title="Send WhatsApp reminder">
+              <a [href]="actions.reminderLink(b)" (click)="whatsApp()" target="_blank" rel="noopener" class="grid size-11 place-items-center rounded-full text-muted transition hover:bg-emerald-500/10 hover:text-emerald-600" aria-label="Send WhatsApp reminder" title="Send WhatsApp reminder">
                 <be-icon name="message-circle" [size]="18" />
               </a>
             </div>
+          </section>
+
+          <!-- Messages (emails + WhatsApp reminders) -->
+          <section>
+            <be-booking-messages [booking]="b" [email]="d.clientEmail" />
           </section>
 
           <!-- Actions -->
@@ -238,6 +244,7 @@ export class BookingDrawer {
   private readonly toast = inject(ToastService);
   private readonly lookups = inject(DashboardData);
   protected readonly actions = inject(BookingActions);
+  private readonly messages = viewChild(BookingMessages);
 
   protected readonly detail = signal<BookingDetailDto | null>(null);
   protected readonly error = signal<string | null>(null);
@@ -336,6 +343,12 @@ export class BookingDrawer {
       this.cancelling.set(false);
       await this.load();
     }
+  }
+
+  /** The WhatsApp link opened (real anchor); record it and refresh the Messages list. */
+  protected async whatsApp(): Promise<void> {
+    const b = this.detail()?.booking;
+    if (b && (await this.actions.logWhatsApp(b))) this.messages()?.reload();
   }
 
   protected async paymentsChanged(): Promise<void> {

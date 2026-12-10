@@ -27,6 +27,10 @@ public sealed class ProblemDetailsExceptionHandler(IProblemDetailsService proble
             {
                 Status = StatusCodes.Status502BadGateway, Title = "Payment provider error", Detail = ex.Message
             }, "gateway_error"),
+            Application.Common.Interfaces.EmailDeliveryException => WithCode(new ProblemDetails
+            {
+                Status = StatusCodes.Status502BadGateway, Title = "Email could not be sent", Detail = ex.Message
+            }, "email_error"),
             ForbiddenException => new ProblemDetails { Status = StatusCodes.Status403Forbidden, Title = "Forbidden", Detail = ex.Message },
             UnauthorizedException => new ProblemDetails { Status = StatusCodes.Status401Unauthorized, Title = "Unauthorized", Detail = ex.Message },
             BadHttpRequestException => new ProblemDetails { Status = StatusCodes.Status400BadRequest, Title = "Bad request", Detail = ex.Message },

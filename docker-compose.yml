@@ -1,6 +1,6 @@
-# Local dev stack: SQL Server + API + Angular (nginx). Copy .env.example to .env first.
+# Local dev stack: SQL Server + API + Angular (nginx) + Mailpit. Copy .env.example to .env first.
 #   docker compose up --build
-#   web: http://localhost:8080   api/swagger: http://localhost:5080/swagger
+#   web: http://localhost:8080   api/swagger: http://localhost:5080/swagger   mail: http://localhost:8025
 services:
   sqlserver:
     image: mcr.microsoft.com/mssql/server:2022-latest
@@ -26,6 +26,8 @@ services:
     depends_on:
       sqlserver:
         condition: service_healthy
+      mailpit:
+        condition: service_started
     environment:
       ASPNETCORE_ENVIRONMENT: Development
       ConnectionStrings__Default: "Server=sqlserver,1433;Database=BookEase;User Id=sa;Password=${MSSQL_SA_PASSWORD};TrustServerCertificate=True"
@@ -39,10 +41,25 @@ services:
       Payments__PublicApiBaseUrl: ${PUBLIC_API_BASE_URL:-http://localhost:5080}
       # Keys that encrypt per-business payment secrets: keep them across container rebuilds.
       DataProtection__KeysPath: /keys
+      # Links in emails ({link}, buttons) point here.
+      Notifications__PublicWebBaseUrl: ${PUBLIC_WEB_BASE_URL:-http://localhost:8080}
+      # Email: Mailpit catches everything locally. For real email set EMAIL_HOST etc. in .env (e.g. Brevo).
+      Email__Host: ${EMAIL_HOST:-mailpit}
+      Email__Port: ${EMAIL_PORT:-1025}
+      Email__Security: ${EMAIL_SECURITY:-None}
+      Email__User: ${EMAIL_USER:-}
+      Email__Password: ${EMAIL_PASSWORD:-}
+      Email__FromAddress: ${EMAIL_FROM:-no-reply@bookease.local}
     volumes:
       - dpkeys:/keys
     ports:
       - "5080:8080"
+
+  mailpit:
+    image: axllent/mailpit:latest
+    ports:
+      - "8025:8025" # inbox UI
+      - "1025:1025" # SMTP
 
   web:
     build:

@@ -122,7 +122,7 @@ dotnet ef database update -p src/BookEase.Infrastructure -s src/BookEase.Api
 - `TenantSaveChangesInterceptor` stamps `BusinessId` on new rows, blocks writes to another tenant's rows, prevents changing `BusinessId`, and maintains `CreatedAt`/`UpdatedAt`.
 - Dashboard endpoints require the `BusinessMember` policy; mutations require `Owner`.
 
-## API (Phases 1–4)
+## API (Phases 1–5)
 
 | Method | Path | Notes |
 |---|---|---|
@@ -156,8 +156,16 @@ dotnet ef database update -p src/BookEase.Infrastructure -s src/BookEase.Api
 | GET | `/api/bookings/{id}/payments` | total, deposit, paid, due and payments of one booking |
 | POST | `/api/payments/{bookingId}/mark-paid` | record cash / UPI / card-machine money, or confirm a pending manual UPI payment |
 | POST | `/api/payments/{id}/refund` | owner only; partial or full; Razorpay payments are refunded through Razorpay |
+| GET/PUT | `/api/settings/reminders` | which emails go out, reminder hours (up to 3, 1–168 h before), wording, daily summary hour, email delivery mode |
+| POST | `/api/settings/reminders/test` | owner only; sends a sample reminder to your own email now |
+| GET | `/api/reminders?status=&channel=&kind=&bookingId=&search=&page=&pageSize=` | delivery log (queue = `status=scheduled`, soonest first) |
+| GET | `/api/reminders/summary` | queued, sent / failed / WhatsApp in the last 7 days |
+| POST | `/api/reminders/{id}/retry` | re-queue a failed email |
+| GET | `/api/bookings/{id}/reminders` | messages for one booking |
+| POST | `/api/bookings/{id}/reminders/email` | email the client a reminder now |
+| POST | `/api/bookings/{id}/reminders/whatsapp` | log a wa.me reminder the owner opened |
 
-409 responses carry a `code` (`slot_taken`, `time_off`, `outside_hours`, `not_changeable`, `duplicate_phone`, `has_bookings`, `payment_required`, `deposit_required`, `hold_expired`, `payment_pending`, `nothing_due`, `not_pending`, `not_refundable`, `provider_unavailable`); a Razorpay failure is a 502 with `code: gateway_error`. Owner bookings and moves may go outside working hours with `allowOutsideHours: true`, but never over another booking (buffers included) or time off. Dashboard "revenue" and a client's "total spent" are money actually collected (payments net of refunds).
+409 responses carry a `code` (`slot_taken`, `time_off`, `outside_hours`, `not_changeable`, `duplicate_phone`, `has_bookings`, `payment_required`, `deposit_required`, `hold_expired`, `payment_pending`, `nothing_due`, `not_pending`, `not_refundable`, `provider_unavailable`, `no_email`, `not_remindable`, `not_failed`); a Razorpay failure is a 502 with `code: gateway_error`, a refused test email a 502 with `code: email_error`. Owner bookings and moves may go outside working hours with `allowOutsideHours: true`, but never over another booking (buffers included) or time off. Dashboard "revenue" and a client's "total spent" are money actually collected (payments net of refunds).
 
 ### Availability and double-booking protection
 
@@ -219,12 +227,45 @@ curl -X POST http://localhost:5080/api/webhooks/razorpay -H "Content-Type: appli
 
 ### Background jobs
 
-Hangfire uses the same SQL Server database (schema `HangFire`, created on first start). The dashboard is at `/hangfire` in Development, local requests only. Turn the server off with `Hangfire__Enabled=false` (tests do).
+Hangfire uses the same SQL Server database (schema `HangFire`, created on first start). The dashboard is at `/hangfire` in Development, local requests only. Turn the server off with `Hangfire__Enabled=false` (tests do). Two recurring jobs run every minute: `release-expired-holds` (Phase 4) and `dispatch-notifications` (Phase 5).
+
+## Reminders and notifications (Phase 5)
+
+Every minute `dispatch-notifications` looks at bookings and payments and sends, to clients who gave an email address:
+
+| Message | When |
+|---|---|
+| Confirmation | a booking becomes confirmed; again ("Updated") if it moves |
+| Reminder | at each configured time before the start (default 24 h and 2 h); a reminder whose time already passed when the booking was made is skipped |
+| Cancellation | a confirmed booking is cancelled (mentions any refund) |
+| Receipt | any successful payment, online or recorded by the owner |
+| Daily summary | to each owner, once a day from the chosen local hour: today's bookings, expected money, what's left to collect, UPI to confirm |
+
+Each message is a row in `Reminders` (the outbox and delivery log) with a per-business unique dedupe key, so it is planned once however often the job runs; a moved or cancelled booking withdraws its queued messages. Failed sends retry after 2, 4 and 8 minutes, then show as failed with the server's error (retry from the Reminders page). WhatsApp is click-to-send (`wa.me` links, free): the owner's click is logged in the same table. Reminder wording supports `{client_name} {service} {date} {time} {business} {link}`; new businesses start with their trade theme's wording.
+
+### Email delivery
+
+Email goes out through any SMTP server via MailKit, as "*Business* via BookEase" from your platform address, with replies going to the business email.
+
+- **No SMTP configured (default):** messages are written as `.eml` files to `src/BookEase.Api/App_Data/mail` (open them in any mail app). Nothing leaves your machine.
+- **Mailpit (local inbox, free):** `docker compose up mailpit`, then set `Email:Host=localhost`, `Email:Port=1025`, `Email:Security=None` and open http://localhost:8025. Docker Compose wires the API to Mailpit already.
+- **Brevo free tier (real email, 300/day):** verify a sender in Brevo, then
+
+```bash
+cd src/BookEase.Api
+dotnet user-secrets set "Email:Host" "smtp-relay.brevo.com"
+dotnet user-secrets set "Email:Port" "587"
+dotnet user-secrets set "Email:User" "<your Brevo SMTP login>"
+dotnet user-secrets set "Email:Password" "<your Brevo SMTP key>"
+dotnet user-secrets set "Email:FromAddress" "bookings@yourdomain.com"
+```
+
+Gmail SMTP works the same way (`smtp.gmail.com`, port 587, an app password). Set `Notifications:PublicWebBaseUrl` to the public web address so `{link}` and buttons point to it. Use **Reminders → Send test email** to check the setup.
 
 ## Secrets
 
-Never commit secrets. Locally use `dotnet user-secrets`; in Docker/hosting use environment variables (`Jwt__SigningKey`, `ConnectionStrings__Default`, …). `appsettings.json` is the template and holds no secrets. `.env` is git-ignored; `.env.example` lists what to set. Per-business Razorpay secrets are entered in the app and stored encrypted (Data Protection), never in configuration.
+Never commit secrets. Locally use `dotnet user-secrets`; in Docker/hosting use environment variables (`Jwt__SigningKey`, `ConnectionStrings__Default`, `Email__Password`, …). `appsettings.json` is the template and holds no secrets. `.env` is git-ignored; `.env.example` lists what to set. Per-business Razorpay secrets are entered in the app and stored encrypted (Data Protection), never in configuration.
 
 ## Build phases
 
-See STACK-DOTNET-ANGULAR.md §8. **Done: Phases 0–4** (foundation, onboarding, availability + public booking, owner dashboard, payments). Next: Phase 5 (Hangfire reminders by email and wa.me links).
+See STACK-DOTNET-ANGULAR.md §8. **Done: Phases 0–5** (foundation, onboarding, availability + public booking, owner dashboard, payments, reminders). Next: Phase 6 (polish all six themes, `/demo/:trade` pages, landing page and pricing, accessibility and responsiveness audit).

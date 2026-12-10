@@ -557,6 +557,133 @@
         }
       }
     },
+    "/api/bookings/{id}/reminders": {
+      "get": {
+        "tags": [
+          "Bookings"
+        ],
+        "summary": "Emails and WhatsApp messages for one booking, newest first.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ReminderLogItemDto"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/bookings/{id}/reminders/email": {
+      "post": {
+        "tags": [
+          "Bookings"
+        ],
+        "summary": "Emails the client a reminder now (409 no_email / not_remindable).",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReminderLogItemDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/bookings/{id}/reminders/whatsapp": {
+      "post": {
+        "tags": [
+          "Bookings"
+        ],
+        "summary": "Records a WhatsApp reminder the owner opened via wa.me, for the delivery log.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/WhatsAppReminderRequest"
+                  }
+                ]
+              }
+            },
+            "text/json": {
+              "schema": {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/WhatsAppReminderRequest"
+                  }
+                ]
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/WhatsAppReminderRequest"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReminderLogItemDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/clients": {
       "get": {
         "tags": [
@@ -1738,6 +1865,143 @@
         }
       }
     },
+    "/api/reminders": {
+      "get": {
+        "tags": [
+          "Reminders"
+        ],
+        "summary": "Scheduled-only is ordered soonest first; anything else newest first.",
+        "parameters": [
+          {
+            "name": "status",
+            "in": "query",
+            "schema": {
+              "type": "array",
+              "items": {
+                "$ref": "#/components/schemas/ReminderStatus"
+              }
+            }
+          },
+          {
+            "name": "channel",
+            "in": "query",
+            "schema": {
+              "allOf": [
+                {
+                  "$ref": "#/components/schemas/ReminderChannel"
+                }
+              ]
+            }
+          },
+          {
+            "name": "kind",
+            "in": "query",
+            "schema": {
+              "allOf": [
+                {
+                  "$ref": "#/components/schemas/ReminderKind"
+                }
+              ]
+            }
+          },
+          {
+            "name": "bookingId",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "search",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 1
+            }
+          },
+          {
+            "name": "pageSize",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 50
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PagedResultOfReminderLogItemDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/reminders/summary": {
+      "get": {
+        "tags": [
+          "Reminders"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReminderSummaryDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/reminders/{id}/retry": {
+      "post": {
+        "tags": [
+          "Reminders"
+        ],
+        "summary": "Queue a failed message again (409 not_failed).",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReminderLogItemDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/services": {
       "get": {
         "tags": [
@@ -2249,6 +2513,95 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/BookingPoliciesDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/settings/reminders": {
+      "get": {
+        "tags": [
+          "Settings"
+        ],
+        "summary": "Which messages go out automatically, reminder times and wording, and how email is delivered.",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReminderSettingsDto"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "Settings"
+        ],
+        "summary": "Template null resets the wording to the default.",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/UpdateReminderSettingsCommand"
+                  }
+                ]
+              }
+            },
+            "text/json": {
+              "schema": {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/UpdateReminderSettingsCommand"
+                  }
+                ]
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/UpdateReminderSettingsCommand"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReminderSettingsDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/settings/reminders/test": {
+      "post": {
+        "tags": [
+          "Settings"
+        ],
+        "summary": "Sends a sample reminder to your own email now (502 email_error if the mail server refuses).",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TestEmailResultDto"
                 }
               }
             }
@@ -3411,6 +3764,7 @@
           "hours",
           "name",
           "phone",
+          "reminderTemplate",
           "services",
           "slug",
           "timeZoneId",
@@ -3462,6 +3816,10 @@
             "items": {
               "$ref": "#/components/schemas/ServicePresetInput"
             }
+          },
+          "reminderTemplate": {
+            "type": "string",
+            "nullable": true
           }
         },
         "additionalProperties": false
@@ -3719,6 +4077,28 @@
         ],
         "type": "string"
       },
+      "EmailDeliveryInfo": {
+        "required": [
+          "fromAddress",
+          "mode",
+          "pickupDirectory"
+        ],
+        "type": "object",
+        "properties": {
+          "mode": {
+            "type": "string"
+          },
+          "fromAddress": {
+            "type": "string",
+            "nullable": true
+          },
+          "pickupDirectory": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
       "HoursRangeDto": {
         "required": [
           "end",
@@ -3952,6 +4332,36 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/PaymentListItemDto"
+            }
+          },
+          "total": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "page": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "pageSize": {
+            "type": "integer",
+            "format": "int32"
+          }
+        },
+        "additionalProperties": false
+      },
+      "PagedResultOfReminderLogItemDto": {
+        "required": [
+          "items",
+          "page",
+          "pageSize",
+          "total"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReminderLogItemDto"
             }
           },
           "total": {
@@ -4934,6 +5344,231 @@
         },
         "additionalProperties": false
       },
+      "ReminderChannel": {
+        "enum": [
+          "email",
+          "whatsApp"
+        ],
+        "type": "string"
+      },
+      "ReminderKind": {
+        "enum": [
+          "confirmation",
+          "reminder",
+          "cancellation",
+          "receipt",
+          "dailySummary"
+        ],
+        "type": "string"
+      },
+      "ReminderLogItemDto": {
+        "required": [
+          "attempts",
+          "bookingId",
+          "bookingRef",
+          "bookingStartAt",
+          "channel",
+          "clientName",
+          "id",
+          "kind",
+          "lastError",
+          "preview",
+          "recipient",
+          "sendAt",
+          "sentAt",
+          "serviceName",
+          "status",
+          "subject"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "kind": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ReminderKind"
+              }
+            ]
+          },
+          "channel": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ReminderChannel"
+              }
+            ]
+          },
+          "status": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ReminderStatus"
+              }
+            ]
+          },
+          "recipient": {
+            "type": "string"
+          },
+          "subject": {
+            "type": "string",
+            "nullable": true
+          },
+          "preview": {
+            "type": "string",
+            "nullable": true
+          },
+          "sendAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "sentAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "attempts": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "lastError": {
+            "type": "string",
+            "nullable": true
+          },
+          "bookingId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "bookingRef": {
+            "type": "string",
+            "nullable": true
+          },
+          "clientName": {
+            "type": "string",
+            "nullable": true
+          },
+          "serviceName": {
+            "type": "string",
+            "nullable": true
+          },
+          "bookingStartAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "ReminderSettingsDto": {
+        "required": [
+          "customTemplate",
+          "dailySummaryHour",
+          "delivery",
+          "emailCancellations",
+          "emailConfirmations",
+          "emailReceipts",
+          "emailReminders",
+          "ownerDailySummary",
+          "reminderHours",
+          "template",
+          "variables"
+        ],
+        "type": "object",
+        "properties": {
+          "emailConfirmations": {
+            "type": "boolean"
+          },
+          "emailReminders": {
+            "type": "boolean"
+          },
+          "reminderHours": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          "emailCancellations": {
+            "type": "boolean"
+          },
+          "emailReceipts": {
+            "type": "boolean"
+          },
+          "ownerDailySummary": {
+            "type": "boolean"
+          },
+          "dailySummaryHour": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "template": {
+            "type": "string"
+          },
+          "customTemplate": {
+            "type": "boolean"
+          },
+          "variables": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "delivery": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/EmailDeliveryInfo"
+              }
+            ]
+          }
+        },
+        "additionalProperties": false
+      },
+      "ReminderStatus": {
+        "enum": [
+          "scheduled",
+          "sent",
+          "failed",
+          "cancelled"
+        ],
+        "type": "string"
+      },
+      "ReminderSummaryDto": {
+        "required": [
+          "delivery",
+          "failedLast7Days",
+          "scheduled",
+          "sentLast7Days",
+          "whatsAppLast7Days"
+        ],
+        "type": "object",
+        "properties": {
+          "scheduled": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "sentLast7Days": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "failedLast7Days": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "whatsAppLast7Days": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "delivery": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/EmailDeliveryInfo"
+              }
+            ]
+          }
+        },
+        "additionalProperties": false
+      },
       "RescheduleBookingRequest": {
         "required": [
           "phone",
@@ -5330,6 +5965,26 @@
         },
         "additionalProperties": false
       },
+      "TestEmailResultDto": {
+        "required": [
+          "delivery",
+          "sentTo"
+        ],
+        "type": "object",
+        "properties": {
+          "sentTo": {
+            "type": "string"
+          },
+          "delivery": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/EmailDeliveryInfo"
+              }
+            ]
+          }
+        },
+        "additionalProperties": false
+      },
       "TodayDto": {
         "required": [
           "cancelled",
@@ -5556,6 +6211,52 @@
         },
         "additionalProperties": false
       },
+      "UpdateReminderSettingsCommand": {
+        "required": [
+          "dailySummaryHour",
+          "emailCancellations",
+          "emailConfirmations",
+          "emailReceipts",
+          "emailReminders",
+          "ownerDailySummary",
+          "reminderHours",
+          "template"
+        ],
+        "type": "object",
+        "properties": {
+          "emailConfirmations": {
+            "type": "boolean"
+          },
+          "emailReminders": {
+            "type": "boolean"
+          },
+          "reminderHours": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          "emailCancellations": {
+            "type": "boolean"
+          },
+          "emailReceipts": {
+            "type": "boolean"
+          },
+          "ownerDailySummary": {
+            "type": "boolean"
+          },
+          "dailySummaryHour": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "template": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
       "UpiInstructionsDto": {
         "required": [
           "note",
@@ -5597,6 +6298,18 @@
             "format": "uuid"
           },
           "reference": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      },
+      "WhatsAppReminderRequest": {
+        "required": [
+          "text"
+        ],
+        "type": "object",
+        "properties": {
+          "text": {
             "type": "string"
           }
         },

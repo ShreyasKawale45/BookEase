@@ -2,6 +2,8 @@ using BookEase.Application.Common.Interfaces;
 using BookEase.Application.Features.Payments;
 using BookEase.Infrastructure.Payments;
 using Hangfire;
+using BookEase.Application.Features.Notifications;
+using BookEase.Infrastructure.Email;
 using Hangfire.SqlServer;
 using Microsoft.AspNetCore.DataProtection;
 using BookEase.Infrastructure.Identity;
@@ -60,6 +62,12 @@ public static class DependencyInjection
 
         // Payments: provider adapters, Razorpay REST client, secrets encrypted with Data Protection.
         services.AddOptions<PaymentOptions>().Bind(config.GetSection(PaymentOptions.Section));
+        services.AddOptions<NotificationOptions>().Bind(config.GetSection(NotificationOptions.Section));
+        services.AddOptions<EmailOptions>().Bind(config.GetSection(EmailOptions.Section));
+        if (config.GetSection(EmailOptions.Section).Get<EmailOptions>()?.UsesSmtp == true)
+            services.AddScoped<IEmailSender, SmtpEmailSender>();
+        else
+            services.AddScoped<IEmailSender, PickupDirectoryEmailSender>();
         var dataProtection = services.AddDataProtection().SetApplicationName("BookEase");
         var keysPath = config["DataProtection:KeysPath"];
         if (!string.IsNullOrWhiteSpace(keysPath)) dataProtection.PersistKeysToFileSystem(new DirectoryInfo(keysPath));

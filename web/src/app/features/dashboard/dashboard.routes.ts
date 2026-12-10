@@ -24,6 +24,7 @@ export const DASHBOARD_ROUTES: Routes = [
       { path: 'clients', loadComponent: () => import('./clients/clients-page').then((m) => m.ClientsPage), title: 'Clients · BookEase' },
       { path: 'clients/:id', loadComponent: () => import('./clients/client-profile').then((m) => m.ClientProfile), title: 'Client · BookEase' },
       { path: 'payments', loadComponent: () => import('./payments/payments-page').then((m) => m.PaymentsPage), title: 'Payments · BookEase' },
+      { path: 'reminders', loadComponent: () => import('./reminders/reminders-page').then((m) => m.RemindersPage), title: 'Reminders · BookEase' },
     ],
   },
 ];

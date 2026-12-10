@@ -218,6 +218,8 @@ export class Onboarding implements OnInit {
       services: this.presets()
         .filter((p) => p.selected && p.name.trim())
         .map((p) => ({ name: p.name.trim(), category: p.category, durationMin: p.durationMin, price: p.price })),
+      // New businesses start with their trade's reminder wording (editable later under Reminders).
+      reminderTemplate: THEME_REGISTRY[trade].copy.reminderTemplate,
     };
 
     this.submitting.set(true);

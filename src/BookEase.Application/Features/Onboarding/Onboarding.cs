@@ -5,6 +5,7 @@ using BookEase.Application.Common.Models;
 using BookEase.Application.Features.Auth;
 using BookEase.Domain.Entities;
 using BookEase.Domain.Enums;
+using BookEase.Application.Features.Notifications;
 using FluentValidation;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
@@ -51,7 +52,9 @@ public sealed record CreateBusinessCommand(
     string TimeZoneId,
     string Currency,
     IReadOnlyList<HoursRangeDto> Hours,
-    IReadOnlyList<ServicePresetInput> Services) : IRequest<AuthResponse>;
+    IReadOnlyList<ServicePresetInput> Services,
+    /// <summary>The trade theme's reminder wording (copy.reminderTemplate); null = the neutral default.</summary>
+    string? ReminderTemplate = null) : IRequest<AuthResponse>;
 
 public sealed class CreateBusinessValidator : AbstractValidator<CreateBusinessCommand>
 {
@@ -70,6 +73,7 @@ public sealed class CreateBusinessValidator : AbstractValidator<CreateBusinessCo
         RuleFor(x => x.Currency).Currency();
         RuleFor(x => x.Hours).NotNull().SetValidator(new HoursListValidator());
         RuleFor(x => x.Services).NotNull().Must(s => s.Count <= 30).WithMessage("Import at most 30 services.");
+        RuleFor(x => x.ReminderTemplate).ValidReminderTemplate();
         RuleForEach(x => x.Services).ChildRules(s =>
         {
             s.RuleFor(p => p.Name).NotEmpty().MaximumLength(120);
@@ -107,7 +111,11 @@ public sealed class CreateBusinessHandler(
             Address = c.Address.NullIfBlank(),
             TimeZoneId = c.TimeZoneId,
             Currency = c.Currency,
-            BookingSettings = new BookingSettingsModel { OpeningHours = hours }.ToJson()
+            BookingSettings = new BookingSettingsModel
+            {
+                OpeningHours = hours,
+                Reminders = { Template = c.ReminderTemplate.NullIfBlank() }
+            }.ToJson()
         };
         db.Businesses.Add(business); // Id is generated client-side on Add (sequential GUID)
 

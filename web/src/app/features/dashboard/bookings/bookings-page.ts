@@ -153,7 +153,7 @@ const BULK: { status: BookingStatus; label: string; icon: string }[] = [
                   <td class="py-3 pr-3"><be-status-chip [status]="b.status" /></td>
                   <td class="py-3 pr-3 text-right font-semibold whitespace-nowrap text-text">{{ b.totalAmount | money }}</td>
                   <td class="py-3 pr-4 text-right" (click)="$event.stopPropagation()">
-                    <a [href]="actions.reminderLink(b)" target="_blank" rel="noopener" class="inline-grid size-9 place-items-center rounded-full text-muted transition hover:bg-emerald-500/10 hover:text-emerald-600" [attr.aria-label]="'WhatsApp reminder to ' + b.clientName" title="WhatsApp reminder">
+                    <a [href]="actions.reminderLink(b)" (click)="actions.logWhatsApp(b)" target="_blank" rel="noopener" class="inline-grid size-9 place-items-center rounded-full text-muted transition hover:bg-emerald-500/10 hover:text-emerald-600" [attr.aria-label]="'WhatsApp reminder to ' + b.clientName" title="WhatsApp reminder">
                       <be-icon name="message-circle" [size]="17" />
                     </a>
                   </td>
@@ -179,7 +179,7 @@ const BULK: { status: BookingStatus; label: string; icon: string }[] = [
                   <span class="font-semibold text-text">{{ b.totalAmount | money }}</span>
                 </span>
               </button>
-              <a [href]="actions.reminderLink(b)" target="_blank" rel="noopener" class="grid w-11 shrink-0 place-items-center rounded-theme-sm text-muted hover:text-emerald-600" [attr.aria-label]="'WhatsApp reminder to ' + b.clientName">
+              <a [href]="actions.reminderLink(b)" (click)="actions.logWhatsApp(b)" target="_blank" rel="noopener" class="grid w-11 shrink-0 place-items-center rounded-theme-sm text-muted hover:text-emerald-600" [attr.aria-label]="'WhatsApp reminder to ' + b.clientName">
                 <be-icon name="message-circle" [size]="18" />
               </a>
             </li>

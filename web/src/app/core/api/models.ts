@@ -112,6 +112,21 @@ export type RazorpayCheckDto = Api.RazorpayCheckDto;
 export type BookingPoliciesDto = Api.BookingPoliciesDto;
 export type UpdatePoliciesRequest = Api.UpdatePoliciesCommand;
 
+// ---------- Reminders & notifications (Phase 5) ----------
+export type ReminderKind = Api.ReminderKind;
+export type ReminderChannel = Api.ReminderChannel;
+export type ReminderStatus = Api.ReminderStatus;
+/** mode "smtp" = really sent; "pickup" = no mail server, saved as .eml files in pickupDirectory. */
+export type EmailDeliveryInfo = Api.EmailDeliveryInfo;
+export type ReminderSettingsDto = Api.ReminderSettingsDto;
+/** template null = reset to the neutral default wording. */
+export type UpdateReminderSettingsRequest = Api.UpdateReminderSettingsCommand;
+export type TestEmailResultDto = Api.TestEmailResultDto;
+export type ReminderLogItemDto = Api.ReminderLogItemDto;
+export type ReminderPage = Api.PagedResultOfReminderLogItemDto;
+export type ReminderSummaryDto = Api.ReminderSummaryDto;
+export type WhatsAppReminderRequest = Api.WhatsAppReminderRequest;
+
 // Compile-time guard: the API's trade enum and the theme registry must list the same trades.
 type Same<A, B> = [A] extends [B] ? ([B] extends [A] ? true : never) : never;
 export const TRADES_MATCH_API: Same<Trade, TradeId> = true;

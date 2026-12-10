@@ -3,6 +3,7 @@ using BookEase.Application.Common.Models;
 using BookEase.Application.Features.Bookings;
 using BookEase.Application.Features.Payments;
 using BookEase.Domain.Enums;
+using BookEase.Application.Features.Notifications;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -51,4 +52,18 @@ public sealed class BookingsController(ISender sender) : ControllerBase
     /// <summary>Money for one booking: total, deposit, paid, due and every payment (for the booking drawer).</summary>
     [HttpGet("{id:guid}/payments")]
     public Task<BookingPaymentsDto> Payments(Guid id, CancellationToken ct) => sender.Send(new GetBookingPaymentsQuery(id), ct);
+
+    /// <summary>Emails and WhatsApp messages for one booking, newest first.</summary>
+    [HttpGet("{id:guid}/reminders")]
+    public async Task<IReadOnlyList<ReminderLogItemDto>> Reminders(Guid id, CancellationToken ct) =>
+        (await sender.Send(new ListRemindersQuery(null, null, null, id, null, 1, 100), ct)).Items;
+
+    /// <summary>Emails the client a reminder now (409 no_email / not_remindable).</summary>
+    [HttpPost("{id:guid}/reminders/email")]
+    public Task<ReminderLogItemDto> EmailReminder(Guid id, CancellationToken ct) => sender.Send(new SendEmailReminderCommand(id), ct);
+
+    /// <summary>Records a WhatsApp reminder the owner opened via wa.me, for the delivery log.</summary>
+    [HttpPost("{id:guid}/reminders/whatsapp")]
+    public Task<ReminderLogItemDto> WhatsAppReminder(Guid id, WhatsAppReminderRequest body, CancellationToken ct) =>
+        sender.Send(new LogWhatsAppReminderCommand(id, body.Text), ct);
 }

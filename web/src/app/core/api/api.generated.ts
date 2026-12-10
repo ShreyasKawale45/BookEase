@@ -219,6 +219,7 @@ export interface CreateBusinessCommand {
     currency: string;
     hours: HoursRangeDto[];
     services: ServicePresetInput[];
+    reminderTemplate: string | null;
 }
 
 export interface CreateManualBookingRequest {
@@ -271,6 +272,12 @@ export interface DashboardSummaryDto {
 }
 
 export type DepositType = "none" | "fixed" | "percent";
+
+export interface EmailDeliveryInfo {
+    mode: string;
+    fromAddress: string | null;
+    pickupDirectory: string | null;
+}
 
 export interface HoursRangeDto {
     weekday: number;
@@ -327,6 +334,13 @@ export interface PagedResultOfClientListItemDto {
 
 export interface PagedResultOfPaymentListItemDto {
     items: PaymentListItemDto[];
+    total: number;
+    page: number;
+    pageSize: number;
+}
+
+export interface PagedResultOfReminderLogItemDto {
+    items: ReminderLogItemDto[];
     total: number;
     page: number;
     pageSize: number;
@@ -539,6 +553,53 @@ export interface RefundRequest {
     reason: string | null;
 }
 
+export type ReminderChannel = "email" | "whatsApp";
+
+export type ReminderKind = "confirmation" | "reminder" | "cancellation" | "receipt" | "dailySummary";
+
+export interface ReminderLogItemDto {
+    id: string;
+    kind: ReminderKind;
+    channel: ReminderChannel;
+    status: ReminderStatus;
+    recipient: string;
+    subject: string | null;
+    preview: string | null;
+    sendAt: string;
+    sentAt: string | null;
+    attempts: number;
+    lastError: string | null;
+    bookingId: string | null;
+    bookingRef: string | null;
+    clientName: string | null;
+    serviceName: string | null;
+    bookingStartAt: string | null;
+}
+
+export interface ReminderSettingsDto {
+    emailConfirmations: boolean;
+    emailReminders: boolean;
+    reminderHours: number[];
+    emailCancellations: boolean;
+    emailReceipts: boolean;
+    ownerDailySummary: boolean;
+    dailySummaryHour: number;
+    template: string;
+    customTemplate: boolean;
+    variables: string[];
+    delivery: EmailDeliveryInfo;
+}
+
+export type ReminderStatus = "scheduled" | "sent" | "failed" | "cancelled";
+
+export interface ReminderSummaryDto {
+    scheduled: number;
+    sentLast7Days: number;
+    failedLast7Days: number;
+    whatsAppLast7Days: number;
+    delivery: EmailDeliveryInfo;
+}
+
 export interface RescheduleBookingRequest {
     phone: string;
     startAt: string;
@@ -632,6 +693,11 @@ export interface StatDto {
     previous: number;
 }
 
+export interface TestEmailResultDto {
+    sentTo: string;
+    delivery: EmailDeliveryInfo;
+}
+
 export interface TodayDto {
     total: number;
     completed: number;
@@ -686,6 +752,17 @@ export interface UpdateProfileCommand {
     coverUrl: string | null;
 }
 
+export interface UpdateReminderSettingsCommand {
+    emailConfirmations: boolean;
+    emailReminders: boolean;
+    reminderHours: number[];
+    emailCancellations: boolean;
+    emailReceipts: boolean;
+    ownerDailySummary: boolean;
+    dailySummaryHour: number;
+    template: string | null;
+}
+
 export interface UpiInstructionsDto {
     upiId: string;
     payeeName: string;
@@ -697,6 +774,10 @@ export interface UpiInstructionsDto {
 export interface UpiReferenceRequest {
     paymentId: string;
     reference: string;
+}
+
+export interface WhatsAppReminderRequest {
+    text: string;
 }
 
 export interface FileResponse {

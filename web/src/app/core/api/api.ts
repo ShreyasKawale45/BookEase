@@ -52,6 +52,15 @@ import {
   UpdatePaymentSettingsRequest,
   UpdatePoliciesRequest,
   UpiReferenceRequest,
+  ReminderChannel,
+  ReminderKind,
+  ReminderLogItemDto,
+  ReminderPage,
+  ReminderSettingsDto,
+  ReminderStatus,
+  ReminderSummaryDto,
+  TestEmailResultDto,
+  UpdateReminderSettingsRequest,
 } from './models';
 
 const base = `${environment.apiBaseUrl}/api`;
@@ -172,6 +181,17 @@ export class SettingsApi {
   }
   updatePolicies(body: UpdatePoliciesRequest): Observable<BookingPoliciesDto> {
     return this.http.put<BookingPoliciesDto>(`${base}/settings/policies`, body);
+  }
+  getReminders(): Observable<ReminderSettingsDto> {
+    return this.http.get<ReminderSettingsDto>(`${base}/settings/reminders`);
+  }
+  /** Owner only. template null resets the wording to the neutral default. */
+  updateReminders(body: UpdateReminderSettingsRequest): Observable<ReminderSettingsDto> {
+    return this.http.put<ReminderSettingsDto>(`${base}/settings/reminders`, body);
+  }
+  /** Sends a sample reminder to the signed-in owner's email (502 `email_error` if the mail server refuses). */
+  testReminderEmail(): Observable<TestEmailResultDto> {
+    return this.http.post<TestEmailResultDto>(`${base}/settings/reminders/test`, null);
   }
 }
 
@@ -354,5 +374,46 @@ export class ClientsApi {
   }
   delete(id: string): Observable<void> {
     return this.http.delete<void>(`${base}/clients/${id}`);
+  }
+}
+
+// ---------- Reminders & notifications (Phase 5) ----------
+
+/** Query for GET /api/reminders. Only status=scheduled is ordered soonest first (the queue); else newest first. */
+export interface ReminderQuery {
+  status?: ReminderStatus[];
+  channel?: ReminderChannel | null;
+  kind?: ReminderKind | null;
+  bookingId?: string | null;
+  search?: string | null;
+  page?: number;
+  pageSize?: number;
+}
+
+@Injectable({ providedIn: 'root' })
+export class RemindersApi {
+  private readonly http = inject(HttpClient);
+
+  list(query: ReminderQuery): Observable<ReminderPage> {
+    return this.http.get<ReminderPage>(`${base}/reminders`, { params: toParams(query) });
+  }
+  summary(): Observable<ReminderSummaryDto> {
+    return this.http.get<ReminderSummaryDto>(`${base}/reminders/summary`);
+  }
+  /** Queue a failed message again (409 `not_failed`). */
+  retry(id: string): Observable<ReminderLogItemDto> {
+    return this.http.post<ReminderLogItemDto>(`${base}/reminders/${id}/retry`, null);
+  }
+  /** Every message for one booking. */
+  forBooking(bookingId: string): Observable<ReminderLogItemDto[]> {
+    return this.http.get<ReminderLogItemDto[]>(`${base}/bookings/${bookingId}/reminders`);
+  }
+  /** Email the client a reminder now (409 `no_email` / `not_remindable`). */
+  emailBooking(bookingId: string): Observable<ReminderLogItemDto> {
+    return this.http.post<ReminderLogItemDto>(`${base}/bookings/${bookingId}/reminders/email`, null);
+  }
+  /** Record a wa.me reminder the owner opened, for the delivery log. */
+  logWhatsApp(bookingId: string, text: string): Observable<ReminderLogItemDto> {
+    return this.http.post<ReminderLogItemDto>(`${base}/bookings/${bookingId}/reminders/whatsapp`, { text });
   }
 }

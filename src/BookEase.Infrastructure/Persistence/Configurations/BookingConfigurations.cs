@@ -84,10 +84,16 @@ public sealed class ReminderConfiguration : IEntityTypeConfiguration<Reminder>
     public void Configure(EntityTypeBuilder<Reminder> b)
     {
         b.ToTable("Reminders");
-        b.Property(x => x.Template).HasMaxLength(1000);
+        b.Property(x => x.Template).HasMaxLength(4000);
+        b.Property(x => x.Recipient).HasMaxLength(256);
+        b.Property(x => x.Subject).HasMaxLength(200);
+        b.Property(x => x.LastError).HasMaxLength(500);
+        b.Property(x => x.DedupeKey).HasMaxLength(120);
         b.HasIndex(x => new { x.Status, x.SendAt });
         b.HasIndex(x => x.BookingId);
-        b.HasOne(x => x.Booking).WithMany().HasForeignKey(x => x.BookingId);
+        b.HasIndex(x => new { x.BusinessId, x.DedupeKey }).IsUnique();
+        b.HasIndex(x => new { x.BusinessId, x.SendAt });
+        b.HasOne(x => x.Booking).WithMany().HasForeignKey(x => x.BookingId).IsRequired(false);
         b.HasOne<Business>().WithMany().HasForeignKey(x => x.BusinessId);
     }
 }
