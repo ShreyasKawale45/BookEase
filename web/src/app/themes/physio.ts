@@ -11,7 +11,7 @@ export const physioTheme: TradeTheme = {
     surface: '#F4FAFB',
     surfaceAlt: '#FFFFFF',
     text: '#0F2A2E',
-    muted: '#5E7C80',
+    muted: '#53716F',
     border: '#DCEBED',
     radius: '14px',
     shadow: '0 1px 2px rgb(14 124 134 / 0.05), 0 10px 28px -16px rgb(14 60 70 / 0.22)',

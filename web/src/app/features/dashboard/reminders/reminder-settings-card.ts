@@ -88,7 +88,7 @@ const VARIABLE_LABELS: Record<string, string> = {
             <div class="rounded-theme-sm border border-border transition" [class.border-primary/40]="d[t.key]" [class.bg-primary/3]="d[t.key]">
               <div class="flex items-center justify-between gap-4 px-4 py-3">
                 <span class="flex min-w-0 items-center gap-3">
-                  <span class="grid size-9 shrink-0 place-items-center rounded-full bg-primary/10 text-primary"><be-icon [name]="t.icon" [size]="17" /></span>
+                  <span class="grid size-9 shrink-0 place-items-center rounded-full bg-primary/10 text-primary-ink"><be-icon [name]="t.icon" [size]="17" /></span>
                   <span class="min-w-0">
                     <span [id]="'rs-' + t.key" class="block text-sm font-semibold">{{ t.label }}</span>
                     <span class="block text-xs text-muted">{{ t.hint }}</span>
@@ -204,7 +204,7 @@ const VARIABLE_LABELS: Record<string, string> = {
                 @for (v of variables(); track v) {
                   <button
                     type="button"
-                    class="inline-flex h-7 items-center gap-1 rounded-full border border-dashed border-primary/40 bg-primary/5 px-2.5 font-mono text-[11px] font-semibold text-primary transition hover:border-solid hover:bg-primary/10 disabled:opacity-50"
+                    class="inline-flex h-7 items-center gap-1 rounded-full border border-dashed border-primary/40 bg-primary/5 px-2.5 font-mono text-[11px] font-semibold text-primary-ink transition hover:border-solid hover:bg-primary/10 disabled:opacity-50"
                     [disabled]="!owner()"
                     [title]="'Insert ' + variableLabel(v)"
                     (click)="insert(v)"

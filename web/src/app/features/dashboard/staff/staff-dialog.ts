@@ -80,7 +80,7 @@ export const STAFF_COLORS = ['#0E7C86', '#C2185B', '#4F46E5', '#F97316', '#16A34
                 <button
                   type="button"
                   class="h-10 rounded-full border px-4 text-sm font-medium transition"
-                  [class]="on ? 'border-primary bg-primary/10 text-primary' : 'border-border text-muted hover:text-text'"
+                  [class]="on ? 'border-primary bg-primary/10 text-primary-ink' : 'border-border text-muted hover:text-text'"
                   [attr.aria-pressed]="on"
                   (click)="toggleService(s.id)"
                 >

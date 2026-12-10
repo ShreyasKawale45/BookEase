@@ -56,7 +56,7 @@ const ACTION_META: Partial<Record<BookingStatus, { label: string; icon: string; 
           <!-- When / who -->
           <section class="grid gap-3 rounded-theme border border-border p-4">
             <div class="flex items-start gap-3">
-              <span class="grid size-10 shrink-0 place-items-center rounded-xl bg-primary/10 text-primary"><be-icon name="calendar" [size]="18" /></span>
+              <span class="grid size-10 shrink-0 place-items-center rounded-xl bg-primary/10 text-primary-ink"><be-icon name="calendar" [size]="18" /></span>
               <div>
                 <p class="text-sm font-semibold text-text">{{ b.startAt | zoned: 'long' }}</p>
                 <p class="text-sm text-muted">{{ b.startAt | zoned: 'time' }} – {{ b.endAt | zoned: 'time' }} · {{ duration(b.durationMin) }}</p>
@@ -90,10 +90,10 @@ const ACTION_META: Partial<Record<BookingStatus, { label: string; icon: string; 
             <div class="flex items-center gap-3 rounded-theme border border-border p-3">
               <be-avatar [name]="b.clientName" [size]="40" />
               <div class="min-w-0 flex-1">
-                <a [routerLink]="['/app/clients', b.clientId]" (click)="close()" class="block truncate text-sm font-semibold text-text hover:text-primary hover:underline">{{ b.clientName }}</a>
+                <a [routerLink]="['/app/clients', b.clientId]" (click)="close()" class="block truncate text-sm font-semibold text-text hover:text-primary-ink hover:underline">{{ b.clientName }}</a>
                 <p class="truncate text-xs text-muted">{{ b.clientPhone }}{{ d.clientEmail ? ' · ' + d.clientEmail : '' }}</p>
               </div>
-              <a [href]="tel(b.clientPhone)" class="grid size-11 place-items-center rounded-full text-muted transition hover:bg-primary/10 hover:text-primary" aria-label="Call">
+              <a [href]="tel(b.clientPhone)" class="grid size-11 place-items-center rounded-full text-muted transition hover:bg-primary/10 hover:text-primary-ink" aria-label="Call">
                 <be-icon name="phone" [size]="18" />
               </a>
               <a [href]="actions.reminderLink(b)" (click)="whatsApp()" target="_blank" rel="noopener" class="grid size-11 place-items-center rounded-full text-muted transition hover:bg-emerald-500/10 hover:text-emerald-600" aria-label="Send WhatsApp reminder" title="Send WhatsApp reminder">

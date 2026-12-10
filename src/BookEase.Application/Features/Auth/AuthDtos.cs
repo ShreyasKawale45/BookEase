@@ -2,7 +2,10 @@ using BookEase.Domain.Enums;
 
 namespace BookEase.Application.Features.Auth;
 
-public sealed record BusinessSummaryDto(Guid Id, string Name, string Slug, Trade Trade, string? City, string TimeZoneId, string Currency);
+public sealed record BusinessSummaryDto(
+    Guid Id, string Name, string Slug, Trade Trade, string? City, string TimeZoneId, string Currency,
+    /// <summary>JSON object of the owner's theme overrides (brand colour, appearance), or null.</summary>
+    string? ThemeOverrides = null);
 
 public sealed record MeDto(Guid Id, string FullName, string Email, IReadOnlyList<string> Roles, BusinessSummaryDto? Business);
 

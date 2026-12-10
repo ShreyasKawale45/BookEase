@@ -85,7 +85,7 @@ type Phase = 'idle' | 'opening' | 'verifying' | 'confirming' | 'notCompleted';
             <be-qr-code [value]="upi.uri" [size]="196" />
             <p class="text-xs text-muted">Scan with any UPI app (GPay, PhonePe, Paytm, BHIM)</p>
             <a beBtn [block]="true" size="lg" class="sm:hidden" [href]="upi.uri"><be-icon name="smartphone" [size]="18" /> Open UPI app</a>
-            <button type="button" class="text-xs font-semibold text-primary" (click)="copy(upi.upiId)">Copy UPI ID</button>
+            <button type="button" class="text-xs font-semibold text-primary-ink" (click)="copy(upi.upiId)">Copy UPI ID</button>
           </div>
           <div class="rounded-theme-sm border border-border p-4">
             @if (upi.submittedReference) {

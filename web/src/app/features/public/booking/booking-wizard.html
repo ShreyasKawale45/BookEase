@@ -24,7 +24,7 @@
         <button
           type="button"
           class="rounded-full px-3 py-1 text-xs font-semibold transition"
-          [class]="s === step ? 'bg-primary text-primary-fg' : store.reachable(s) ? 'bg-primary/10 text-primary hover:bg-primary/15' : 'bg-muted/10 text-muted'"
+          [class]="s === step ? 'bg-primary text-primary-fg' : store.reachable(s) ? 'bg-primary/10 text-primary-ink hover:bg-primary/15' : 'bg-muted/10 text-muted'"
           [disabled]="!store.reachable(s)"
           [attr.aria-current]="s === step ? 'step' : null"
           (click)="store.goTo(s)"
@@ -74,7 +74,7 @@
     @case ('staff') {
       <div animate.enter="step-enter" class="mt-5 space-y-2.5" role="radiogroup" [attr.aria-label]="'staff' | vocab: 'plural'">
         <button type="button" role="radio" class="option" [attr.aria-checked]="store.staffId() === null" (click)="pickStaff(null)">
-          <span class="grid size-12 shrink-0 place-items-center rounded-full bg-primary/12 text-primary"><be-icon name="sparkles" [size]="22" /></span>
+          <span class="grid size-12 shrink-0 place-items-center rounded-full bg-primary/12 text-primary-ink"><be-icon name="sparkles" [size]="22" /></span>
           <div class="min-w-0 flex-1">
             <p class="font-semibold">Any available {{ 'staff' | vocab: 'singular' : 'lower' }}</p>
             <p class="text-sm text-muted">Most times to choose from</p>
@@ -100,7 +100,7 @@
     @case ('time') {
       <div animate.enter="step-enter" class="mt-4">
         <div class="mb-5 flex flex-wrap items-center gap-2 text-sm">
-          <span class="inline-flex items-center gap-1.5 rounded-full bg-primary/10 px-3 py-1 font-semibold text-primary">
+          <span class="inline-flex items-center gap-1.5 rounded-full bg-primary/10 px-3 py-1 font-semibold text-primary-ink">
             {{ svc?.name }} · {{ duration(svc?.durationMin ?? 0) }}
           </span>
           @if (store.staffMember(); as m) {
@@ -307,11 +307,11 @@
                 } @else {
                   <span class="font-semibold">Pay at venue</span>
                 }
-                <button type="button" class="ml-2 text-xs font-semibold text-primary" (click)="store.goTo('payment')">Change</button>
+                <button type="button" class="ml-2 text-xs font-semibold text-primary-ink" (click)="store.goTo('payment')">Change</button>
               </span>
             </div>
           }
-          <button type="button" class="flex w-full items-center justify-center gap-1 border-t border-border py-3 text-sm font-semibold text-primary hover:bg-primary/5" (click)="store.goTo('time')">
+          <button type="button" class="flex w-full items-center justify-center gap-1 border-t border-border py-3 text-sm font-semibold text-primary-ink hover:bg-primary/5" (click)="store.goTo('time')">
             <be-icon name="edit" [size]="14" /> Change time
           </button>
         </div>
@@ -319,7 +319,7 @@
         <div class="card p-5 text-sm">
           <div class="flex items-center justify-between">
             <h2 class="font-semibold">{{ 'client' | vocab }}</h2>
-            <button type="button" class="text-sm font-semibold text-primary" (click)="store.goTo('details')">Edit</button>
+            <button type="button" class="text-sm font-semibold text-primary-ink" (click)="store.goTo('details')">Edit</button>
           </div>
           <p class="mt-2">{{ store.details.controls.name.value }}</p>
           <p class="text-muted">{{ store.details.controls.phone.value }}@if (store.details.controls.email.value) { · {{ store.details.controls.email.value }} }</p>
@@ -327,12 +327,12 @@
 
         @if (store.payNow() > 0 && biz.payments.razorpayEnabled) {
           <p class="flex items-start gap-2 px-1 text-xs text-muted">
-            <be-icon name="lock" [size]="16" class="mt-px text-primary" />
+            <be-icon name="lock" [size]="16" class="mt-px text-primary-ink" />
             Next, a secure Razorpay window opens to take {{ price(store.payNow()) }}. Your time is held for {{ biz.payments.holdMinutes }} minutes while you pay.
           </p>
         }
         <p class="flex items-start gap-2 px-1 text-xs text-muted">
-          <be-icon name="shield-check" [size]="16" class="mt-px text-primary" />
+          <be-icon name="shield-check" [size]="16" class="mt-px text-primary-ink" />
           @if (biz.rules.freeCancellationHours > 0) {
             Free cancellation or rescheduling up to {{ biz.rules.freeCancellationHours }} hours before.
           } @else {

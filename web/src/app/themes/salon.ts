@@ -11,7 +11,7 @@ export const salonTheme: TradeTheme = {
     surface: '#FFF8F6',
     surfaceAlt: '#FFFFFF',
     text: '#2A1520',
-    muted: '#8A6F78',
+    muted: '#7D626B',
     border: '#F3E1E1',
     radius: '18px',
     shadow: '0 1px 2px rgb(120 20 60 / 0.05), 0 12px 32px -16px rgb(120 20 60 / 0.25)',

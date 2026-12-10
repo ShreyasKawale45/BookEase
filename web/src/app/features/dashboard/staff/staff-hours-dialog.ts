@@ -25,7 +25,7 @@ export interface StaffHoursDialogData {
         <p class="mb-4 rounded-theme-sm bg-rose-500/10 px-4 py-3 text-sm text-rose-700 dark:text-rose-300" role="alert">{{ error() }}</p>
       }
       @if (data.businessHours.length) {
-        <button type="button" class="mb-4 text-xs font-semibold text-primary hover:underline" (click)="ranges.set(data.businessHours)">
+        <button type="button" class="mb-4 text-xs font-semibold text-primary-ink hover:underline" (click)="ranges.set(data.businessHours)">
           Use business opening hours
         </button>
       }

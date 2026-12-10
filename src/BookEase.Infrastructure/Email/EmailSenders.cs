@@ -69,7 +69,7 @@ public sealed class SmtpEmailSender(IOptions<EmailOptions> options, ILogger<Smtp
         try
         {
             var security = Enum.TryParse<SecureSocketOptions>(O.Security, true, out var s) ? s : SecureSocketOptions.Auto;
-            await client.ConnectAsync(O.Host, O.Port, security, ct);
+            await client.ConnectAsync(O.Host ?? "", O.Port, security, ct);
             if (!string.IsNullOrEmpty(O.User)) await client.AuthenticateAsync(O.User, O.Password ?? "", ct);
             await client.SendAsync(mime, ct);
             await client.DisconnectAsync(true, ct);

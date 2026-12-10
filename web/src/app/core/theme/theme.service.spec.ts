@@ -25,7 +25,22 @@ describe('ThemeService', () => {
     expect(el.style.getPropertyValue('--font-display')).toContain('Playfair Display');
     expect(el.dataset['theme']).toBe('salon');
     expect(el.classList.contains('dark')).toBe(false);
+    // Scoped preview: the page's active theme (vocabulary) is untouched.
+    expect(service.theme().id).toBe('brand');
+  });
+
+  it('makes the theme active when applied to the page', () => {
+    service.apply('salon');
     expect(service.theme().id).toBe('salon');
+    expect(document.documentElement.style.getPropertyValue('--primary')).toBe('#C2185B');
+    service.reset();
+  });
+
+  it('derives button text and ink for an owner colour, and switches appearance', () => {
+    service.apply('pet', el, { primary: '#FDE047', appearance: 'dark' });
+    expect(el.classList.contains('dark')).toBe(true);
+    expect(el.style.getPropertyValue('--primary-fg')).not.toBe('#FFFFFF');
+    expect(el.style.getPropertyValue('--primary-ink')).toMatch(/^#[0-9A-F]{6}$/);
   });
 
   it('toggles the dark class for car detailing', () => {
@@ -50,8 +65,9 @@ describe('ThemeService', () => {
   });
 
   it('looks up vocabulary words', () => {
-    service.apply('physio', el);
+    service.apply('physio');
     expect(service.word('client')).toBe('Patient');
     expect(service.word('staff', true)).toBe('Therapists');
+    service.reset();
   });
 });

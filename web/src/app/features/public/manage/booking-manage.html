@@ -9,7 +9,7 @@
   @case ('notFound') {
     <div class="grid min-h-dvh place-items-center p-6">
       <div class="card max-w-sm p-8 text-center">
-        <div class="mx-auto mb-4 grid size-14 place-items-center rounded-full bg-primary/10 text-primary"><be-icon name="search-x" [size]="26" /></div>
+        <div class="mx-auto mb-4 grid size-14 place-items-center rounded-full bg-primary/10 text-primary-ink"><be-icon name="search-x" [size]="26" /></div>
         <h1 class="font-display text-xl font-bold">Booking not found</h1>
         <p class="mt-1.5 text-sm text-muted">Check the reference <span class="font-mono font-semibold text-text">{{ ref() }}</span> and try the link from your confirmation again.</p>
         <a beBtn variant="outline" class="mt-6" routerLink="/">Go to BookEase</a>
@@ -85,7 +85,7 @@
         </div>
         <dl class="divide-y divide-border px-5 text-sm">
           <div class="flex items-start gap-3 py-3.5">
-            <dt class="mt-0.5 text-primary"><be-icon name="calendar" [size]="18" /><span class="sr-only">Date</span></dt>
+            <dt class="mt-0.5 text-primary-ink"><be-icon name="calendar" [size]="18" /><span class="sr-only">Date</span></dt>
             <dd>
               <p class="font-semibold">{{ w.date }}</p>
               <p class="text-muted tabular-nums">{{ w.time }}</p>
@@ -93,17 +93,17 @@
           </div>
           @if (location()) {
             <div class="flex items-start gap-3 py-3.5">
-              <dt class="mt-0.5 text-primary"><be-icon name="map-pin" [size]="18" /><span class="sr-only">Where</span></dt>
+              <dt class="mt-0.5 text-primary-ink"><be-icon name="map-pin" [size]="18" /><span class="sr-only">Where</span></dt>
               <dd class="flex-1">
                 <p>{{ location() }}</p>
                 @if (mapsHref(); as maps) {
-                  <a [href]="maps" target="_blank" rel="noopener" class="mt-0.5 inline-flex items-center gap-1 text-sm font-semibold text-primary">Directions <be-icon name="external-link" [size]="13" /></a>
+                  <a [href]="maps" target="_blank" rel="noopener" class="mt-0.5 inline-flex items-center gap-1 text-sm font-semibold text-primary-ink">Directions <be-icon name="external-link" [size]="13" /></a>
                 }
               </dd>
             </div>
           }
           <div class="flex items-start gap-3 py-3.5">
-            <dt class="mt-0.5 text-primary"><be-icon name="wallet" [size]="18" /><span class="sr-only">Price</span></dt>
+            <dt class="mt-0.5 text-primary-ink"><be-icon name="wallet" [size]="18" /><span class="sr-only">Price</span></dt>
             <dd class="flex-1 space-y-1.5">
               <p class="flex items-center justify-between gap-3">
                 <span class="font-semibold">{{ price(b.totalAmount) }}</span>
@@ -221,7 +221,7 @@
       }
 
       <p class="mt-10 text-center text-xs text-muted">
-        Online booking by <a routerLink="/" class="font-semibold text-text hover:text-primary">BookEase</a>
+        Online booking by <a routerLink="/" class="font-semibold text-text hover:text-primary-ink">BookEase</a>
       </p>
     </main>
   }

@@ -117,7 +117,7 @@ public sealed class PublicBookingView(IAppDbContext db, PaymentPolicy policy, Ti
         return new Public.PublicBookingDto(
             b.Ref, b.Status, b.StartAt, b.EndAt,
             new Public.PublicBookingBusinessDto(business.Slug, business.Name, business.Trade, business.Phone, business.WhatsApp,
-                business.Address, business.City, business.TimeZoneId, business.Currency),
+                business.Address, business.City, business.TimeZoneId, business.Currency, business.ThemeOverrides),
             b.ServiceId, b.ServiceName, b.DurationMin, b.StaffId, b.StaffName, b.ClientName,
             b.TotalAmount, b.PaidAmount, b.PaymentStatus,
             CanCancel: changeable, CanReschedule: changeable && b.Status != BookingStatus.PendingPayment,

@@ -50,7 +50,7 @@ import { Icon } from '../../shared/ui/icon';
 
     <p class="mt-8 text-center text-sm text-muted">
       New to BookEase?
-      <a routerLink="/auth/register" class="font-semibold text-primary hover:underline">Create an account</a>
+      <a routerLink="/auth/register" class="font-semibold text-primary-ink hover:underline">Create an account</a>
     </p>
   `,
 })

@@ -11,7 +11,7 @@ import { Icon } from './icon';
     <div class="card flex flex-col items-center px-6 py-14 text-center">
       <div class="relative mb-5">
         <div class="absolute inset-0 -m-3 rounded-full bg-primary/8 blur-md"></div>
-        <div class="relative grid size-16 place-items-center rounded-2xl bg-primary/10 text-primary ring-8 ring-primary/5">
+        <div class="relative grid size-16 place-items-center rounded-2xl bg-primary/10 text-primary-ink ring-8 ring-primary/5">
           <be-icon [name]="icon()" [size]="28" />
         </div>
       </div>

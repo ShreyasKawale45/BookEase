@@ -81,7 +81,7 @@ const BULK: { status: BookingStatus; label: string; icon: string }[] = [
           <button
             type="button"
             class="h-9 rounded-full border px-3.5 text-xs font-semibold transition"
-            [class]="on ? 'border-primary bg-primary/10 text-primary' : 'border-border text-muted hover:text-text'"
+            [class]="on ? 'border-primary bg-primary/10 text-primary-ink' : 'border-border text-muted hover:text-text'"
             [attr.aria-pressed]="on"
             (click)="toggleStatus(s)"
           >
@@ -89,7 +89,7 @@ const BULK: { status: BookingStatus; label: string; icon: string }[] = [
           </button>
         }
         @if (hasFilters()) {
-          <button type="button" class="ml-auto h-9 px-2 text-xs font-semibold text-primary hover:underline" (click)="reset()">Clear filters</button>
+          <button type="button" class="ml-auto h-9 px-2 text-xs font-semibold text-primary-ink hover:underline" (click)="reset()">Clear filters</button>
         }
       </div>
     </section>

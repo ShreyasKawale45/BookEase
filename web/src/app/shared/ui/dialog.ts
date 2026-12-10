@@ -92,7 +92,7 @@ export interface ConfirmData {
     <div class="flex gap-4">
       <div
         class="grid size-11 shrink-0 place-items-center rounded-full"
-        [class]="data.danger ? 'bg-rose-500/12 text-rose-600' : 'bg-primary/12 text-primary'"
+        [class]="data.danger ? 'bg-rose-500/12 text-rose-600' : 'bg-primary/12 text-primary-ink'"
       >
         <be-icon [name]="data.danger ? 'alert-circle' : 'info'" />
       </div>

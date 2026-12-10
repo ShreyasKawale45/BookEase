@@ -32,7 +32,7 @@ import { PaymentActions } from './payment-actions';
           <ul class="divide-y divide-border border-t border-border">
             @for (p of d.payments; track p.id) {
               <li class="flex flex-wrap items-center gap-x-3 gap-y-1.5 px-4 py-3 text-sm">
-                <span class="grid size-8 place-items-center rounded-full bg-primary/10 text-primary"><be-icon [name]="meta[p.method].icon" [size]="15" /></span>
+                <span class="grid size-8 place-items-center rounded-full bg-primary/10 text-primary-ink"><be-icon [name]="meta[p.method].icon" [size]="15" /></span>
                 <div class="min-w-0 flex-1">
                   <p class="font-semibold tabular-nums">
                     {{ p.amount | money: d.currency }}

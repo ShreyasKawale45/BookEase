@@ -1,0 +1,314 @@
+@let t = theme();
+@let vv = v();
+@let demo = live();
+
+<be-marketing-header />
+
+<main id="main">
+  <!-- Trade switcher (links: each trade has its own URL) -->
+  <nav aria-label="Trade demos" class="border-b border-border bg-surface-alt/70">
+    <ul class="mx-auto flex max-w-6xl gap-1 overflow-x-auto px-4 py-2 sm:px-6">
+      @for (x of all; track x.id) {
+        @let on = x.id === t.id;
+        <li class="shrink-0">
+          <a
+            [routerLink]="['/demo', x.id]"
+            class="inline-flex min-h-11 items-center gap-2 rounded-full px-4 text-sm font-semibold whitespace-nowrap transition"
+            [class]="on ? 'bg-primary text-primary-fg shadow-sm' : 'text-muted hover:bg-primary/8 hover:text-text'"
+            [attr.aria-current]="on ? 'page' : null"
+          >
+            <be-icon [name]="x.icon" [size]="16" /> {{ x.label }}
+          </a>
+        </li>
+      }
+    </ul>
+  </nav>
+
+  <!-- Hero: style comes from the trade theme -->
+  @switch (t.layout.heroStyle) {
+    @case ('fullbleed') {
+      <section class="hero-dark relative isolate overflow-hidden text-white" aria-labelledby="demo-heading">
+        <div class="mx-auto grid max-w-6xl items-center gap-10 px-4 py-16 sm:px-6 sm:py-24 lg:grid-cols-[1.3fr_1fr]">
+          <div class="fade-up">
+            <ng-container *ngTemplateOutlet="heroText; context: { light: true }" />
+          </div>
+          <ul class="fade-up hidden space-y-3 lg:block" style="animation-delay: 120ms" [attr.aria-label]="vv.servicePlural + ' in this demo'">
+            @for (p of t.servicePresets; track p.name; let i = $index) {
+              <li
+                class="flex items-center justify-between gap-4 rounded-theme border border-white/15 bg-white/10 px-5 py-4 backdrop-blur-md"
+                [style.margin-left.rem]="i % 2 ? 2 : 0"
+              >
+                <span>
+                  <span class="block font-semibold">{{ p.name }}</span>
+                  <span class="block text-sm text-white/80">{{ duration(p.duration) }}</span>
+                </span>
+                <span class="font-display text-lg font-bold">{{ price(p.price) }}</span>
+              </li>
+            }
+          </ul>
+        </div>
+      </section>
+    }
+    @case ('split') {
+      <section class="border-b border-border bg-surface-alt" aria-labelledby="demo-heading">
+        <div class="mx-auto grid max-w-6xl items-center gap-10 px-4 py-12 sm:px-6 sm:py-20 md:grid-cols-[1.15fr_1fr]">
+          <div class="fade-up">
+            <ng-container *ngTemplateOutlet="heroText; context: { light: false }" />
+          </div>
+          <div class="fade-up relative" style="animation-delay: 120ms" aria-hidden="true">
+            <div class="hero-art relative grid aspect-[5/4] place-items-center overflow-hidden rounded-theme-lg text-primary-fg shadow-theme">
+              <be-icon [name]="t.icon" [size]="120" [stroke]="1" class="opacity-90" />
+            </div>
+            <div class="card absolute -bottom-5 left-4 flex items-center gap-3 px-4 py-3 sm:-left-6">
+              <span class="grid size-10 place-items-center rounded-full bg-primary/12 text-primary-ink"><be-icon name="calendar-plus" [size]="18" /></span>
+              <span>
+                <span class="block text-sm font-bold">{{ t.servicePresets[0]?.name }}</span>
+                <span class="block text-xs text-muted">Tomorrow · 10:30 · with {{ vv.staff }} Priya</span>
+              </span>
+            </div>
+            <div class="card absolute -top-4 right-4 px-4 py-3 sm:-right-4">
+              <span class="block text-xs text-muted">New {{ vv.clientPlural.toLowerCase() }} this month</span>
+              <span class="block font-display text-2xl font-extrabold">+24</span>
+            </div>
+          </div>
+        </div>
+      </section>
+    }
+    @default {
+      <section class="relative isolate overflow-hidden" aria-labelledby="demo-heading">
+        <div class="blob -top-24 -left-20 -z-10 size-80 bg-accent" aria-hidden="true"></div>
+        <div class="blob -top-16 -right-24 -z-10 size-72 bg-primary" aria-hidden="true"></div>
+        <div class="mx-auto grid max-w-6xl items-center gap-10 px-4 py-12 sm:px-6 sm:py-20 md:grid-cols-[1.2fr_1fr]">
+          <div class="card fade-up p-6 sm:p-10">
+            <ng-container *ngTemplateOutlet="heroText; context: { light: false }" />
+          </div>
+          <div class="relative mx-auto hidden h-72 w-full max-w-sm md:block" aria-hidden="true">
+            @for (p of t.servicePresets.slice(0, 3); track p.name; let i = $index) {
+              <div
+                class="stack-card card absolute inset-x-0 p-5"
+                [style.top.rem]="i * 4.5"
+                [style.transform]="'rotate(' + (i - 1) * 3 + 'deg)'"
+                [style.z-index]="3 - i"
+              >
+                <p class="eyebrow">{{ p.category ?? vv.service }}</p>
+                <p class="mt-1 font-display text-lg font-bold">{{ p.name }}</p>
+                <p class="mt-1 text-sm text-muted">{{ duration(p.duration) }} · <span class="font-semibold text-primary-ink">{{ price(p.price) }}</span></p>
+              </div>
+            }
+          </div>
+        </div>
+      </section>
+    }
+  }
+
+  <ng-template #heroText let-light="light">
+    <p class="eyebrow flex items-center gap-2" [class.!text-white/80]="light">
+      <be-icon [name]="t.icon" [size]="14" /> {{ t.label }} · live demo
+    </p>
+    <h1 id="demo-heading" class="mt-3 font-display text-4xl leading-[1.08] font-extrabold tracking-tight text-balance sm:text-5xl">
+      {{ t.copy.heroTagline }}
+    </h1>
+    <p class="mt-4 max-w-xl text-base sm:text-lg" [class]="light ? 'text-white/85' : 'text-muted'">
+      This is BookEase dressed for {{ t.label }}: your {{ vv.servicePlural.toLowerCase() }}, your {{ vv.staffPlural.toLowerCase() }} and the
+      questions you need from your {{ vv.clientPlural.toLowerCase() }}, all on one link.
+    </p>
+    <div class="mt-8 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
+      <a beBtn size="lg" routerLink="/auth/register" [queryParams]="{ trade: t.id }">
+        Create your {{ t.label }} page <be-icon name="arrow-right" [size]="18" />
+      </a>
+      @if (demo) {
+        <a
+          [routerLink]="['/b', demo.slug]"
+          class="inline-flex h-12 items-center justify-center gap-2 rounded-theme-sm px-6 font-semibold transition"
+          [class]="light ? 'border border-white/40 text-white hover:bg-white/10' : 'border border-border bg-surface-alt text-text hover:border-primary/40'"
+        >
+          Open the live demo booking page <be-icon name="external-link" [size]="16" />
+        </a>
+      }
+    </div>
+  </ng-template>
+
+  <!-- Booking flow -->
+  <section [class]="sectionPad()" aria-labelledby="flow-heading">
+    <div class="mx-auto grid max-w-6xl items-center gap-12 px-4 sm:px-6 lg:grid-cols-[auto_1fr] lg:gap-20">
+      <be-phone-preview class="order-2 lg:order-1" [theme]="t" [business]="business()" mode="flow" idPrefix="demo-phone" />
+      <div class="order-1 lg:order-2">
+        <p class="eyebrow">The booking page</p>
+        <h2 id="flow-heading" class="mt-2 font-display text-3xl font-extrabold tracking-tight text-balance sm:text-4xl">
+          Three taps from "hello" to booked
+        </h2>
+        <p class="mt-3 max-w-lg text-muted">Try it on the phone. Your {{ vv.clientPlural.toLowerCase() }} book from any browser, no app or account needed.</p>
+        <ol class="mt-8 space-y-5">
+          <li class="flex gap-4">
+            <span class="grid size-10 shrink-0 place-items-center rounded-full bg-primary/12 font-display font-bold text-primary-ink">1</span>
+            <div>
+              <h3 class="font-semibold">Choose {{ withArticle(vv.service.toLowerCase()) }}</h3>
+              <p class="mt-1 text-sm text-muted">Prices in ₹, durations and deposits shown up front. Ready-made {{ vv.servicePlural.toLowerCase() }} to start with.</p>
+            </div>
+          </li>
+          <li class="flex gap-4">
+            <span class="grid size-10 shrink-0 place-items-center rounded-full bg-primary/12 font-display font-bold text-primary-ink">2</span>
+            <div>
+              <h3 class="font-semibold">Pick a time</h3>
+              <p class="mt-1 text-sm text-muted">Only real free slots, grouped into morning, afternoon and evening. No double bookings.</p>
+            </div>
+          </li>
+          <li class="flex gap-4">
+            <span class="grid size-10 shrink-0 place-items-center rounded-full bg-primary/12 font-display font-bold text-primary-ink">3</span>
+            <div>
+              <h3 class="font-semibold">Share the details you need</h3>
+              <p class="mt-1 text-sm text-muted">{{ t.intakeFields.length }} {{ t.label }} questions, saved to the {{ vv.client.toLowerCase() }}'s profile:</p>
+              <ul class="mt-2 flex flex-wrap gap-1.5">
+                @for (f of t.intakeFields; track f.key) {
+                  <li class="rounded-full bg-primary/10 px-2.5 py-1 text-xs font-semibold text-primary-ink">{{ f.label }}</li>
+                }
+              </ul>
+            </div>
+          </li>
+        </ol>
+      </div>
+    </div>
+  </section>
+
+  <!-- Vocabulary + reminder -->
+  <section class="border-y border-border bg-surface-alt/60" [class]="sectionPad()" aria-labelledby="words-heading">
+    <div class="mx-auto max-w-6xl px-4 sm:px-6">
+      <div class="mx-auto max-w-2xl text-center">
+        <p class="eyebrow">Your words, your messages</p>
+        <h2 id="words-heading" class="mt-2 font-display text-3xl font-extrabold tracking-tight text-balance sm:text-4xl">It speaks {{ t.label }}</h2>
+      </div>
+
+      <div class="mt-12 grid gap-5 lg:grid-cols-2">
+        <article class="card p-6" [class.glass-card]="glass()" aria-labelledby="vocab-heading">
+          <h3 id="vocab-heading" class="font-display text-lg font-bold">Vocabulary in action</h3>
+          <p class="mt-1 text-sm text-muted">Every screen uses your trade's words, for you and your {{ vv.clientPlural.toLowerCase() }}.</p>
+          <dl class="mt-5 divide-y divide-border rounded-theme-sm border border-border">
+            @for (r of vocabRows(); track r.generic) {
+              <div class="flex items-center gap-3 px-4 py-3">
+                <be-icon [name]="r.icon" [size]="16" class="text-muted" />
+                <dt class="flex-1 text-sm text-muted line-through decoration-muted/50">{{ r.generic }}</dt>
+                <be-icon name="arrow-right" [size]="14" class="text-muted" />
+                <dd class="flex-1 text-right font-semibold text-primary-ink">{{ r.trade }}</dd>
+              </div>
+            }
+          </dl>
+          <ul class="mt-5 flex flex-wrap gap-2" aria-label="Example labels">
+            @for (p of phrases(); track p; let first = $first) {
+              <li
+                class="inline-flex min-h-9 items-center rounded-theme-sm px-3 text-sm font-semibold"
+                [class]="first ? 'bg-primary text-primary-fg' : 'border border-border bg-surface text-text'"
+              >
+                {{ p }}
+              </li>
+            }
+          </ul>
+        </article>
+
+        <article class="card p-6" [class.glass-card]="glass()" aria-labelledby="reminder-heading">
+          <h3 id="reminder-heading" class="font-display text-lg font-bold">Reminders in your voice</h3>
+          <p class="mt-1 text-sm text-muted">Sent by email automatically; on WhatsApp in one tap. You can edit the wording.</p>
+          <figure class="wa mt-5 overflow-hidden rounded-theme-sm border border-border">
+            <div class="wa-head flex items-center gap-3 px-4 py-3">
+              <span class="grid size-9 place-items-center rounded-full bg-white/20" aria-hidden="true"><be-icon [name]="t.icon" [size]="16" /></span>
+              <span class="min-w-0">
+                <span class="block truncate text-sm font-semibold">{{ business() }}</span>
+                <span class="block text-[11px] opacity-85">WhatsApp</span>
+              </span>
+            </div>
+            <div class="px-4 py-5">
+              <blockquote class="wa-bubble ml-auto max-w-[92%] rounded-2xl rounded-tr-sm px-3.5 py-2.5 text-sm leading-relaxed shadow-sm">
+                <p class="break-words whitespace-pre-line">{{ reminder() }}</p>
+                <p class="wa-meta mt-1 flex items-center justify-end gap-1 text-[11px]">
+                  6:00 PM <be-icon name="check-check" [size]="14" class="text-sky-600" />
+                </p>
+              </blockquote>
+            </div>
+            <figcaption class="sr-only">Sample {{ t.label }} reminder message</figcaption>
+          </figure>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <!-- Dashboard glimpse -->
+  <section [class]="sectionPad()" aria-labelledby="dash-heading">
+    <div class="mx-auto max-w-6xl px-4 sm:px-6">
+      <div class="mx-auto max-w-2xl text-center">
+        <p class="eyebrow">The dashboard</p>
+        <h2 id="dash-heading" class="mt-2 font-display text-3xl font-extrabold tracking-tight text-balance sm:text-4xl">
+          Your day at a glance
+        </h2>
+        <p class="mt-3 text-muted">{{ vv.bookingPlural }}, {{ vv.clientPlural.toLowerCase() }}, {{ vv.staffPlural.toLowerCase() }} and payments in one calm place.</p>
+      </div>
+
+      <div class="card mt-12 overflow-hidden p-0" [class.glass-card]="glass()" role="img" [attr.aria-label]="'Example of the BookEase dashboard for ' + t.label">
+        <div class="grid md:grid-cols-[13rem_1fr]" aria-hidden="true">
+          <div class="hidden border-r border-border bg-surface p-4 md:block">
+            <p class="flex items-center gap-2 px-2 font-display font-bold"><be-icon [name]="t.icon" [size]="16" class="text-primary-ink" /> {{ business() }}</p>
+            <ul class="mt-5 space-y-1 text-sm">
+              <li class="flex items-center gap-2 rounded-theme-sm bg-primary/10 px-3 py-2 font-semibold text-primary-ink"><be-icon name="home" [size]="16" /> Today</li>
+              <li class="flex items-center gap-2 px-3 py-2 text-muted"><be-icon name="calendar" [size]="16" /> {{ vv.bookingPlural }}</li>
+              <li class="flex items-center gap-2 px-3 py-2 text-muted"><be-icon name="users" [size]="16" /> {{ vv.clientPlural }}</li>
+              <li class="flex items-center gap-2 px-3 py-2 text-muted"><be-icon name="tag" [size]="16" /> {{ vv.servicePlural }}</li>
+              <li class="flex items-center gap-2 px-3 py-2 text-muted"><be-icon name="user" [size]="16" /> {{ vv.staffPlural }}</li>
+              <li class="flex items-center gap-2 px-3 py-2 text-muted"><be-icon name="wallet" [size]="16" /> Payments</li>
+            </ul>
+          </div>
+          <div class="p-4 sm:p-6">
+            <div class="grid grid-cols-3 gap-2 sm:gap-3">
+              <div class="rounded-theme-sm border border-border bg-surface p-3">
+                <p class="text-[11px] text-muted sm:text-xs">{{ vv.bookingPlural }} today</p>
+                <p class="mt-1 font-display text-xl font-extrabold sm:text-2xl">{{ today().length }}</p>
+              </div>
+              <div class="rounded-theme-sm border border-border bg-surface p-3">
+                <p class="text-[11px] text-muted sm:text-xs">Revenue</p>
+                <p class="mt-1 truncate font-display text-xl font-extrabold sm:text-2xl">{{ revenue() }}</p>
+              </div>
+              <div class="rounded-theme-sm border border-border bg-surface p-3">
+                <p class="text-[11px] text-muted sm:text-xs">New {{ vv.clientPlural.toLowerCase() }}</p>
+                <p class="mt-1 font-display text-xl font-extrabold sm:text-2xl">2</p>
+              </div>
+            </div>
+            <p class="eyebrow mt-6">Today</p>
+            <ul class="mt-2 divide-y divide-border rounded-theme-sm border border-border bg-surface">
+              @for (b of today(); track b.time; let i = $index) {
+                <li class="flex items-center gap-3 px-3 py-3 sm:px-4">
+                  <span class="w-12 shrink-0 font-mono text-sm font-semibold">{{ b.time }}</span>
+                  <span class="h-9 w-1 shrink-0 rounded-full" [class]="i === 0 ? 'bg-primary' : 'bg-accent'"></span>
+                  <span class="min-w-0 flex-1">
+                    <span class="block truncate text-sm font-semibold">{{ b.client }}</span>
+                    <span class="block truncate text-xs text-muted">{{ b.service }} · {{ vv.staff }} {{ b.staff }}</span>
+                  </span>
+                  <span
+                    class="hidden rounded-full px-2.5 py-0.5 text-[11px] font-semibold sm:inline"
+                    [class]="i === 1 ? 'bg-amber-500/15 text-amber-700 dark:text-amber-300' : 'bg-emerald-500/12 text-emerald-700 dark:text-emerald-300'"
+                    >{{ i === 1 ? 'Pay at venue' : 'Paid' }}</span
+                  >
+                  <span class="text-sm font-bold">{{ price(b.price) }}</span>
+                </li>
+              }
+            </ul>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- CTA -->
+  <section class="px-4 pb-16 sm:px-6 sm:pb-24" aria-labelledby="demo-cta-heading">
+    <div class="cta-band mx-auto max-w-5xl overflow-hidden rounded-theme-lg px-6 py-12 text-center text-primary-fg shadow-theme sm:px-12 sm:py-16">
+      <h2 id="demo-cta-heading" class="font-display text-3xl font-extrabold tracking-tight text-balance sm:text-4xl">Make it yours in minutes</h2>
+      <p class="mx-auto mt-3 max-w-xl">Start with this {{ t.label }} setup, then add your name, logo, {{ vv.servicePlural.toLowerCase() }} and {{ vv.staffPlural.toLowerCase() }}.</p>
+      <div class="mt-8 flex flex-col justify-center gap-3 sm:flex-row">
+        <a routerLink="/auth/register" [queryParams]="{ trade: t.id }" class="cta-primary">Create your {{ t.label }} page <be-icon name="arrow-right" [size]="18" /></a>
+        @if (demo) {
+          <a [routerLink]="['/b', demo.slug]" class="cta-secondary">Open the live demo booking page</a>
+        } @else {
+          <a routerLink="/pricing" class="cta-secondary">See pricing</a>
+        }
+      </div>
+    </div>
+  </section>
+</main>
+
+<be-marketing-footer />

@@ -6,7 +6,7 @@ export const drivingTheme: TradeTheme = {
   label: 'Driving School',
   tokens: {
     primary: '#F97316',
-    primaryFg: '#FFFFFF',
+    primaryFg: '#111827',
     accent: '#111827',
     surface: '#FFFBF5',
     surfaceAlt: '#FFFFFF',

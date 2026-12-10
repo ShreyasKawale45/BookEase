@@ -144,7 +144,7 @@ const STEP = 15;
                   [style.left]="'calc(' + g.leftPct + '% + 3px)'"
                   [style.width]="'calc(' + g.widthPct + '% - 6px)'"
                 >
-                  <span class="text-xs font-bold text-primary">{{ g.label }}</span>
+                  <span class="text-xs font-bold text-primary-ink">{{ g.label }}</span>
                 </div>
               }
 

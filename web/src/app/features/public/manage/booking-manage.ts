@@ -8,6 +8,7 @@ import { BookingStatus, PublicBookingDto, PublicBusinessDto, SlotDto } from '../
 import { parseProblem, problemMessage } from '../../../core/api/problem';
 import { formatMoney, publicOrigin } from '../../../core/tenant/tenant.service';
 import { ThemeService } from '../../../core/theme/theme.service';
+import { parseThemeOverrides } from '../../../core/theme/theme-overrides';
 import { VocabPipe } from '../../../core/theme/vocab.pipe';
 import { ToastService } from '../../../core/toast/toast.service';
 import { LONG_DATE, TIME_ONLY, formatDuration, formatInZone, isoDateInZone } from '../../../core/util/booking-time';
@@ -165,7 +166,7 @@ export class BookingManage {
   private show(b: PublicBookingDto): void {
     this.booking.set(b);
     this.state.set('ready');
-    this.themeService.apply(b.business.trade);
+    this.themeService.apply(b.business.trade, undefined, parseThemeOverrides(b.business.themeOverrides));
     this.title.setTitle(`${b.serviceName} · ${b.business.name}`);
     // Full business (owner colour overrides, hours for rescheduling). Non-fatal if it fails.
     if (!this.business() || this.business()!.slug !== b.business.slug) {

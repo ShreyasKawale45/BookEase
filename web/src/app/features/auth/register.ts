@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { isTradeId } from '../../themes/registry';
 import { applyFieldErrors, parseProblem, problemMessage } from '../../core/api/problem';
 import { AuthService } from '../../core/auth/auth.service';
 import { Button } from '../../shared/ui/button';
@@ -49,7 +50,7 @@ const PASSWORD_PATTERN = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d).{8,}$/;
 
     <p class="mt-8 text-center text-sm text-muted">
       Already have an account?
-      <a routerLink="/auth/login" class="font-semibold text-primary hover:underline">Log in</a>
+      <a routerLink="/auth/login" class="font-semibold text-primary-ink hover:underline">Log in</a>
     </p>
   `,
 })
@@ -58,6 +59,7 @@ export class Register {
   private readonly auth = inject(AuthService);
   private readonly router = inject(Router);
 
+  private readonly trade = inject(ActivatedRoute).snapshot.queryParamMap.get('trade');
   protected readonly loading = signal(false);
   protected readonly error = signal<string | null>(null);
 
@@ -73,7 +75,8 @@ export class Register {
     this.loading.set(true);
     this.error.set(null);
     this.auth.register(this.form.getRawValue()).subscribe({
-      next: () => void this.router.navigateByUrl('/onboarding'),
+      // Came from a trade's demo or landing card (?trade=salon): onboarding starts with that trade picked.
+      next: () => void this.router.navigate(['/onboarding'], { queryParams: isTradeId(this.trade) ? { trade: this.trade } : {} }),
       error: (err) => {
         const p = parseProblem(err);
         const unmatched = applyFieldErrors(this.form, p.fieldErrors);

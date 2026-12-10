@@ -87,7 +87,7 @@ import { TagInput } from './tag-input';
             <div class="flex items-center justify-between">
               <h2 class="font-display text-base font-bold text-text">Details</h2>
               @if (theme.theme().intakeFields.length) {
-                <button type="button" class="h-9 px-2 text-xs font-semibold text-primary hover:underline" (click)="editFields()">Edit</button>
+                <button type="button" class="h-9 px-2 text-xs font-semibold text-primary-ink hover:underline" (click)="editFields()">Edit</button>
               }
             </div>
             @if (answers().length) {

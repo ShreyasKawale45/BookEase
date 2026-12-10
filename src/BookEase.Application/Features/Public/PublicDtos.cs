@@ -50,7 +50,8 @@ public sealed record CreatePublicBookingRequest(
     PaymentChoice? Payment = null);
 
 public sealed record PublicBookingBusinessDto(
-    string Slug, string Name, Trade Trade, string? Phone, string? WhatsApp, string? Address, string? City, string TimeZoneId, string Currency);
+    string Slug, string Name, Trade Trade, string? Phone, string? WhatsApp, string? Address, string? City, string TimeZoneId, string Currency,
+    string? ThemeOverrides = null);
 
 public sealed record PublicBookingDto(
     string Ref, BookingStatus Status, DateTimeOffset StartAt, DateTimeOffset EndAt,

@@ -9,7 +9,7 @@ import { Icon } from '../../../shared/ui/icon';
   template: `
     <div class="input flex !h-auto min-h-11 flex-wrap items-center gap-1.5 !py-1.5" (click)="box.focus()">
       @for (t of tags(); track t) {
-        <span class="inline-flex items-center gap-1 rounded-full bg-primary/12 py-0.5 pr-1 pl-2.5 text-xs font-semibold text-primary">
+        <span class="inline-flex items-center gap-1 rounded-full bg-primary/12 py-0.5 pr-1 pl-2.5 text-xs font-semibold text-primary-ink">
           {{ t }}
           <button type="button" class="grid size-5 place-items-center rounded-full hover:bg-primary/20" (click)="remove(t)" [attr.aria-label]="'Remove tag ' + t">
             <be-icon name="x" [size]="12" />

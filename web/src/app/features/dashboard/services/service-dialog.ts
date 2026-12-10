@@ -70,7 +70,7 @@ export interface ServiceDialogData {
                 role="radio"
                 [attr.aria-checked]="form.controls.depositType.value === opt.value"
                 class="h-11 rounded-theme-sm border text-sm font-semibold transition"
-                [class]="form.controls.depositType.value === opt.value ? 'border-primary bg-primary/10 text-primary' : 'border-border text-muted hover:text-text'"
+                [class]="form.controls.depositType.value === opt.value ? 'border-primary bg-primary/10 text-primary-ink' : 'border-border text-muted hover:text-text'"
                 (click)="setDepositType(opt.value)"
               >
                 {{ opt.label }}

@@ -88,7 +88,7 @@ interface ClientFilter {
                   <div class="flex flex-wrap items-center gap-1.5">
                     <span class="truncate text-sm font-semibold text-text">{{ c.name }}</span>
                     @for (t of c.tags.slice(0, 3); track t) {
-                      <span class="rounded-full bg-primary/10 px-2 py-0.5 text-[10px] font-semibold text-primary">{{ t }}</span>
+                      <span class="rounded-full bg-primary/10 px-2 py-0.5 text-[10px] font-semibold text-primary-ink">{{ t }}</span>
                     }
                   </div>
                   <p class="truncate text-xs text-muted">{{ c.phone }}{{ c.email ? ' · ' + c.email : '' }}</p>

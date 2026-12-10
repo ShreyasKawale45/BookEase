@@ -15,6 +15,7 @@ export const DASHBOARD_ROUTES: Routes = [
         children: [
           { path: '', pathMatch: 'full', redirectTo: 'profile' },
           { path: 'profile', loadComponent: () => import('./settings/profile').then((m) => m.ProfileSettings), title: 'Business profile · BookEase' },
+          { path: 'theme', loadComponent: () => import('./settings/theme').then((m) => m.ThemeSettingsPage), title: 'Theme & branding · BookEase' },
           { path: 'hours', loadComponent: () => import('./settings/hours').then((m) => m.HoursSettings), title: 'Opening hours · BookEase' },
           { path: 'payments', loadComponent: () => import('./settings/payments').then((m) => m.PaymentSettingsPage), title: 'Payments & policies · BookEase' },
         ],

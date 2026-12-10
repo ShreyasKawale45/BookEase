@@ -6,7 +6,7 @@ export const petTheme: TradeTheme = {
   label: 'Pet Grooming',
   tokens: {
     primary: '#16A34A',
-    primaryFg: '#FFFFFF',
+    primaryFg: '#0B2614',
     accent: '#FDBA74',
     surface: '#FFFBEB',
     surfaceAlt: '#FFFFFF',

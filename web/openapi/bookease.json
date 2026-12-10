@@ -1391,6 +1391,29 @@
         }
       }
     },
+    "/api/public/demos": {
+      "get": {
+        "tags": [
+          "Public"
+        ],
+        "summary": "Live demo businesses for /demo/:trade (empty when none are configured).",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/DemoBusinessDto"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/public/b/{slug}": {
       "get": {
         "tags": [
@@ -2285,6 +2308,74 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/BusinessProfileDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/settings/theme": {
+      "get": {
+        "tags": [
+          "Settings"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ThemeSettingsDto"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "Settings"
+        ],
+        "summary": "Brand colour, accent and light/dark appearance on top of the trade theme.",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/UpdateThemeSettingsCommand"
+                  }
+                ]
+              }
+            },
+            "text/json": {
+              "schema": {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/UpdateThemeSettingsCommand"
+                  }
+                ]
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/UpdateThemeSettingsCommand"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ThemeSettingsDto"
                 }
               }
             }
@@ -3480,6 +3571,7 @@
           "id",
           "name",
           "slug",
+          "themeOverrides",
           "timeZoneId",
           "trade"
         ],
@@ -3511,6 +3603,10 @@
           },
           "currency": {
             "type": "string"
+          },
+          "themeOverrides": {
+            "type": "string",
+            "nullable": true
           }
         },
         "additionalProperties": false
@@ -4065,6 +4161,35 @@
                 "$ref": "#/components/schemas/DashboardStatsDto"
               }
             ]
+          }
+        },
+        "additionalProperties": false
+      },
+      "DemoBusinessDto": {
+        "required": [
+          "city",
+          "name",
+          "slug",
+          "trade"
+        ],
+        "type": "object",
+        "properties": {
+          "trade": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Trade"
+              }
+            ]
+          },
+          "slug": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "city": {
+            "type": "string",
+            "nullable": true
           }
         },
         "additionalProperties": false
@@ -4765,6 +4890,7 @@
           "name",
           "phone",
           "slug",
+          "themeOverrides",
           "timeZoneId",
           "trade",
           "whatsApp"
@@ -4805,6 +4931,10 @@
           },
           "currency": {
             "type": "string"
+          },
+          "themeOverrides": {
+            "type": "string",
+            "nullable": true
           }
         },
         "additionalProperties": false
@@ -5985,6 +6115,36 @@
         },
         "additionalProperties": false
       },
+      "ThemeSettingsDto": {
+        "required": [
+          "accent",
+          "appearance",
+          "primary",
+          "trade"
+        ],
+        "type": "object",
+        "properties": {
+          "trade": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Trade"
+              }
+            ]
+          },
+          "primary": {
+            "type": "string",
+            "nullable": true
+          },
+          "accent": {
+            "type": "string",
+            "nullable": true
+          },
+          "appearance": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      },
       "TodayDto": {
         "required": [
           "cancelled",
@@ -6251,6 +6411,29 @@
             "format": "int32"
           },
           "template": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "UpdateThemeSettingsCommand": {
+        "required": [
+          "accent",
+          "appearance",
+          "primary"
+        ],
+        "type": "object",
+        "properties": {
+          "primary": {
+            "type": "string",
+            "nullable": true
+          },
+          "accent": {
+            "type": "string",
+            "nullable": true
+          },
+          "appearance": {
             "type": "string",
             "nullable": true
           }

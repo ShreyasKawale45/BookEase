@@ -24,7 +24,7 @@ const URL_OPT = /^(https?:\/\/.+)?$/;
     } @else {
       <form class="card grid gap-5 p-5 sm:grid-cols-2 sm:p-7" [formGroup]="form" (ngSubmit)="save()" novalidate>
         <div class="flex flex-wrap items-center gap-3 rounded-theme-sm bg-surface p-4 sm:col-span-2">
-          <be-icon name="link" class="text-primary" />
+          <be-icon name="link" class="text-primary-ink" />
           <span class="text-sm text-muted">Booking link</span>
           <span class="font-semibold text-text">{{ displayUrl() }}</span>
           <span class="ml-auto text-xs text-muted">{{ tradeLabel() }} · link can't be changed yet</span>

@@ -121,7 +121,7 @@ const CHANNELS: ReminderChannel[] = ['email', 'whatsApp'];
               >
                 {{ t.label }}
                 @if (t.key === 'queue' && summary()?.scheduled) {
-                  <span class="rounded-full bg-primary/12 px-1.5 text-[10px] text-primary tabular-nums">{{ summary()!.scheduled }}</span>
+                  <span class="rounded-full bg-primary/12 px-1.5 text-[10px] text-primary-ink tabular-nums">{{ summary()!.scheduled }}</span>
                 }
                 @if (t.key === 'failed' && summary()?.failedLast7Days) {
                   <span class="rounded-full bg-rose-500/15 px-1.5 text-[10px] text-rose-700 tabular-nums dark:text-rose-300">{{ summary()!.failedLast7Days }}</span>
@@ -184,7 +184,7 @@ const CHANNELS: ReminderChannel[] = ['email', 'whatsApp'];
                     <td class="max-w-[260px] px-3 py-3">
                       <p class="truncate font-medium" [title]="m.recipient">{{ m.recipient }}</p>
                       @if (m.bookingId) {
-                        <button type="button" class="block max-w-full truncate text-left text-xs text-muted hover:text-primary" (click)="openBooking(m.bookingId)">
+                        <button type="button" class="block max-w-full truncate text-left text-xs text-muted hover:text-primary-ink" (click)="openBooking(m.bookingId)">
                           {{ m.clientName }}@if (m.serviceName) { · {{ m.serviceName }} } · <span class="font-mono underline decoration-dotted underline-offset-2">{{ m.bookingRef }}</span>
                         </button>
                       } @else if (m.kind === 'dailySummary') {
@@ -228,7 +228,7 @@ const CHANNELS: ReminderChannel[] = ['email', 'whatsApp'];
                   </div>
                   <p class="truncate text-xs text-text/80">{{ m.recipient }}</p>
                   @if (m.bookingId) {
-                    <button type="button" class="block max-w-full truncate text-left text-xs text-muted hover:text-primary" (click)="openBooking(m.bookingId)">
+                    <button type="button" class="block max-w-full truncate text-left text-xs text-muted hover:text-primary-ink" (click)="openBooking(m.bookingId)">
                       {{ m.clientName }}@if (m.serviceName) { · {{ m.serviceName }} } · <span class="font-mono">{{ m.bookingRef }}</span>
                     </button>
                   }
@@ -313,7 +313,7 @@ export class RemindersPage {
   protected readonly stats = computed(() => {
     const s = this.summary();
     return [
-      { label: 'Queued', sub: 'Waiting to go out', icon: 'clock', iconClass: 'bg-primary/10 text-primary', value: s?.scheduled ?? 0, alert: false, tab: 'queue' as LogTab, channel: null },
+      { label: 'Queued', sub: 'Waiting to go out', icon: 'clock', iconClass: 'bg-primary/10 text-primary-ink', value: s?.scheduled ?? 0, alert: false, tab: 'queue' as LogTab, channel: null },
       { label: 'Emails sent', sub: 'Last 7 days', icon: 'mail', iconClass: 'bg-emerald-500/12 text-emerald-600', value: s?.sentLast7Days ?? 0, alert: false, tab: 'sent' as LogTab, channel: 'email' as ReminderChannel },
       { label: 'Failed', sub: 'Last 7 days', icon: 'alert-circle', iconClass: 'bg-rose-500/12 text-rose-600', value: s?.failedLast7Days ?? 0, alert: true, tab: 'failed' as LogTab, channel: null },
       { label: 'WhatsApp', sub: 'Reminders you sent · 7 days', icon: 'message-circle', iconClass: 'bg-emerald-500/12 text-emerald-600', value: s?.whatsAppLast7Days ?? 0, alert: false, tab: 'sent' as LogTab, channel: 'whatsApp' as ReminderChannel },
@@ -458,7 +458,7 @@ export class RemindersPage {
   }
 
   protected channelClass(m: ReminderLogItemDto): string {
-    return m.channel === 'whatsApp' ? 'bg-emerald-500/12 text-emerald-600' : 'bg-primary/10 text-primary';
+    return m.channel === 'whatsApp' ? 'bg-emerald-500/12 text-emerald-600' : 'bg-primary/10 text-primary-ink';
   }
 
   protected retry(m: ReminderLogItemDto): void {

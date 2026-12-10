@@ -124,7 +124,7 @@ dotnet ef database update -p src/BookEase.Infrastructure -s src/BookEase.Api
 - `TenantSaveChangesInterceptor` stamps `BusinessId` on new rows, blocks writes to another tenant's rows, prevents changing `BusinessId`, and maintains `CreatedAt`/`UpdatedAt`.
 - Dashboard endpoints require the `BusinessMember` policy; mutations require `Owner`.
 
-## API (Phases 1–5)
+## API (Phases 1–6)
 
 | Method | Path | Notes |
 |---|---|---|
@@ -135,7 +135,8 @@ dotnet ef database update -p src/BookEase.Infrastructure -s src/BookEase.Api
 | CRUD | `/api/services`, `PUT /api/services/reorder` | |
 | CRUD | `/api/staff`, `GET/PUT /api/staff/{id}/hours` | |
 | GET/PUT | `/api/settings/profile`, `/api/settings/hours` | default opening hours (+ apply to all staff) |
-| GET | `/api/public/b/{slug}` | public business page: services, staff, hours, booking rules |
+| GET | `/api/public/b/{slug}` | public business page: services, staff, hours, booking rules, theme overrides |
+| GET | `/api/public/demos` | live demo businesses for `/demo/:trade` (the seeded ones when demo seed data is on, or `Demo:Slugs` in config) |
 | GET | `/api/public/b/{slug}/availability?serviceIds=&staffId=&date=` | free start times (one service; omit `staffId` = any) |
 | POST | `/api/public/b/{slug}/bookings` | create booking (honeypot `website` must be empty) |
 | GET | `/api/public/bookings/{ref}` | view booking |
@@ -158,6 +159,7 @@ dotnet ef database update -p src/BookEase.Infrastructure -s src/BookEase.Api
 | GET | `/api/bookings/{id}/payments` | total, deposit, paid, due and payments of one booking |
 | POST | `/api/payments/{bookingId}/mark-paid` | record cash / UPI / card-machine money, or confirm a pending manual UPI payment |
 | POST | `/api/payments/{id}/refund` | owner only; partial or full; Razorpay payments are refunded through Razorpay |
+| GET/PUT | `/api/settings/theme` | owner brand colour, accent and appearance (`auto`/`light`/`dark`) on top of the trade theme; PUT owner only |
 | GET/PUT | `/api/settings/reminders` | which emails go out, reminder hours (up to 3, 1–168 h before), wording, daily summary hour, email delivery mode |
 | POST | `/api/settings/reminders/test` | owner only; sends a sample reminder to your own email now |
 | GET | `/api/reminders?status=&channel=&kind=&bookingId=&search=&page=&pageSize=` | delivery log (queue = `status=scheduled`, soonest first) |
@@ -264,10 +266,17 @@ dotnet user-secrets set "Email:FromAddress" "bookings@yourdomain.com"
 
 Gmail SMTP works the same way (`smtp.gmail.com`, port 587, an app password). Set `Notifications:PublicWebBaseUrl` to the public web address so `{link}` and buttons point to it. Use **Reminders → Send test email** to check the setup.
 
+## Themes, demos and marketing pages (Phase 6)
+
+- **Six trade themes** live in `web/src/app/themes/` (colours, fonts, layout, vocabulary, booking questions, service presets, wording). Every label in the app is read from there.
+- **Contrast is tested.** `registry.spec.ts` checks every theme, in light and dark, for WCAG AA: button text on the brand colour, body and muted text on backgrounds. Brand colours that are too light to use as text (orange, green) get a darker "ink" version (`--primary-ink`, Tailwind `text-primary-ink`) for links and focus rings, derived automatically.
+- **Owner branding:** Settings → Theme & branding sets a brand colour, an accent and light/dark (`/api/settings/theme`). Button text colour is picked automatically so it stays readable. The preview can show any of the six trades. Logo and cover stay in Business profile.
+- **Public pages:** `/` (landing), `/pricing` (plans in `web/src/app/features/marketing/plans.ts`), `/demo/:trade` (a themed sales demo; links to the live demo business when `/api/public/demos` lists one). "Create your … page" links go to `/auth/register?trade=…`, and onboarding starts with that trade picked.
+
 ## Secrets
 
 Never commit secrets. Locally use `dotnet user-secrets`; in Docker/hosting use environment variables (`Jwt__SigningKey`, `ConnectionStrings__Default`, `Email__Password`, …). `appsettings.json` is the template and holds no secrets. `.env` is git-ignored; `.env.example` lists what to set. Per-business Razorpay secrets are entered in the app and stored encrypted (Data Protection), never in configuration.
 
 ## Build phases
 
-See STACK-DOTNET-ANGULAR.md §8. **Done: Phases 0–5** (foundation, onboarding, availability + public booking, owner dashboard, payments, reminders). Next: Phase 6 (polish all six themes, `/demo/:trade` pages, landing page and pricing, accessibility and responsiveness audit).
+See STACK-DOTNET-ANGULAR.md §8. **Done: Phases 0–6** (foundation, onboarding, availability + public booking, owner dashboard, payments, reminders, themes + demo/landing/pricing pages). Next: Phase 7 (packages, reviews, analytics, SaaS subscription billing, super admin).

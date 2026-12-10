@@ -1,5 +1,7 @@
 import { ALL_THEMES, BRAND_THEME, THEME_REGISTRY, getTheme, isTradeId } from './registry';
 import { TRADE_IDS, ThemeVocab } from './types';
+import { contrast, inkFor } from '../core/theme/color';
+import { resolveTokens } from '../core/theme/theme.service';
 
 const HEX = /^#[0-9a-f]{6}$/i;
 
@@ -63,5 +65,35 @@ describe('theme registry', () => {
     expect(getTheme(null)).toBe(BRAND_THEME);
     expect(isTradeId('pet')).toBe(true);
     expect(isTradeId('brand')).toBe(false);
+  });
+
+  it.each([...TRADE_IDS, 'brand'].map((id) => [id] as [string]))('%s theme meets WCAG AA contrast', (id) => {
+    const t = id === 'brand' ? BRAND_THEME.tokens : THEME_REGISTRY[id as keyof typeof THEME_REGISTRY].tokens;
+    expect(contrast(t.primaryFg, t.primary), 'button text on primary').toBeGreaterThanOrEqual(4.5);
+    expect(contrast(t.text, t.surface), 'text on surface').toBeGreaterThanOrEqual(7);
+    expect(contrast(t.text, t.surfaceAlt), 'text on cards').toBeGreaterThanOrEqual(7);
+    expect(contrast(t.muted, t.surface), 'muted on surface').toBeGreaterThanOrEqual(4.5);
+    expect(contrast(t.muted, t.surfaceAlt), 'muted on cards').toBeGreaterThanOrEqual(4.5);
+    const ink = inkFor(t.primary, [t.surface, t.surfaceAlt], t.text);
+    expect(contrast(ink, t.surface), 'primary ink on surface').toBeGreaterThanOrEqual(4.5);
+  });
+
+  it.each(TRADE_IDS.flatMap((id) => [[id, 'light'], [id, 'dark']] as const))('%s in %s mode stays readable', (id, appearance) => {
+    const t = resolveTokens(THEME_REGISTRY[id].tokens, { appearance });
+    expect(t.dark).toBe(appearance === 'dark');
+    expect(contrast(t.primaryFg, t.primary), 'button text on primary').toBeGreaterThanOrEqual(4.5);
+    expect(contrast(t.text, t.surfaceAlt), 'text on cards').toBeGreaterThanOrEqual(7);
+    expect(contrast(t.muted, t.surface), 'muted on surface').toBeGreaterThanOrEqual(4.5);
+    expect(contrast(t.muted, t.surfaceAlt), 'muted on cards').toBeGreaterThanOrEqual(4.5);
+    expect(contrast(t.primaryInk, t.surface), 'primary ink on surface').toBeGreaterThanOrEqual(4.5);
+    expect(contrast(t.primaryInk, t.surfaceAlt), 'primary ink on cards').toBeGreaterThanOrEqual(4.5);
+    expect(contrast('#FFFFFF', t.primaryDeep), 'white on hero wash').toBeGreaterThanOrEqual(4.5);
+  });
+
+  it('derives a readable foreground for an owner brand colour', () => {
+    const t = resolveTokens(THEME_REGISTRY.salon.tokens, { primary: '#FDE047' });
+    expect(t.primary).toBe('#FDE047');
+    expect(contrast(t.primaryFg, t.primary)).toBeGreaterThanOrEqual(4.5);
+    expect(contrast(t.primaryInk, t.surface)).toBeGreaterThanOrEqual(4.5);
   });
 });

@@ -34,7 +34,7 @@ const SCAN_LIMIT = 21;
         </div>
       } @else if (!loading() && !slots().length) {
         <div class="card flex flex-col items-center gap-3 px-6 py-8 text-center">
-          <span class="grid size-12 place-items-center rounded-full bg-primary/10 text-primary"><be-icon name="calendar-x" [size]="22" /></span>
+          <span class="grid size-12 place-items-center rounded-full bg-primary/10 text-primary-ink"><be-icon name="calendar-x" [size]="22" /></span>
           <div>
             <p class="font-semibold">No free times on {{ dayLabel() }}</p>
             <p class="mt-1 text-sm text-muted">

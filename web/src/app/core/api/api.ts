@@ -61,6 +61,9 @@ import {
   ReminderSummaryDto,
   TestEmailResultDto,
   UpdateReminderSettingsRequest,
+  DemoBusinessDto,
+  ThemeSettingsDto,
+  ThemeSettingsUpdate,
 } from './models';
 
 const base = `${environment.apiBaseUrl}/api`;
@@ -160,6 +163,13 @@ export class SettingsApi {
   updateProfile(body: BusinessProfileUpdate): Observable<BusinessProfileDto> {
     return this.http.put<BusinessProfileDto>(`${base}/settings/profile`, body);
   }
+  getTheme(): Observable<ThemeSettingsDto> {
+    return this.http.get<ThemeSettingsDto>(`${base}/settings/theme`);
+  }
+  /** Owner only. */
+  updateTheme(body: ThemeSettingsUpdate): Observable<ThemeSettingsDto> {
+    return this.http.put<ThemeSettingsDto>(`${base}/settings/theme`, body);
+  }
   getHours(): Observable<HoursRangeDto[]> {
     return this.http.get<HoursRangeDto[]>(`${base}/settings/hours`);
   }
@@ -200,6 +210,10 @@ export class SettingsApi {
 export class PublicApi {
   private readonly http = inject(HttpClient);
 
+  /** Live demo businesses for /demo/:trade (empty when the server has none configured). */
+  demos(): Observable<DemoBusinessDto[]> {
+    return this.http.get<DemoBusinessDto[]>(`${base}/public/demos`);
+  }
   business(slug: string): Observable<PublicBusinessDto> {
     return this.http.get<PublicBusinessDto>(`${base}/public/b/${encodeURIComponent(slug)}`);
   }

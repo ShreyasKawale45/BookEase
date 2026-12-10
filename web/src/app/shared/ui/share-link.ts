@@ -17,7 +17,7 @@ import { QrCode } from './qr-code';
         <h3 class="font-display text-lg font-bold text-text">{{ title() }}</h3>
         <p class="mt-1 text-sm text-muted">{{ message() }}</p>
         <div class="mt-4 flex items-center gap-2 rounded-theme-sm border border-border bg-surface px-3 py-2.5">
-          <be-icon name="link" [size]="16" class="text-primary" />
+          <be-icon name="link" [size]="16" class="text-primary-ink" />
           <span class="min-w-0 flex-1 truncate text-sm font-medium text-text" [title]="url()">{{ displayUrl() }}</span>
           <button type="button" beBtn variant="secondary" size="sm" (click)="copy()">
             <be-icon [name]="copied() ? 'check' : 'copy'" [size]="16" />

@@ -16,7 +16,7 @@ import { PublicBusinessService } from './public-business.service';
       @case ('ready') {
         <div class="flex-1"><router-outlet /></div>
         <footer class="px-4 pt-6 pb-28 text-center text-xs text-muted md:pb-8">
-          Online booking by <a routerLink="/" class="font-semibold text-text hover:text-primary">BookEase</a>
+          Online booking by <a routerLink="/" class="font-semibold text-text hover:text-primary-ink">BookEase</a>
         </footer>
       }
       @case ('notFound') {

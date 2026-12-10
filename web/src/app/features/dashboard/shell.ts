@@ -5,6 +5,7 @@ import { filter } from 'rxjs';
 import { AuthService } from '../../core/auth/auth.service';
 import { TenantService } from '../../core/tenant/tenant.service';
 import { ThemeService } from '../../core/theme/theme.service';
+import { parseThemeOverrides } from '../../core/theme/theme-overrides';
 import { VocabPipe } from '../../core/theme/vocab.pipe';
 import { VocabKey } from '../../themes/types';
 import { Avatar } from '../../shared/ui/avatar';
@@ -50,7 +51,7 @@ const NAV: NavItem[] = [
         >
           <be-icon name="menu" [size]="22" />
         </button>
-        <span class="truncate font-display text-base font-bold text-primary">{{ business()?.name }}</span>
+        <span class="truncate font-display text-base font-bold text-primary-ink">{{ business()?.name }}</span>
         <be-avatar [name]="auth.user()?.fullName ?? ''" [size]="36" />
       </header>
 
@@ -68,7 +69,7 @@ const NAV: NavItem[] = [
       >
         <div class="flex items-center justify-between px-6 pt-7 pb-6">
           <div class="min-w-0">
-            <a routerLink="/app" class="block truncate font-display text-lg font-bold text-primary">{{ business()?.name }}</a>
+            <a routerLink="/app" class="block truncate font-display text-lg font-bold text-primary-ink">{{ business()?.name }}</a>
             <p class="mt-0.5 truncate text-xs text-muted">{{ tradeLabel() }}{{ business()?.city ? ' · ' + business()?.city : '' }}</p>
           </div>
           <button type="button" class="grid size-10 place-items-center rounded-lg text-muted hover:text-text lg:hidden" (click)="mobileOpen.set(false)" aria-label="Close menu">
@@ -80,7 +81,7 @@ const NAV: NavItem[] = [
           @for (item of nav; track item.path) {
             <a
               [routerLink]="item.path"
-              routerLinkActive="!bg-primary/12 !text-primary font-semibold"
+              routerLinkActive="!bg-primary/12 !text-primary-ink font-semibold"
               [routerLinkActiveOptions]="{ exact: !!item.exact }"
               class="group flex h-11 items-center gap-3 rounded-theme-sm px-3 text-sm font-medium text-muted transition-colors hover:bg-primary/6 hover:text-text"
               (click)="mobileOpen.set(false)"
@@ -133,9 +134,9 @@ export class DashboardShell implements OnDestroy {
   protected readonly mobileOpen = signal(false);
 
   constructor() {
-    // Re-apply whenever the business (trade) changes.
+    // Re-apply whenever the business (trade, brand colour, appearance) changes.
     effect(() => {
-      this.themeService.apply(this.tenant.theme());
+      this.themeService.apply(this.tenant.theme(), undefined, parseThemeOverrides(this.business()?.themeOverrides));
     });
     inject(Router)
       .events.pipe(

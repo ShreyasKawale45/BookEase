@@ -40,7 +40,7 @@ const INLINE_KEYS = ['onlineMethods', 'acceptCod', 'requireDeposit'];
         <div class="grid gap-3">
           <div class="flex items-center justify-between gap-4 rounded-theme-sm border border-border px-4 py-3">
             <span class="flex items-center gap-3">
-              <span class="grid size-9 place-items-center rounded-full bg-primary/10 text-primary"><be-icon name="banknote" [size]="17" /></span>
+              <span class="grid size-9 place-items-center rounded-full bg-primary/10 text-primary-ink"><be-icon name="banknote" [size]="17" /></span>
               <span>
                 <span id="pm-cod" class="block text-sm font-semibold">Pay at venue</span>
                 <span class="block text-xs text-muted">Book now, pay when they arrive. You tap “Mark paid”.</span>
@@ -60,7 +60,7 @@ const INLINE_KEYS = ['onlineMethods', 'acceptCod', 'requireDeposit'];
                 @let needsGateway = m !== 'upi' && !gatewayReady();
                 <div class="flex items-center justify-between gap-3 py-1.5" [class.opacity-60]="needsGateway && !ctl.value">
                   <span class="flex items-center gap-2.5">
-                    <be-icon [name]="meta[m].icon" [size]="17" class="text-primary" />
+                    <be-icon [name]="meta[m].icon" [size]="17" class="text-primary-ink" />
                     <span>
                       <span [id]="'pm-' + m" class="block text-sm font-semibold">{{ meta[m].label }}</span>
                       <span class="block text-[11px] text-muted">{{ m === 'upi' && !gatewayReady() ? 'To your UPI ID, you confirm receipt' : needsGateway ? 'Needs Razorpay' : 'Via Razorpay' }}</span>

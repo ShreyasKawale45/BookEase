@@ -93,7 +93,11 @@ export interface ThemeOverrides {
   primary?: string;
   primaryFg?: string;
   accent?: string;
+  /** Light/dark choice; absent or 'auto' keeps the trade default (car detailing is dark). */
+  appearance?: ThemeAppearance;
 }
+
+export type ThemeAppearance = 'auto' | 'light' | 'dark';
 
 /** Any theme ThemeService can apply: one of the six trades, or the neutral BookEase brand theme. */
 export type ThemeId = TradeId | 'brand';

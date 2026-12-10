@@ -3,6 +3,8 @@ using BookEase.Application.Features.Payments;
 using BookEase.Infrastructure.Payments;
 using Hangfire;
 using BookEase.Application.Features.Notifications;
+using BookEase.Application.Features.Public;
+using Microsoft.Extensions.Options;
 using BookEase.Infrastructure.Email;
 using Hangfire.SqlServer;
 using Microsoft.AspNetCore.DataProtection;
@@ -62,6 +64,12 @@ public static class DependencyInjection
 
         // Payments: provider adapters, Razorpay REST client, secrets encrypted with Data Protection.
         services.AddOptions<PaymentOptions>().Bind(config.GetSection(PaymentOptions.Section));
+        // Demo businesses default to the seeded ones when demo seed data is on.
+        services.AddOptions<DemoOptions>().Bind(config.GetSection(DemoOptions.Section))
+            .PostConfigure<IOptions<SeedOptions>>((demo, seed) =>
+            {
+                if (demo.Slugs.Count == 0 && seed.Value.Enabled) demo.Slugs = DemoData.All.Select(b => b.Slug).ToList();
+            });
         services.AddOptions<NotificationOptions>().Bind(config.GetSection(NotificationOptions.Section));
         services.AddOptions<EmailOptions>().Bind(config.GetSection(EmailOptions.Section));
         if (config.GetSection(EmailOptions.Section).Get<EmailOptions>()?.UsesSmtp == true)

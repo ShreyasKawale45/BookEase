@@ -6,7 +6,7 @@
  * `ng build` flags every mismatch. Do not hand-edit api.generated.ts.
  */
 import type * as Api from './api.generated';
-import type { TradeId } from '../../themes/types';
+import type { ThemeAppearance, TradeId } from '../../themes/types';
 
 export type Trade = Api.Trade;
 export type DepositType = Api.DepositType;
@@ -37,6 +37,11 @@ export type StaffUpsert = Api.StaffUpsertRequest;
 
 // ---------- Settings ----------
 export type BusinessProfileDto = Api.BusinessProfileDto;
+/** Owner theme overrides. appearance: 'auto' | 'light' | 'dark'. Null colour = the trade theme's own. */
+export type ThemeSettingsDto = Omit<Api.ThemeSettingsDto, 'appearance'> & { appearance: ThemeAppearance };
+export type ThemeSettingsUpdate = { primary: string | null; accent: string | null; appearance: ThemeAppearance };
+/** A live demo business for /demo/:trade. */
+export type DemoBusinessDto = Api.DemoBusinessDto;
 export type BusinessProfileUpdate = Api.UpdateProfileCommand;
 export type UpdateBusinessHoursRequest = Api.SetBusinessHoursCommand;
 

@@ -152,6 +152,7 @@ export interface BusinessSummaryDto {
     city: string | null;
     timeZoneId: string;
     currency: string;
+    themeOverrides: string | null;
 }
 
 export interface CancelBookingRequest {
@@ -269,6 +270,13 @@ export interface DashboardSummaryDto {
     timeline: BookingListItemDto[];
     nextUp: BookingListItemDto[];
     stats: DashboardStatsDto;
+}
+
+export interface DemoBusinessDto {
+    trade: Trade;
+    slug: string;
+    name: string;
+    city: string | null;
 }
 
 export type DepositType = "none" | "fixed" | "percent";
@@ -434,6 +442,7 @@ export interface PublicBookingBusinessDto {
     city: string | null;
     timeZoneId: string;
     currency: string;
+    themeOverrides: string | null;
 }
 
 export interface PublicBookingDto {
@@ -698,6 +707,13 @@ export interface TestEmailResultDto {
     delivery: EmailDeliveryInfo;
 }
 
+export interface ThemeSettingsDto {
+    trade: Trade;
+    primary: string | null;
+    accent: string | null;
+    appearance: string;
+}
+
 export interface TodayDto {
     total: number;
     completed: number;
@@ -761,6 +777,12 @@ export interface UpdateReminderSettingsCommand {
     ownerDailySummary: boolean;
     dailySummaryHour: number;
     template: string | null;
+}
+
+export interface UpdateThemeSettingsCommand {
+    primary: string | null;
+    accent: string | null;
+    appearance: string | null;
 }
 
 export interface UpiInstructionsDto {

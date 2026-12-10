@@ -184,7 +184,7 @@ const BAR_COLORS = ['var(--primary)', '#10b981', '#f59e0b', '#6366f1', '#ec4899'
             @for (d of summary()!.toCollect; track d.bookingId) {
               <li class="flex items-center gap-3 px-5 py-3">
                 <button type="button" class="min-w-0 flex-1 text-left" (click)="openBooking(d.bookingId)">
-                  <p class="truncate text-sm font-semibold hover:text-primary">{{ d.clientName }} <span class="font-normal text-muted">· {{ d.serviceName }}</span></p>
+                  <p class="truncate text-sm font-semibold hover:text-primary-ink">{{ d.clientName }} <span class="font-normal text-muted">· {{ d.serviceName }}</span></p>
                   <p class="text-xs text-muted">{{ d.startAt | zoned: 'dateTime' }} · {{ d.ref }}@if (d.paid > 0) { · {{ d.paid | money: currency() }} paid }</p>
                 </button>
                 <span class="text-sm font-bold tabular-nums">{{ d.due | money: currency() }}</span>
@@ -211,7 +211,7 @@ const BAR_COLORS = ['var(--primary)', '#10b981', '#f59e0b', '#6366f1', '#ec4899'
             @for (p of summary()!.awaitingConfirmation; track p.id) {
               <li class="flex items-center gap-3 px-5 py-3">
                 <button type="button" class="min-w-0 flex-1 text-left" (click)="openBooking(p.bookingId)">
-                  <p class="truncate text-sm font-semibold hover:text-primary">{{ p.clientName }} <span class="font-normal text-muted">· {{ p.bookingRef }}</span></p>
+                  <p class="truncate text-sm font-semibold hover:text-primary-ink">{{ p.clientName }} <span class="font-normal text-muted">· {{ p.bookingRef }}</span></p>
                   <p class="text-xs text-muted">
                     {{ p.createdAt | zoned: 'dateTime' }}
                     @if (p.reference) { · UTR <span class="font-mono">{{ p.reference }}</span> } @else { · no UTR yet }
@@ -256,7 +256,7 @@ const BAR_COLORS = ['var(--primary)', '#10b981', '#f59e0b', '#6366f1', '#ec4899'
             <button
               type="button"
               class="h-8 rounded-full border px-3 text-xs font-semibold transition"
-              [class]="on ? 'border-primary bg-primary/10 text-primary' : 'border-border text-muted hover:text-text'"
+              [class]="on ? 'border-primary bg-primary/10 text-primary-ink' : 'border-border text-muted hover:text-text'"
               [attr.aria-pressed]="on"
               (click)="toggleStatus(s)"
             >

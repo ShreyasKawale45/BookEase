@@ -1,0 +1,60 @@
+/* Shared styles for the marketing pages. All colours come from the theme CSS variables. */
+
+.feature {
+  padding: 1.5rem;
+  transition: transform 200ms ease, box-shadow 200ms ease;
+}
+.feature:hover {
+  transform: translateY(-2px);
+}
+
+.feature-icon {
+  display: inline-grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  border-radius: calc(var(--radius) * 0.6);
+  background: color-mix(in oklab, var(--primary) 12%, transparent);
+  color: var(--primary-ink);
+}
+
+/* Closing call-to-action band: primary background, primary-fg text (contrast checked per theme). */
+.cta-band {
+  background:
+    radial-gradient(80% 120% at 100% 0%, color-mix(in oklab, var(--accent) 40%, transparent), transparent 60%),
+    radial-gradient(60% 100% at 0% 100%, color-mix(in oklab, var(--primary) 60%, black 40%), transparent 70%),
+    var(--primary);
+}
+
+.cta-primary,
+.cta-secondary {
+  display: inline-flex;
+  min-height: 3rem;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  padding: 0 1.5rem;
+  border-radius: calc(var(--radius) * 0.6);
+  font-weight: 600;
+  transition: transform 150ms ease, background-color 150ms ease, box-shadow 150ms ease;
+}
+.cta-primary {
+  background: var(--surface-alt);
+  color: var(--text);
+  box-shadow: 0 8px 24px -12px rgb(0 0 0 / 0.45);
+}
+.cta-primary:hover {
+  transform: translateY(-1px);
+}
+.cta-secondary {
+  border: 1px solid color-mix(in oklab, var(--primary-fg) 45%, transparent);
+  color: var(--primary-fg);
+}
+.cta-secondary:hover {
+  background: color-mix(in oklab, var(--primary-fg) 10%, transparent);
+}
+.cta-primary:focus-visible,
+.cta-secondary:focus-visible {
+  outline: 2px solid var(--primary-fg);
+  outline-offset: 3px;
+}

@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, computed, effect, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { Router } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import { catchError, debounceTime, distinctUntilChanged, filter, map, of, switchMap, tap } from 'rxjs';
 import { OnboardingApi } from '../../core/api/api';
 import { CreateBusinessRequest, HoursRangeDto, SlugCheckResponse } from '../../core/api/models';
@@ -13,7 +13,7 @@ import { VocabPipe } from '../../core/theme/vocab.pipe';
 import { ToastService } from '../../core/toast/toast.service';
 import { CURRENCIES, DEFAULT_HOURS, allTimezones, validateRanges } from '../../core/util/hours';
 import { SLUG_MAX, SLUG_PATTERN, slugify } from '../../core/util/slugify';
-import { ALL_THEMES, THEME_REGISTRY } from '../../themes/registry';
+import { ALL_THEMES, THEME_REGISTRY, isTradeId } from '../../themes/registry';
 import { TradeId } from '../../themes/types';
 import { Button } from '../../shared/ui/button';
 import { Field } from '../../shared/ui/field';
@@ -47,6 +47,7 @@ export class Onboarding implements OnInit {
   private readonly themeService = inject(ThemeService);
   private readonly toast = inject(ToastService);
   private readonly router = inject(Router);
+  private readonly route = inject(ActivatedRoute);
   private readonly destroyRef = inject(DestroyRef);
 
   protected readonly steps = STEPS;
@@ -108,6 +109,8 @@ export class Onboarding implements OnInit {
 
   ngOnInit(): void {
     this.themeService.reset();
+    const preset = this.route.snapshot.queryParamMap.get('trade');
+    if (isTradeId(preset)) this.selectTrade(preset);
 
     this.details.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => this.formTick.update((n) => n + 1));
 

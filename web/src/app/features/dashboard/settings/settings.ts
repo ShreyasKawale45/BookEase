@@ -4,11 +4,12 @@ import { PageHeader } from '../../../shared/ui/page-header';
 
 const TABS = [
   { path: 'profile', label: 'Business profile' },
+  { path: 'theme', label: 'Theme & branding' },
   { path: 'hours', label: 'Opening hours' },
   { path: 'payments', label: 'Payments & policies' },
 ];
 
-/** Settings with tabbed sub-pages (theme, payments, policies arrive in later phases). */
+/** Settings with tabbed sub-pages. */
 @Component({
   selector: 'be-settings-layout',
   imports: [RouterOutlet, RouterLink, RouterLinkActive, PageHeader],
@@ -19,7 +20,7 @@ const TABS = [
       @for (t of tabs; track t.path) {
         <a
           [routerLink]="t.path"
-          routerLinkActive="!border-primary !text-primary"
+          routerLinkActive="!border-primary !text-primary-ink"
           class="-mb-px flex h-11 items-center border-b-2 border-transparent px-4 text-sm font-semibold whitespace-nowrap text-muted transition hover:text-text"
           >{{ t.label }}</a
         >

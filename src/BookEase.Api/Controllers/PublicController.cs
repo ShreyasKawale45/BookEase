@@ -17,6 +17,10 @@ namespace BookEase.Api.Controllers;
 [Produces("application/json")]
 public sealed class PublicController(ISender sender) : ControllerBase
 {
+    /// <summary>Live demo businesses for /demo/:trade (empty when none are configured).</summary>
+    [HttpGet("demos")]
+    public Task<IReadOnlyList<DemoBusinessDto>> Demos(CancellationToken ct) => sender.Send(new GetDemoBusinessesQuery(), ct);
+
     [HttpGet("b/{slug}")]
     public Task<PublicBusinessDto> Business(string slug, CancellationToken ct) => sender.Send(new GetPublicBusinessQuery(slug), ct);
 

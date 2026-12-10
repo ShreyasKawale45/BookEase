@@ -20,7 +20,7 @@ export type ChipTone = 'neutral' | 'primary' | 'accent' | 'success' | 'warning' 
 
 const TONES: Record<ChipTone, string> = {
   neutral: 'bg-muted/12 text-muted',
-  primary: 'bg-primary/12 text-primary',
+  primary: 'bg-primary/12 text-primary-ink',
   accent: 'bg-accent/20 text-text',
   success: 'bg-emerald-500/12 text-emerald-700 dark:text-emerald-300',
   warning: 'bg-amber-500/15 text-amber-700 dark:text-amber-300',

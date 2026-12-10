@@ -30,7 +30,7 @@ const PRESETS: Preset[] = [
         @for (p of presets; track p.label) {
           <button
             type="button"
-            class="h-9 rounded-full border border-border bg-surface-alt px-3.5 text-xs font-semibold text-text transition hover:border-primary/50 hover:text-primary"
+            class="h-9 rounded-full border border-border bg-surface-alt px-3.5 text-xs font-semibold text-text transition hover:border-primary/50 hover:text-primary-ink"
             (click)="ranges.set(p.ranges)"
           >
             {{ p.label }}
@@ -87,7 +87,7 @@ const PRESETS: Preset[] = [
               }
               <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
                 @if (multi()) {
-                  <button type="button" class="text-xs font-semibold text-primary hover:underline" (click)="addRange(day.value)">
+                  <button type="button" class="text-xs font-semibold text-primary-ink hover:underline" (click)="addRange(day.value)">
                     + Add break / second shift
                   </button>
                 }

@@ -1,7 +1,7 @@
 namespace BookEase.IntegrationTests;
 
 // Minimal client-side shapes of the API contract.
-public sealed record BusinessSummary(Guid Id, string Name, string Slug, string Trade);
+public sealed record BusinessSummary(Guid Id, string Name, string Slug, string Trade, string? ThemeOverrides = null);
 public sealed record Me(Guid Id, string FullName, string Email, List<string> Roles, BusinessSummary? Business);
 public sealed record Auth(string AccessToken, DateTimeOffset ExpiresAt, Me User);
 public sealed record Hours(int Weekday, string Start, string End);

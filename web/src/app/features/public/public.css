@@ -3,7 +3,7 @@
 .hero-wash {
   background:
     radial-gradient(120% 80% at 85% 0%, color-mix(in oklab, var(--accent) 55%, transparent) 0%, transparent 55%),
-    linear-gradient(160deg, color-mix(in oklab, var(--primary) 92%, black) 0%, color-mix(in oklab, var(--primary) 60%, black) 100%);
+    linear-gradient(160deg, var(--primary-deep) 0%, color-mix(in oklab, var(--primary-deep) 70%, black) 100%);
 }
 .hero-wash.has-cover {
   background: linear-gradient(180deg, rgb(0 0 0 / 0.1) 0%, rgb(0 0 0 / 0.35) 45%, rgb(0 0 0 / 0.78) 100%);

@@ -60,7 +60,7 @@ interface StatCard {
           <be-card class="fade-up" [style.animation-delay.ms]="i * 50">
             <div class="flex items-start justify-between gap-2">
               <p class="text-xs font-medium text-muted">{{ s.label }}</p>
-              <span class="grid size-8 shrink-0 place-items-center rounded-lg bg-primary/10 text-primary"><be-icon [name]="s.icon" [size]="16" /></span>
+              <span class="grid size-8 shrink-0 place-items-center rounded-lg bg-primary/10 text-primary-ink"><be-icon [name]="s.icon" [size]="16" /></span>
             </div>
             <p class="mt-3 font-display text-[clamp(1.25rem,2.4vw,1.875rem)] leading-tight font-bold break-words text-text" [attr.title]="s.title">{{ s.value }}</p>
             <p class="mt-1.5 flex flex-wrap items-center gap-x-1 text-[11px] font-semibold"
@@ -105,7 +105,7 @@ interface StatCard {
               </p>
             }
           </div>
-          <a routerLink="/app/calendar" class="shrink-0 text-xs font-semibold text-primary hover:underline">Open calendar</a>
+          <a routerLink="/app/calendar" class="shrink-0 text-xs font-semibold text-primary-ink hover:underline">Open calendar</a>
         </div>
 
         @if (summary(); as s) {
@@ -146,7 +146,7 @@ interface StatCard {
             </ol>
           } @else {
             <div class="mt-6 flex flex-col items-center py-8 text-center">
-              <span class="grid size-12 place-items-center rounded-2xl bg-primary/10 text-primary"><be-icon name="calendar" [size]="22" /></span>
+              <span class="grid size-12 place-items-center rounded-2xl bg-primary/10 text-primary-ink"><be-icon name="calendar" [size]="22" /></span>
               <p class="mt-3 text-sm font-semibold text-text">Nothing booked today</p>
               <p class="mt-1 max-w-sm text-xs text-muted">Share your booking link or add a {{ 'booking' | vocab: 'singular' : 'lower' }} yourself.</p>
               <button type="button" beBtn size="sm" variant="secondary" class="mt-4" (click)="newBooking()"><be-icon name="plus" [size]="16" /> New {{ 'booking' | vocab: 'singular' : 'lower' }}</button>
@@ -177,7 +177,7 @@ interface StatCard {
         <be-card>
           <div class="flex items-center justify-between">
             <h2 class="font-display text-base font-bold text-text">Next up</h2>
-            <a routerLink="/app/bookings" class="text-xs font-semibold text-primary hover:underline">All {{ 'booking' | vocab: 'plural' : 'lower' }}</a>
+            <a routerLink="/app/bookings" class="text-xs font-semibold text-primary-ink hover:underline">All {{ 'booking' | vocab: 'plural' : 'lower' }}</a>
           </div>
           @if (summary(); as s) {
             <ul class="mt-3 divide-y divide-border">

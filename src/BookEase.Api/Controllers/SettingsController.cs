@@ -22,6 +22,14 @@ public sealed class SettingsController(ISender sender) : ControllerBase
     [Authorize(Policy = Policies.Owner)]
     public Task<BusinessProfileDto> UpdateProfile(UpdateProfileCommand body, CancellationToken ct) => sender.Send(body, ct);
 
+    [HttpGet("theme")]
+    public Task<ThemeSettingsDto> GetTheme(CancellationToken ct) => sender.Send(new GetThemeSettingsQuery(), ct);
+
+    /// <summary>Brand colour, accent and light/dark appearance on top of the trade theme.</summary>
+    [HttpPut("theme")]
+    [Authorize(Policy = Policies.Owner)]
+    public Task<ThemeSettingsDto> UpdateTheme(UpdateThemeSettingsCommand body, CancellationToken ct) => sender.Send(body, ct);
+
     [HttpGet("hours")]
     public Task<IReadOnlyList<HoursRangeDto>> GetHours(CancellationToken ct) => sender.Send(new GetBusinessHoursQuery(), ct);
 

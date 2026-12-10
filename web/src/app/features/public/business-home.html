@@ -173,18 +173,18 @@
   <!-- Hours & location -->
   <section class="grid gap-3 md:grid-cols-2" aria-label="Opening hours and location">
     <div class="card p-5">
-      <h2 class="mb-3 flex items-center gap-2 font-display text-lg font-bold"><be-icon name="clock" class="text-primary" /> Opening hours</h2>
+      <h2 class="mb-3 flex items-center gap-2 font-display text-lg font-bold"><be-icon name="clock" class="text-primary-ink" /> Opening hours</h2>
       <dl class="divide-y divide-border text-sm">
         @for (h of hours(); track h.label) {
           <div class="flex justify-between gap-4 py-2" [class.font-semibold]="h.today">
-            <dt [class.text-primary]="h.today">{{ h.label }}@if (h.today) { <span class="ml-1 text-xs font-medium text-muted">(today)</span> }</dt>
+            <dt [class.text-primary-ink]="h.today">{{ h.label }}@if (h.today) { <span class="ml-1 text-xs font-medium text-muted">(today)</span> }</dt>
             <dd class="text-right tabular-nums" [class.text-muted]="h.text === 'Closed'">{{ h.text }}</dd>
           </div>
         }
       </dl>
     </div>
     <div class="card flex flex-col p-5">
-      <h2 class="mb-3 flex items-center gap-2 font-display text-lg font-bold"><be-icon name="map-pin" class="text-primary" /> Find us</h2>
+      <h2 class="mb-3 flex items-center gap-2 font-display text-lg font-bold"><be-icon name="map-pin" class="text-primary-ink" /> Find us</h2>
       @if (biz.address || biz.city) {
         <p class="text-sm">{{ biz.address }}@if (biz.address && biz.city) {, }{{ biz.city }}</p>
       }

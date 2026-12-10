@@ -170,7 +170,7 @@ const PHONE = /^\+?[0-9][0-9 \-]{6,18}$/;
                 }
               </ul>
               @if (search().trim().length >= 2 && !searching() && !results().length) {
-                <p class="mt-2 text-xs text-muted">No match. <button type="button" class="font-semibold text-primary hover:underline" (click)="startNewFromSearch()">Add as new {{ 'client' | vocab: 'singular' : 'lower' }}</button></p>
+                <p class="mt-2 text-xs text-muted">No match. <button type="button" class="font-semibold text-primary-ink hover:underline" (click)="startNewFromSearch()">Add as new {{ 'client' | vocab: 'singular' : 'lower' }}</button></p>
               }
               @if (submitted()) {
                 <p class="mt-1.5 text-xs font-medium text-rose-600" role="alert">Choose a {{ 'client' | vocab: 'singular' : 'lower' }}</p>

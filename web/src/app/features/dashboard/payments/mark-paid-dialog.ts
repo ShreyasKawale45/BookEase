@@ -41,7 +41,7 @@ const METHODS: PaymentMethod[] = ['cash', 'upi', 'card', 'other'];
             type="button"
             role="radio"
             class="flex flex-col items-center gap-1 rounded-theme-sm border px-2 py-2.5 text-xs font-semibold transition"
-            [class]="form.controls.method.value === m ? 'border-primary bg-primary/10 text-primary' : 'border-border text-muted hover:text-text'"
+            [class]="form.controls.method.value === m ? 'border-primary bg-primary/10 text-primary-ink' : 'border-border text-muted hover:text-text'"
             [attr.aria-checked]="form.controls.method.value === m"
             (click)="form.controls.method.setValue(m)"
           >

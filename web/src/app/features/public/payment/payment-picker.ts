@@ -50,7 +50,7 @@ import { Icon } from '../../../shared/ui/icon';
     </div>
     @if (method(); as m) {
       <p class="mt-4 flex items-start gap-2 text-xs text-muted">
-        <be-icon [name]="m === 'cash' ? 'store' : 'lock'" [size]="15" class="mt-px text-primary" />
+        <be-icon [name]="m === 'cash' ? 'store' : 'lock'" [size]="15" class="mt-px text-primary-ink" />
         @if (now() > 0) {
           <span>
             You'll pay <b class="text-text">{{ money(now()) }}</b> now@if (now() < due()) {, {{ money(due() - now()) }} at the venue}.
