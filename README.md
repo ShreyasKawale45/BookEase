@@ -33,6 +33,8 @@ docker/, docker-compose.yml   SQL Server + API + web
 
 ## Run locally (LocalDB, no Docker)
 
+**Quick start (Windows):** double-click `run.cmd`, or run `run.cmd` in the project folder. It creates your JWT signing key in user-secrets the first time, installs web packages if needed, starts the API (http://localhost:5080) and the web app (http://localhost:4200) in their own windows, and opens the browser. Running it again only starts what isn't running; close a window to stop that part. The steps below do the same by hand.
+
 1. **Restore tools and set the JWT signing key** (stored in user-secrets, outside the repo):
 
    ```bash
