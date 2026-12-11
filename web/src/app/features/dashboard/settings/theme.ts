@@ -126,7 +126,7 @@ const APPEARANCES: { id: ThemeAppearance; label: string }[] = [
                 [attr.aria-invalid]="errors()['primary'] ? true : null"
                 aria-describedby="t-primary-help"
               />
-              <span id="t-primary-help" class="flex items-center gap-1.5 text-xs font-semibold" [class]="readable() ? 'text-emerald-700 dark:text-emerald-400' : 'text-amber-700 dark:text-amber-400'">
+              <span id="t-primary-help" class="flex items-center gap-1.5 text-xs font-semibold" [class]="readable() ? 'text-emerald-700 dark:text-emerald-400' : 'text-amber-800 dark:text-amber-400'">
                 <be-icon [name]="readable() ? 'check-circle' : 'alert-circle'" [size]="14" />
                 Button text {{ tokens().primaryFg === '#FFFFFF' ? 'white' : 'dark' }} · {{ ratio() }}:1 {{ readable() ? 'readable' : 'low contrast' }}
               </span>

@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
+import { HEX_COLOR, readableOn } from '../../core/theme/color';
 
 /** Initials avatar (or photo) tinted with the staff colour. */
 @Component({
@@ -16,10 +17,11 @@ import { ChangeDetectionStrategy, Component, computed, input } from '@angular/co
       />
     } @else {
       <span
-        class="grid place-items-center rounded-full font-semibold text-white ring-2 ring-surface-alt"
+        class="grid place-items-center rounded-full font-semibold ring-2 ring-surface-alt"
         [style.width.px]="size()"
         [style.height.px]="size()"
         [style.background]="color() || 'var(--primary)'"
+        [style.color]="textColor()"
         [style.font-size.px]="size() * 0.38"
         [attr.title]="name()"
         >{{ initials() }}</span
@@ -34,6 +36,12 @@ export class Avatar {
   readonly size = input(40);
 
   protected readonly initials = computed(() => initialsOf(this.name()));
+  /** White or near-black initials, whichever reads on the staff colour (amber, lime and cyan need dark text). */
+  protected readonly textColor = computed(() => avatarTextColor(this.color()));
+}
+
+export function avatarTextColor(color: string | null | undefined): string {
+  return color && HEX_COLOR.test(color) ? readableOn(color, ['#FFFFFF', '#0B0F14']) : 'var(--primary-fg)';
 }
 
 export function initialsOf(name: string): string {

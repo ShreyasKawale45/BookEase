@@ -84,7 +84,7 @@ import { StarPicker } from '../reviews/star-picker';
               aria-describedby="rv-comment-count"
             ></textarea>
           </be-field>
-          <p id="rv-comment-count" class="mt-1 text-right text-[11px] tabular-nums" [class]="commentLength() > max * 0.9 ? 'font-semibold text-amber-600' : 'text-muted'">
+          <p id="rv-comment-count" class="mt-1 text-right text-[11px] tabular-nums" [class]="commentLength() > max * 0.9 ? 'font-semibold text-amber-700' : 'text-muted'">
             {{ commentLength() }}/{{ max }}
           </p>
 

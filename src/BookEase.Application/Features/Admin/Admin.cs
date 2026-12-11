@@ -172,7 +172,7 @@ public sealed class UpdateAdminBusinessValidator : AbstractValidator<UpdateAdmin
     }
 }
 
-public sealed class UpdateAdminBusinessHandler(IAppDbContext db, ICurrentUser user, ISender sender, TimeProvider clock)
+public sealed class UpdateAdminBusinessHandler(IAppDbContext db, ICurrentUser user, ISender sender, TimeProvider clock, IBusinessStatus status)
     : IRequestHandler<UpdateAdminBusinessCommand, AdminBusinessDetailDto>
 {
     public async Task<AdminBusinessDetailDto> Handle(UpdateAdminBusinessCommand c, CancellationToken ct)
@@ -191,6 +191,7 @@ public sealed class UpdateAdminBusinessHandler(IAppDbContext db, ICurrentUser us
             b.Plan = plan;
         }
         await db.SaveChangesAsync(ct);
+        status.Forget(c.Id);
         return await sender.Send(new GetAdminBusinessQuery(b.Id), ct);
     }
 

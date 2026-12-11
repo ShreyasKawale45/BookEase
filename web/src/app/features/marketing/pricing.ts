@@ -100,7 +100,7 @@ const FAQ: FaqItem[] = [
               <ul class="mt-6 flex-1 space-y-2.5 text-sm">
                 @for (h of p.highlights; track h.text) {
                   <li class="flex gap-2.5">
-                    <be-icon name="check" [size]="18" class="mt-px text-emerald-600 dark:text-emerald-400" />
+                    <be-icon name="check" [size]="18" class="mt-px text-emerald-700 dark:text-emerald-400" />
                     <span>
                       {{ h.text }}
                       @if (h.soon) {
@@ -151,7 +151,7 @@ const FAQ: FaqItem[] = [
                     @for (v of [f.free, f.pro]; track $index) {
                       <td class="px-3 py-3.5 text-center">
                         @if (v === true) {
-                          <be-icon name="check" [size]="18" class="text-emerald-600 dark:text-emerald-400" /><span class="sr-only">Included</span>
+                          <be-icon name="check" [size]="18" class="text-emerald-700 dark:text-emerald-400" /><span class="sr-only">Included</span>
                         } @else if (v === false) {
                           <be-icon name="minus" [size]="18" class="text-muted" /><span class="sr-only">Not included</span>
                         } @else {

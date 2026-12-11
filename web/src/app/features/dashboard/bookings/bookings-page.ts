@@ -119,8 +119,8 @@ const BULK: { status: BookingStatus; label: string; icon: string }[] = [
             <thead class="border-b border-border bg-muted/5 text-left text-xs font-semibold text-muted">
               <tr>
                 <th class="w-10 py-3 pl-4"><input type="checkbox" class="size-4 accent-[var(--primary)]" [checked]="allSelected()" [indeterminate]="someSelected()" (change)="toggleAll()" aria-label="Select all on this page" /></th>
-                <th class="py-3 pr-3">
-                  <button type="button" class="inline-flex items-center gap-1 hover:text-text" (click)="toggleSort()" [attr.aria-sort]="filter().sort === 'startAsc' ? 'ascending' : filter().sort === 'startDesc' ? 'descending' : 'none'">
+                <th class="py-3 pr-3" [attr.aria-sort]="filter().sort === 'startAsc' ? 'ascending' : filter().sort === 'startDesc' ? 'descending' : 'none'">
+                  <button type="button" class="inline-flex items-center gap-1 hover:text-text" (click)="toggleSort()">
                     When <be-icon [name]="filter().sort === 'startDesc' ? 'chevron-down' : 'chevron-up'" [size]="14" />
                   </button>
                 </th>

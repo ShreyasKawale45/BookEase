@@ -19,6 +19,9 @@ public sealed class SeedOptions
     /// <summary>Password for every demo account. Demo data only — set it in appsettings.Development.json or env.</summary>
     public string? DemoPassword { get; set; }
     public string SuperAdminEmail { get; set; } = "admin@bookease.demo";
+    /// <summary>Production bootstrap: an account that already signed up with this email gets the SuperAdmin
+    /// role at startup. Works with demo seeding off and needs no password in config.</summary>
+    public string? PromoteSuperAdminEmail { get; set; }
 }
 
 /// <summary>Idempotent demo data: roles, a super admin and one business per trade with staff, hours,
@@ -38,6 +41,17 @@ public sealed partial class DemoSeeder(
                 await roles.CreateAsync(new IdentityRole<Guid>(role));
 
         var opt = options.Value;
+        if (!string.IsNullOrWhiteSpace(opt.PromoteSuperAdminEmail))
+        {
+            var existing = await users.FindByEmailAsync(opt.PromoteSuperAdminEmail.Trim());
+            if (existing is null)
+                logger.LogWarning("Seed:PromoteSuperAdminEmail {Email} has no account yet; sign up first, then restart.", opt.PromoteSuperAdminEmail);
+            else if (!await users.IsInRoleAsync(existing, Roles.SuperAdmin))
+            {
+                await users.AddToRoleAsync(existing, Roles.SuperAdmin);
+                logger.LogInformation("Granted SuperAdmin to {Email}", opt.PromoteSuperAdminEmail);
+            }
+        }
         if (!opt.Enabled) return;
         if (string.IsNullOrWhiteSpace(opt.DemoPassword))
         {

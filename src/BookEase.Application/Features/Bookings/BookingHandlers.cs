@@ -72,7 +72,9 @@ public sealed class ListBookingsHandler(IAppDbContext db) : IRequestHandler<List
         if (!string.IsNullOrWhiteSpace(q.Search))
         {
             var term = q.Search.Trim();
-            var digits = new string(term.Where(char.IsAsciiDigit).ToArray());
+            // Phone match only for phone-like input ("98200 12345", "+91-98200"): a ref such as BE-E25SPE5E
+            // must not match every phone that happens to contain "255".
+            var digits = term.Any(char.IsLetter) ? "" : new string(term.Where(char.IsAsciiDigit).ToArray());
             var upper = term.ToUpperInvariant();
             query = query.Where(b => b.Ref.Contains(upper) || b.Client.Name.Contains(term) || (digits.Length >= 3 && b.Client.Phone.Contains(digits)));
         }

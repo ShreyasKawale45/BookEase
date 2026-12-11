@@ -67,10 +67,10 @@
       </div>
 
       <!-- Reference -->
-      <button type="button" class="ref-pill mx-auto mt-6 flex items-center gap-2" (click)="copyRef()" aria-label="Copy booking reference">
+      <button type="button" class="ref-pill mx-auto mt-6 flex items-center gap-2" (click)="copyRef()">
         <span class="text-xs font-semibold tracking-wider text-muted uppercase">Ref</span>
         <span class="font-mono text-base font-bold tracking-wider">{{ b.ref }}</span>
-        <be-icon name="copy" [size]="15" class="text-muted" />
+        <be-icon name="copy" [size]="15" class="text-muted" /><span class="sr-only">, copy</span>
       </button>
 
       @if (showPaymentPanel()) {
@@ -78,7 +78,7 @@
       }
 
       <!-- Details -->
-      <section class="card mt-6 overflow-hidden" [class.opacity-70]="b.status === 'cancelled'">
+      <section class="card mt-6 overflow-hidden">
         <div class="border-b border-border bg-primary/8 p-5">
           <p class="font-display text-xl font-bold leading-snug" [class.line-through]="b.status === 'cancelled'">{{ b.serviceName }}</p>
           <p class="mt-0.5 text-sm text-muted">with {{ b.staffName }} · {{ w.duration }}</p>

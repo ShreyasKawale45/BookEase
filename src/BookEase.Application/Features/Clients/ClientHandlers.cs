@@ -46,7 +46,9 @@ internal static class ClientQueries
         if (!string.IsNullOrWhiteSpace(search))
         {
             var term = search.Trim();
-            var digits = new string(term.Where(char.IsAsciiDigit).ToArray());
+            // Phone match only for phone-like input ("98200 12345", "+91-98200"): a ref such as BE-E25SPE5E
+            // must not match every phone that happens to contain "255".
+            var digits = term.Any(char.IsLetter) ? "" : new string(term.Where(char.IsAsciiDigit).ToArray());
             rows = rows.Where(r => r.Client.Name.Contains(term) || (r.Client.Email != null && r.Client.Email.Contains(term)) ||
                                    (digits.Length >= 3 && r.Client.Phone.Contains(digits)));
         }

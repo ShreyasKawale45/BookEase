@@ -12,6 +12,7 @@ using BookEase.Infrastructure.Identity;
 using BookEase.Infrastructure.Persistence;
 using BookEase.Infrastructure.Persistence.Seed;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
@@ -44,7 +45,7 @@ builder.Services.AddControllers()
 builder.Services.AddProblemDetails(o => o.CustomizeProblemDetails = ctx =>
     ctx.ProblemDetails.Extensions["traceId"] = ctx.HttpContext.TraceIdentifier);
 builder.Services.AddExceptionHandler<ProblemDetailsExceptionHandler>();
-builder.Services.AddHealthChecks();
+builder.Services.AddHealthChecks().AddCheck<DatabaseHealthCheck>("database");
 
 // ---------- Auth ----------
 var jwt = builder.Configuration.GetSection(JwtOptions.Section).Get<JwtOptions>() ?? new JwtOptions();
@@ -67,6 +68,17 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
             ClockSkew = TimeSpan.FromSeconds(30),
             NameClaimType = AppClaims.Name,
             RoleClaimType = AppClaims.Role
+        };
+        // A token that names a business stops working as soon as the platform suspends that business.
+        o.Events = new JwtBearerEvents
+        {
+            OnTokenValidated = async ctx =>
+            {
+                var claim = ctx.Principal?.FindFirst(AppClaims.BusinessId)?.Value;
+                if (Guid.TryParse(claim, out var businessId)
+                    && !await ctx.HttpContext.RequestServices.GetRequiredService<IBusinessStatus>().IsActiveAsync(businessId, ctx.HttpContext.RequestAborted))
+                    ctx.Fail("business_suspended");
+            }
         };
     });
 
@@ -97,6 +109,22 @@ builder.Services.AddRateLimiter(o =>
     o.AddPolicy(RateLimits.Booking, http => FixedWindow(http, builder.Configuration.GetValue("RateLimiting:BookingPermitPerMinute", 10)));
 });
 
+// ---------- Reverse proxy ----------
+// Behind nginx / a load balancer the client IP and scheme arrive in X-Forwarded-* headers. Only trust them
+// when the API is reachable through the proxy alone; ForwardLimit = number of proxies you run (rightmost hops),
+// so a client can't fake its IP for rate limiting.
+var forwarded = builder.Configuration.GetValue("ForwardedHeaders:Enabled", false);
+if (forwarded)
+{
+    builder.Services.Configure<ForwardedHeadersOptions>(o =>
+    {
+        o.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
+        o.ForwardLimit = builder.Configuration.GetValue("ForwardedHeaders:ForwardLimit", 1);
+        o.KnownNetworks.Clear();
+        o.KnownProxies.Clear();
+    });
+}
+
 // ---------- Swagger ----------
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen(o =>
@@ -121,6 +149,7 @@ builder.Services.AddSwaggerGen(o =>
 
 var app = builder.Build();
 
+if (forwarded) app.UseForwardedHeaders();
 app.UseExceptionHandler();
 app.UseStatusCodePages();
 app.UseSerilogRequestLogging();

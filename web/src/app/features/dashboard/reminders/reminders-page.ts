@@ -55,7 +55,6 @@ const CHANNELS: ReminderChannel[] = ['email', 'whatsApp'];
           type="button"
           class="card group p-4 text-left transition hover:-translate-y-0.5 hover:shadow-md sm:p-5"
           (click)="jump(s.tab, s.channel)"
-          [attr.aria-label]="s.label + ': ' + s.value + '. Show in the log'"
         >
           <p class="flex items-center gap-2 text-xs font-semibold text-muted">
             <span class="grid size-7 place-items-center rounded-full" [class]="s.iconClass"><be-icon [name]="s.icon" [size]="14" /></span>
@@ -66,7 +65,7 @@ const CHANNELS: ReminderChannel[] = ['email', 'whatsApp'];
           } @else {
             <div class="mt-2 h-8 w-16 animate-pulse rounded bg-muted/15"></div>
           }
-          <p class="mt-0.5 text-[11px] text-muted">{{ s.sub }}</p>
+          <p class="mt-0.5 text-[11px] text-muted">{{ s.sub }}<span class="sr-only">. Show in the log</span></p>
         </button>
       }
     </section>
@@ -314,9 +313,9 @@ export class RemindersPage {
     const s = this.summary();
     return [
       { label: 'Queued', sub: 'Waiting to go out', icon: 'clock', iconClass: 'bg-primary/10 text-primary-ink', value: s?.scheduled ?? 0, alert: false, tab: 'queue' as LogTab, channel: null },
-      { label: 'Emails sent', sub: 'Last 7 days', icon: 'mail', iconClass: 'bg-emerald-500/12 text-emerald-600', value: s?.sentLast7Days ?? 0, alert: false, tab: 'sent' as LogTab, channel: 'email' as ReminderChannel },
+      { label: 'Emails sent', sub: 'Last 7 days', icon: 'mail', iconClass: 'bg-emerald-500/12 text-emerald-700', value: s?.sentLast7Days ?? 0, alert: false, tab: 'sent' as LogTab, channel: 'email' as ReminderChannel },
       { label: 'Failed', sub: 'Last 7 days', icon: 'alert-circle', iconClass: 'bg-rose-500/12 text-rose-600', value: s?.failedLast7Days ?? 0, alert: true, tab: 'failed' as LogTab, channel: null },
-      { label: 'WhatsApp', sub: 'Reminders you sent · 7 days', icon: 'message-circle', iconClass: 'bg-emerald-500/12 text-emerald-600', value: s?.whatsAppLast7Days ?? 0, alert: false, tab: 'sent' as LogTab, channel: 'whatsApp' as ReminderChannel },
+      { label: 'WhatsApp', sub: 'Reminders you sent · 7 days', icon: 'message-circle', iconClass: 'bg-emerald-500/12 text-emerald-700', value: s?.whatsAppLast7Days ?? 0, alert: false, tab: 'sent' as LogTab, channel: 'whatsApp' as ReminderChannel },
     ];
   });
 
@@ -458,7 +457,7 @@ export class RemindersPage {
   }
 
   protected channelClass(m: ReminderLogItemDto): string {
-    return m.channel === 'whatsApp' ? 'bg-emerald-500/12 text-emerald-600' : 'bg-primary/10 text-primary-ink';
+    return m.channel === 'whatsApp' ? 'bg-emerald-500/12 text-emerald-700' : 'bg-primary/10 text-primary-ink';
   }
 
   protected retry(m: ReminderLogItemDto): void {

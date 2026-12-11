@@ -1,0 +1,10 @@
+# TLS + HTTP/2/3 in front of the web container. Caddy gets and renews a Let's Encrypt certificate
+# for SITE_DOMAIN automatically (ports 80 and 443 must reach this machine, DNS A/AAAA record set).
+{$SITE_DOMAIN} {
+	encode zstd gzip
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		-Server
+	}
+	reverse_proxy web:80
+}

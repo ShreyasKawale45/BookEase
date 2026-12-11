@@ -164,11 +164,11 @@ import {
         <nav class="mt-4 flex items-center justify-between gap-3 text-sm" aria-label="Pagination">
           <p class="text-muted" aria-live="polite">{{ range() }}</p>
           <div class="flex gap-2">
-            <button type="button" beBtn variant="outline" [disabled]="p.page <= 1" (click)="patch({ page: p.page - 1 })" aria-label="Previous page">
-              <be-icon name="chevron-left" [size]="16" /> Prev
+            <button type="button" beBtn variant="outline" [disabled]="p.page <= 1" (click)="patch({ page: p.page - 1 })">
+              <be-icon name="chevron-left" [size]="16" /> Previous<span class="sr-only"> page</span>
             </button>
-            <button type="button" beBtn variant="outline" [disabled]="!hasNext(p)" (click)="patch({ page: p.page + 1 })" aria-label="Next page">
-              Next <be-icon name="chevron-right" [size]="16" />
+            <button type="button" beBtn variant="outline" [disabled]="!hasNext(p)" (click)="patch({ page: p.page + 1 })">
+              Next<span class="sr-only"> page</span> <be-icon name="chevron-right" [size]="16" />
             </button>
           </div>
         </nav>

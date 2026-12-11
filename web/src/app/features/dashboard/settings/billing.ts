@@ -100,7 +100,7 @@ const INTERVALS: { id: BillingInterval; label: string }[] = [
               }
               @case ('granted') {
                 <p class="mt-5 flex items-center gap-2 text-sm text-text">
-                  <be-icon name="check-circle" [size]="17" class="text-emerald-600 dark:text-emerald-400" />
+                  <be-icon name="check-circle" [size]="17" class="text-emerald-700 dark:text-emerald-400" />
                   Pro is active for {{ businessName() }}. There's nothing to pay here.
                 </p>
               }

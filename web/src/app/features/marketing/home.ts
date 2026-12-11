@@ -73,7 +73,7 @@ const FAQ: FaqItem[] = [
             </div>
             <ul class="mt-6 flex flex-wrap justify-center gap-x-5 gap-y-2 text-sm text-muted lg:justify-start">
               @for (p of promises; track p) {
-                <li class="flex items-center gap-1.5"><be-icon name="check" [size]="16" class="text-emerald-600" /> {{ p }}</li>
+                <li class="flex items-center gap-1.5"><be-icon name="check" [size]="16" class="text-emerald-700" /> {{ p }}</li>
               }
             </ul>
           </div>
@@ -198,7 +198,7 @@ const FAQ: FaqItem[] = [
           <ol class="mt-12 grid gap-4 md:grid-cols-3">
             @for (s of steps; track s.title; let i = $index) {
               <li class="card relative p-6">
-                <span class="font-display text-5xl font-extrabold text-primary-ink/25" aria-hidden="true">0{{ i + 1 }}</span>
+                <span class="font-display text-5xl font-extrabold text-primary-ink/75" aria-hidden="true">0{{ i + 1 }}</span>
                 <h3 class="mt-2 flex items-center gap-2 font-display text-lg font-bold">
                   <be-icon [name]="s.icon" [size]="18" class="text-primary-ink" /> {{ s.title }}
                 </h3>
@@ -264,7 +264,7 @@ const FAQ: FaqItem[] = [
               <p class="mt-4 font-display text-4xl font-extrabold">{{ money(free.price.monthly) }}<span class="text-base font-semibold text-muted"> forever</span></p>
               <ul class="mt-4 space-y-2 text-sm">
                 @for (h of free.highlights.slice(0, 3); track h.text) {
-                  <li class="flex gap-2"><be-icon name="check" [size]="16" class="mt-0.5 text-emerald-600" /> {{ h.text }}</li>
+                  <li class="flex gap-2"><be-icon name="check" [size]="16" class="mt-0.5 text-emerald-700" /> {{ h.text }}</li>
                 }
               </ul>
             </article>
@@ -278,7 +278,7 @@ const FAQ: FaqItem[] = [
               <p class="mt-1 text-sm text-muted">or {{ money(pro.price.yearly) }}{{ period('yearly') }} ({{ proFreeMonths }} months free)</p>
               <ul class="mt-4 space-y-2 text-sm">
                 @for (h of pro.highlights.slice(0, 3); track h.text) {
-                  <li class="flex gap-2"><be-icon name="check" [size]="16" class="mt-0.5 text-emerald-600" /> {{ h.text }}</li>
+                  <li class="flex gap-2"><be-icon name="check" [size]="16" class="mt-0.5 text-emerald-700" /> {{ h.text }}</li>
                 }
               </ul>
             </article>

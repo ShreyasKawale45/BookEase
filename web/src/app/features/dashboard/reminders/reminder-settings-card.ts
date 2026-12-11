@@ -147,7 +147,7 @@ const VARIABLE_LABELS: Record<string, string> = {
                   @if (fieldError('reminderHours'); as e) {
                     <p class="mt-2 text-xs font-medium text-rose-600" role="alert">{{ e }}</p>
                   } @else if (!d.reminderHours.length) {
-                    <p class="mt-2 text-xs font-medium text-amber-700 dark:text-amber-300">Pick at least one time, or turn reminders off.</p>
+                    <p class="mt-2 text-xs font-medium text-amber-800 dark:text-amber-300">Pick at least one time, or turn reminders off.</p>
                   } @else {
                     <p class="mt-2 text-[11px] text-muted">Changing times only affects reminders not sent yet.</p>
                   }
@@ -215,7 +215,7 @@ const VARIABLE_LABELS: Record<string, string> = {
                   </button>
                 }
               </div>
-              <span class="ml-auto text-[11px] tabular-nums" [class]="d.template.length > max * 0.9 ? 'text-amber-600 font-semibold' : 'text-muted'">
+              <span class="ml-auto text-[11px] tabular-nums" [class]="d.template.length > max * 0.9 ? 'text-amber-700 font-semibold' : 'text-muted'">
                 {{ d.template.length }}/{{ max }}
               </span>
             </div>
@@ -237,7 +237,7 @@ const VARIABLE_LABELS: Record<string, string> = {
                 </div>
                 <div class="wa-bubble relative ml-auto max-w-[92%] rounded-xl rounded-tr-sm px-3 py-2 text-[13px] leading-snug shadow-sm">
                   <p class="break-words whitespace-pre-wrap">{{ preview() || '…' }}</p>
-                  <p class="mt-1 text-right text-[10px] opacity-60">{{ sample().nowTime }} ✓✓</p>
+                  <p class="mt-1 text-right text-[10px] opacity-80">{{ sample().nowTime }} ✓✓</p>
                 </div>
               </div>
 

@@ -30,7 +30,7 @@ type Phase = 'idle' | 'opening' | 'verifying' | 'confirming' | 'notCompleted';
 
     @if (holdExpired()) {
       <section class="card mt-6 p-5 text-center" aria-live="polite">
-        <div class="mx-auto mb-3 grid size-12 place-items-center rounded-full bg-amber-500/15 text-amber-700"><be-icon name="hourglass" [size]="22" /></div>
+        <div class="mx-auto mb-3 grid size-12 place-items-center rounded-full bg-amber-500/15 text-amber-800"><be-icon name="hourglass" [size]="22" /></div>
         <h2 class="font-display text-lg font-bold">Time ran out</h2>
         <p class="mt-1 text-sm text-muted">We held this time for you while you paid, but the payment didn't finish. Please book again.</p>
         <a beBtn class="mt-4" [routerLink]="['/b', b.business.slug, 'book']">Book again</a>
@@ -90,7 +90,7 @@ type Phase = 'idle' | 'opening' | 'verifying' | 'confirming' | 'notCompleted';
           <div class="rounded-theme-sm border border-border p-4">
             @if (upi.submittedReference) {
               <p class="flex items-start gap-2 text-sm">
-                <be-icon name="check-circle" [size]="18" class="mt-px text-emerald-600" />
+                <be-icon name="check-circle" [size]="18" class="mt-px text-emerald-700" />
                 <span>Thanks! We've sent your transaction ID <b class="font-mono">{{ upi.submittedReference }}</b> to {{ b.business.name }}. They'll confirm once they see the money.</span>
               </p>
             } @else {

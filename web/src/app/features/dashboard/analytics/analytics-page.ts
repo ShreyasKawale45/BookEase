@@ -212,7 +212,7 @@ const HEAT_FILL = [
                 </p>
                 <p
                   class="mt-1.5 flex flex-wrap items-center gap-x-1 text-[11px] font-semibold"
-                  [class.text-emerald-600]="k.delta.tone === 'good'"
+                  [class.text-emerald-700]="k.delta.tone === 'good'"
                   [class.dark:text-emerald-400]="k.delta.tone === 'good'"
                   [class.text-rose-600]="k.delta.tone === 'bad'"
                   [class.dark:text-rose-400]="k.delta.tone === 'bad'"

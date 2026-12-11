@@ -71,6 +71,8 @@ docker compose up --build
 - API + Swagger: http://localhost:5080/swagger
 - SQL Server: `localhost,14333` (user `sa`, password from `.env`)
 
+This is the local stack (Development, demo data, Mailpit). For a real server use `docker-compose.prod.yml`; see [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).
+
 ## Demo accounts
 
 Seeded when `Seed:Enabled` is true (Development, Docker). The password is `Seed:DemoPassword` — `Demo@12345` in `appsettings.Development.json` / `.env.example`. **Demo data only; never enable seeding in production.**
@@ -98,6 +100,30 @@ cd web && npx ng build
 ```
 
 Integration tests create a database named `BookEase_IT_<guid>` and drop it afterwards. For a non-LocalDB server set `BOOKEASE_TEST_SQL`, e.g. `Server=localhost,14333;User Id=sa;Password=...;TrustServerCertificate=True`.
+
+### End-to-end tests (Playwright)
+
+```bash
+dotnet build                      # the suite runs the built API
+cd web
+npm run e2e                       # all suites, desktop + mobile (Pixel 7)
+npx playwright test booking.e2e.ts --project=desktop   # one file
+npm run e2e:report                # open the last HTML report (traces and screenshots of failures)
+```
+
+Playwright starts its own API on **:5180** (LocalDB database `BookEase_E2E`, demo data, Hangfire off, mail to `App_Data/mail-e2e`) and `ng serve` on **:4300**, so it doesn't touch your dev servers on 5080/4200. Locally it reuses them if they're already running.
+
+| File | Covers |
+| --- | --- |
+| `booking.e2e.ts` | Book online (pay at venue), cancel with the phone number, wrong phone refused, reschedule |
+| `payments.e2e.ts` | Manual UPI → owner confirms → Paid; pay at venue → owner marks paid |
+| `owner.e2e.ts` | Every dashboard page loads; sell and redeem a package; client review shows on the dashboard and public page |
+| `admin.e2e.ts` | Admin overview, businesses, detail, subscriptions; owners can't open `/admin` |
+| `marketing.e2e.ts` | Landing, pricing, the six demo pages, each business page links to booking |
+| `mobile.e2e.ts` | Booking on a phone; public, dashboard and admin pages never scroll sideways |
+| `a11y.e2e.ts` | axe-core WCAG 2.1 A/AA scan of public pages, all six booking wizards, a booking page, every dashboard page, a dark theme and admin; fails on serious or critical issues |
+
+Options: `E2E_CHANNEL` (`chrome` by default, `msedge`, or `chromium` after `npx playwright install chromium`), `E2E_SQL` (another SQL Server for the E2E database), `E2E_BASE_URL` (test an already running site).
 
 ## API types for the web app
 
@@ -299,10 +325,19 @@ Gmail SMTP works the same way (`smtp.gmail.com`, port 587, an app password). Set
   Without these the page shows plan and usage but no Upgrade button. Free limits (1 staff, 50 bookings a month) are shown as usage only; set `Billing:EnforceFreeLimits=true` to enforce them (Free businesses then also can't sell packages). Free public pages show a small "Powered by BookEase" badge.
 - **Super admin:** `/admin` (role SuperAdmin): platform stats, businesses (suspend/reactivate, change plan — each audited with a reason) and subscriptions.
 
+## Hardening, accessibility and deployment (Phase 8)
+
+- **End-to-end tests** for booking, payments, packages, reviews, admin, mobile layout and accessibility (see Tests above).
+- **Accessibility:** every page scanned with axe (WCAG 2.1 AA): text contrast fixed across themes (brand colours get a readable ink on light and dark surfaces, avatars choose white or dark text), accessible names match visible labels, sort state on table headers, screen-reader-only tables no longer widen the page.
+- **Search fix:** searching bookings or clients by a booking ref no longer also matches phone numbers that contain the ref's digits (phone matching applies only to input without letters).
+- **Suspension is immediate:** tokens that name a suspended business stop working within 30 seconds (cached check on each request), not when they expire.
+- **Production setup:** `docker-compose.prod.yml` (Caddy HTTPS → nginx → API → SQL Server), `.env.production.example`, forwarded-header support (`ForwardedHeaders:Enabled`, `ForwardLimit`) so rate limits see the real client IP, security and cache headers in nginx, `/health` checks the database, and `Seed:PromoteSuperAdminEmail` makes your own signed-up account the platform admin.
+- **[docs/DEPLOYMENT.md](docs/DEPLOYMENT.md)**: step-by-step deployment, Razorpay webhooks, backups (database and Data Protection keys), updates, a security checklist, running without Docker and scaling notes.
+
 ## Secrets
 
 Never commit secrets. Locally use `dotnet user-secrets`; in Docker/hosting use environment variables (`Jwt__SigningKey`, `ConnectionStrings__Default`, `Email__Password`, …). `appsettings.json` is the template and holds no secrets. `.env` is git-ignored; `.env.example` lists what to set. Per-business Razorpay secrets are entered in the app and stored encrypted (Data Protection), never in configuration. BookEase's own billing keys (`Billing:RazorpayKeySecret`, `Billing:RazorpayWebhookSecret`) go in user-secrets or environment variables only.
 
 ## Build phases
 
-See STACK-DOTNET-ANGULAR.md §8. **Done: Phases 0–7** (foundation, onboarding, availability + public booking, owner dashboard, payments, reminders, themes + demo/landing/pricing pages, packages + reviews + analytics + SaaS billing + super admin). Next: Phase 8 (end-to-end tests, accessibility pass, deployment guide).
+See STACK-DOTNET-ANGULAR.md §8. **Done: Phases 0–8** (foundation, onboarding, availability + public booking, owner dashboard, payments, reminders, themes + demo/landing/pricing pages, packages + reviews + analytics + SaaS billing + super admin, end-to-end tests + accessibility + deployment guide).

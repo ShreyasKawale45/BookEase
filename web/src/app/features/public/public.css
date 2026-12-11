@@ -112,7 +112,7 @@
   padding: 0.35rem 0.55rem 0.35rem 0.8rem;
   border-radius: 9999px;
   background: color-mix(in oklab, var(--primary) 12%, transparent);
-  color: var(--primary);
+  color: var(--primary-ink);
   font-size: 0.8125rem;
   font-weight: 700;
   transition: background-color 150ms ease, color 150ms ease;

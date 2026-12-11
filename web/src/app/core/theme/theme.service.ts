@@ -122,7 +122,8 @@ export function resolveTokens(
   if (isHex(o.accent)) t.accent = o.accent;
   return {
     ...t,
-    primaryInk: inkFor(t.primary, [t.surface, t.surfaceAlt], t.text),
+    // Readable on plain surfaces and on the light brand tints used behind chips and pills (bg-primary/10–15).
+    primaryInk: inkFor(t.primary, [t.surface, t.surfaceAlt, mix(t.surface, t.primary, 0.15), mix(t.surfaceAlt, t.primary, 0.15)], t.text),
     // Brand colour dark enough for white text on top (hero washes), e.g. cyan → deep teal.
     primaryDeep: inkFor(t.primary, ['#FFFFFF'], '#000000'),
   };

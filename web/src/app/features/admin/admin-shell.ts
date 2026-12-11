@@ -64,7 +64,7 @@ const NAV: NavItem[] = [
         aria-label="Admin navigation"
       >
         <div class="flex items-center justify-between px-5 pt-6 pb-5">
-          <a routerLink="/admin" class="flex min-h-11 items-center gap-2.5 font-display text-lg font-extrabold text-text" aria-label="BookEase Admin home">
+          <a routerLink="/admin" class="flex min-h-11 items-center gap-2.5 font-display text-lg font-extrabold text-text">
             <span class="grid size-9 place-items-center rounded-xl bg-primary text-primary-fg shadow-md"><be-icon name="calendar" [size]="18" /></span>
             <span class="leading-tight">
               BookEase

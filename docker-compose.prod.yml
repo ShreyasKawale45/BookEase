@@ -1,0 +1,94 @@
+# Production stack on one Linux VM: Caddy (HTTPS) → nginx (Angular + /api proxy) → API → SQL Server.
+# See docs/DEPLOYMENT.md. Uses .env next to this file (never commit it):
+#   docker compose -f docker-compose.prod.yml --env-file .env up -d --build
+services:
+  sqlserver:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    restart: unless-stopped
+    environment:
+      ACCEPT_EULA: "Y"
+      MSSQL_SA_PASSWORD: ${MSSQL_SA_PASSWORD:?set MSSQL_SA_PASSWORD}
+      MSSQL_PID: ${MSSQL_PID:-Express}
+    volumes:
+      - sqldata:/var/opt/mssql
+      - ./backups:/var/opt/mssql/backup
+    healthcheck:
+      test: ["CMD-SHELL", "/opt/mssql-tools18/bin/sqlcmd -C -S localhost -U sa -P \"$$MSSQL_SA_PASSWORD\" -Q 'SELECT 1' || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 30s
+    # No published port: only the API reaches the database.
+
+  api:
+    build:
+      context: .
+      dockerfile: docker/api.Dockerfile
+    restart: unless-stopped
+    depends_on:
+      sqlserver:
+        condition: service_healthy
+    environment:
+      ASPNETCORE_ENVIRONMENT: Production
+      ConnectionStrings__Default: "Server=sqlserver,1433;Database=BookEase;User Id=sa;Password=${MSSQL_SA_PASSWORD};TrustServerCertificate=True"
+      Jwt__SigningKey: ${JWT_SIGNING_KEY:?set JWT_SIGNING_KEY}
+      Database__MigrateOnStartup: "true"
+      Seed__Enabled: "false"
+      Cors__AllowedOrigins__0: https://${SITE_DOMAIN:?set SITE_DOMAIN}
+      Auth__RefreshCookieSecure: "true"
+      # Caddy → nginx → API: two proxies, so trust the two rightmost X-Forwarded-For entries.
+      ForwardedHeaders__Enabled: "true"
+      ForwardedHeaders__ForwardLimit: "2"
+      Payments__PublicApiBaseUrl: https://${SITE_DOMAIN}
+      Notifications__PublicWebBaseUrl: https://${SITE_DOMAIN}
+      DataProtection__KeysPath: /keys
+      Email__Host: ${EMAIL_HOST:?set EMAIL_HOST}
+      Email__Port: ${EMAIL_PORT:-587}
+      Email__Security: ${EMAIL_SECURITY:-StartTls}
+      Email__User: ${EMAIL_USER:-}
+      Email__Password: ${EMAIL_PASSWORD:-}
+      Email__FromAddress: ${EMAIL_FROM:?set EMAIL_FROM}
+      Email__FromName: ${EMAIL_FROM_NAME:-BookEase}
+      Billing__RazorpayKeyId: ${BILLING_RAZORPAY_KEY_ID:-}
+      Billing__RazorpayKeySecret: ${BILLING_RAZORPAY_KEY_SECRET:-}
+      Billing__RazorpayWebhookSecret: ${BILLING_RAZORPAY_WEBHOOK_SECRET:-}
+      Billing__RazorpayPlanMonthly: ${BILLING_RAZORPAY_PLAN_MONTHLY:-}
+      Billing__RazorpayPlanYearly: ${BILLING_RAZORPAY_PLAN_YEARLY:-}
+      Billing__EnforceFreeLimits: ${BILLING_ENFORCE_FREE_LIMITS:-false}
+      # Sign up with this email first, then restart the api: the account becomes the platform admin.
+      Seed__PromoteSuperAdminEmail: ${SUPERADMIN_EMAIL:-}
+    volumes:
+      - dpkeys:/keys
+    # Logs go to stdout: docker compose logs -f api
+
+  web:
+    build:
+      context: ./web
+      dockerfile: ../docker/web.Dockerfile
+      additional_contexts:
+        docker: ./docker
+    restart: unless-stopped
+    depends_on:
+      - api
+
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    depends_on:
+      - web
+    environment:
+      SITE_DOMAIN: ${SITE_DOMAIN}
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      - ./docker/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+
+volumes:
+  sqldata:
+  dpkeys:
+  caddy_data:
+  caddy_config:

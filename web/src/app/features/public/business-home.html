@@ -60,7 +60,7 @@
       }
       <div class="min-w-0">
         <p class="eyebrow" [class.!text-white/75]="light">{{ t.label }}@if (biz.city) { · {{ biz.city }} }</p>
-        <p class="mt-1 flex items-center gap-1.5 text-xs font-semibold" [class]="openNow().open ? (light ? 'text-emerald-200' : 'text-emerald-600 dark:text-emerald-400') : (light ? 'text-white/70' : 'text-muted')">
+        <p class="mt-1 flex items-center gap-1.5 text-xs font-semibold" [class]="openNow().open ? (light ? 'text-emerald-200' : 'text-emerald-700 dark:text-emerald-400') : (light ? 'text-white/70' : 'text-muted')">
           <span class="size-1.5 rounded-full" [class]="openNow().open ? 'bg-emerald-400' : 'bg-current opacity-60'"></span>
           {{ openNow().text }}
         </p>
@@ -72,12 +72,11 @@
         type="button"
         class="-mx-2 mt-2 inline-flex min-h-11 items-center gap-2 rounded-full px-2 text-sm transition"
         [class]="light ? 'text-white hover:bg-white/10' : 'hover:bg-primary/8'"
-        [attr.aria-label]="rt.average + ' out of 5 stars, ' + rt.count + '. See reviews'"
         (click)="scrollToReviews()"
       >
         <be-stars [rating]="rt.value" [size]="16" />
         <span class="font-bold tabular-nums">{{ rt.average }}</span>
-        <span class="underline decoration-current/30 underline-offset-4" [class]="light ? 'text-white/80' : 'text-muted'">{{ rt.count }}</span>
+        <span class="underline decoration-current/30 underline-offset-4" [class]="light ? 'text-white/80' : 'text-muted'">{{ rt.count }}<span class="sr-only">. See reviews</span></span>
       </button>
     }
     <p class="mt-3 max-w-xl text-[15px] sm:text-lg" [class]="light ? 'text-white/85' : 'text-muted'">{{ t.copy.heroTagline }}</p>

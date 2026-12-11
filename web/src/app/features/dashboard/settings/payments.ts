@@ -58,9 +58,10 @@ const INLINE_KEYS = ['onlineMethods', 'acceptCod', 'requireDeposit'];
               @for (m of online; track m) {
                 @let ctl = pay.controls[m];
                 @let needsGateway = m !== 'upi' && !gatewayReady();
-                <div class="flex items-center justify-between gap-3 py-1.5" [class.opacity-60]="needsGateway && !ctl.value">
+                <div class="flex items-center justify-between gap-3 py-1.5">
                   <span class="flex items-center gap-2.5">
-                    <be-icon [name]="meta[m].icon" [size]="17" class="text-primary-ink" />
+                    <!-- Unavailable methods: dim the icon only, so the text stays readable. -->
+                    <be-icon [name]="meta[m].icon" [size]="17" [class]="needsGateway && !ctl.value ? 'text-muted' : 'text-primary-ink'" />
                     <span>
                       <span [id]="'pm-' + m" class="block text-sm font-semibold">{{ meta[m].label }}</span>
                       <span class="block text-[11px] text-muted">{{ m === 'upi' && !gatewayReady() ? 'To your UPI ID, you confirm receipt' : needsGateway ? 'Needs Razorpay' : 'Via Razorpay' }}</span>
@@ -147,7 +148,7 @@ const INLINE_KEYS = ['onlineMethods', 'acceptCod', 'requireDeposit'];
               <span class="text-xs text-muted">Save first to check the new keys.</span>
             }
             @if (checkResult(); as r) {
-              <span class="flex items-center gap-1.5 text-sm font-medium" [class]="r.ok ? 'text-emerald-600' : 'text-rose-600'" role="status">
+              <span class="flex items-center gap-1.5 text-sm font-medium" [class]="r.ok ? 'text-emerald-700' : 'text-rose-600'" role="status">
                 <be-icon [name]="r.ok ? 'check-circle' : 'alert-circle'" [size]="16" /> {{ r.message }}
               </span>
             }

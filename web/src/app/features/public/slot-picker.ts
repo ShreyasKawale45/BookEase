@@ -28,7 +28,7 @@ const SCAN_LIMIT = 21;
     <div class="mt-5" aria-live="polite">
       @if (availability.error(); as err) {
         <div class="card flex flex-col items-center gap-3 p-6 text-center">
-          <be-icon name="alert-circle" class="text-rose-500" [size]="24" />
+          <be-icon name="alert-circle" class="text-rose-600" [size]="24" />
           <p class="text-sm text-muted">{{ errorText() }}</p>
           <button type="button" beBtn variant="outline" size="sm" (click)="availability.reload()">Try again</button>
         </div>

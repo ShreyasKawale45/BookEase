@@ -64,7 +64,7 @@ interface StatCard {
             </div>
             <p class="mt-3 font-display text-[clamp(1.25rem,2.4vw,1.875rem)] leading-tight font-bold break-words text-text" [attr.title]="s.title">{{ s.value }}</p>
             <p class="mt-1.5 flex flex-wrap items-center gap-x-1 text-[11px] font-semibold"
-               [class.text-emerald-600]="s.delta.tone === 'good'"
+               [class.text-emerald-700]="s.delta.tone === 'good'"
                [class.dark:text-emerald-400]="s.delta.tone === 'good'"
                [class.text-rose-600]="s.delta.tone === 'bad'"
                [class.dark:text-rose-400]="s.delta.tone === 'bad'"
@@ -114,7 +114,7 @@ interface StatCard {
               @for (b of s.timeline; track b.id) {
                 @if (nowIndex() === $index) {
                   <li class="flex items-center gap-2 py-1" aria-label="Now">
-                    <span class="w-12 text-right text-[11px] font-bold text-rose-500">{{ nowTime() }}</span>
+                    <span class="w-12 text-right text-[11px] font-bold text-rose-600 dark:text-rose-400">{{ nowTime() }}</span>
                     <span class="size-2 rounded-full bg-rose-500"></span>
                     <span class="h-px flex-1 bg-rose-500/60"></span>
                   </li>
@@ -138,7 +138,7 @@ interface StatCard {
               }
               @if (nowIndex() === s.timeline.length && isToday()) {
                 <li class="flex items-center gap-2 py-1" aria-label="Now">
-                  <span class="w-12 text-right text-[11px] font-bold text-rose-500">{{ nowTime() }}</span>
+                  <span class="w-12 text-right text-[11px] font-bold text-rose-600 dark:text-rose-400">{{ nowTime() }}</span>
                   <span class="size-2 rounded-full bg-rose-500"></span>
                   <span class="h-px flex-1 bg-rose-500/60"></span>
                 </li>

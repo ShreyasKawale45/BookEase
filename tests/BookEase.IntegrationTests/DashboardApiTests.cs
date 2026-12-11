@@ -93,6 +93,20 @@ public class DashboardApiTests(ApiFactory factory) : IClassFixture<ApiFactory>
         var one = page1.Items[0];
         var byRef = await (await c.GetAsync($"/api/bookings?search={one.Ref.ToLowerInvariant()}")).ReadAs<Paged<BookingItem>>();
         byRef.Items.Should().ContainSingle(b => b.Id == one.Id);
+
+        // A ref's digits must not be read as a phone number (BE-E25SPE5E is not a search for "255"):
+        // give another client a phone that contains a ref's digits, then search for that ref.
+        var (_, services) = await Catalog(c);
+        static string Digits(string s) => new(s.Where(char.IsAsciiDigit).ToArray());
+        var all = (await (await c.GetAsync("/api/bookings?pageSize=500")).ReadAs<Paged<BookingItem>>()).Items;
+        var target = all.First(b => Digits(b.Ref).Length >= 3);
+        var phone = "+91 9" + Digits(target.Ref).PadRight(9, '0');
+        (await c.PostJson("/api/bookings", Manual(services["Follow-up session"], staff["Dr. Shah"], At(WorkingDay(9), "21:00"), phone, allowOutsideHours: true)))
+            .StatusCode.Should().Be(HttpStatusCode.Created);
+        var exact = await (await c.GetAsync($"/api/bookings?search={target.Ref}&pageSize=500")).ReadAs<Paged<BookingItem>>();
+        exact.Items.Should().ContainSingle().Which.Ref.Should().Be(target.Ref);
+        var clientHits = await (await c.GetAsync($"/api/clients?search={target.Ref}&pageSize=100")).Content.ReadAsStringAsync();
+        clientHits.Should().NotContain(Digits(phone)[2..]);
         var tail = one.ClientPhone[^6..];
         var byPhone = await (await c.GetAsync($"/api/bookings?search={tail}&pageSize=500")).ReadAs<Paged<BookingItem>>();
         byPhone.Items.Should().OnlyContain(b => b.ClientPhone.Contains(tail));

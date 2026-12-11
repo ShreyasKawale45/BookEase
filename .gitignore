@@ -23,3 +23,8 @@ web/.angular/
 
 # Local email pickup folder (development)
 App_Data/
+# Playwright
+web/test-results/
+web/playwright-report/
+web/blob-report/
+web/playwright/.cache/

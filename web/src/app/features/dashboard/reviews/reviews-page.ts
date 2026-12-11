@@ -119,11 +119,10 @@ import {
                     class="grid min-h-11 w-full grid-cols-[3.25rem_minmax(0,1fr)_3.5rem] items-center gap-3 rounded-theme-sm px-2 text-sm transition hover:bg-primary/5 sm:min-h-9"
                     [class]="on ? 'bg-primary/8' : ''"
                     [attr.aria-pressed]="on"
-                    [attr.aria-label]="r.stars + ' stars: ' + r.count + ' reviews (' + r.pct + '%)'"
                     (click)="setRating(on ? null : r.stars)"
                   >
                     <span class="flex items-center gap-1 font-semibold text-text"
-                      >{{ r.stars }} <be-icon name="star" [size]="13" class="text-amber-400"
+                      >{{ r.stars }}<span class="sr-only"> stars:</span> <be-icon name="star" [size]="13" class="text-amber-400"
                     /></span>
                     <span class="h-2 overflow-hidden rounded-full bg-muted/12" aria-hidden="true">
                       <span
@@ -131,7 +130,7 @@ import {
                         [style.width.%]="r.pct"
                       ></span>
                     </span>
-                    <span class="text-right text-xs text-muted tabular-nums">{{ r.count }}</span>
+                    <span class="text-right text-xs text-muted tabular-nums">{{ r.count }}<span class="sr-only"> reviews ({{ r.pct }}%)</span></span>
                   </button>
                 </li>
               }

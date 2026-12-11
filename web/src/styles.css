@@ -312,3 +312,9 @@
 .be-fc .be-ev-cancelled {
   opacity: 0.55;
 }
+
+/* Visually hidden text keeps its static vertical position but is pinned to the left, so a hidden
+   label deep inside a scrolling table can't push the page wider than the screen. */
+.sr-only {
+  left: 0;
+}

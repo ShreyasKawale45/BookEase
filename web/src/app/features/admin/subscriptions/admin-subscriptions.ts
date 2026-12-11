@@ -109,7 +109,7 @@ import { ADMIN_PAGE_SIZE, SubscriptionFilter, subscriptionFilterFromParams, subs
               <dl class="mt-3 grid grid-cols-2 gap-x-3 gap-y-2 border-t border-border pt-3 text-xs">
                 <div><dt class="text-muted">Amount</dt><dd class="font-semibold text-text tabular-nums">{{ money(s.amount, s.currency) }} · {{ intervalLabel[s.interval] }}</dd></div>
                 <div><dt class="text-muted">Period end</dt><dd class="font-semibold text-text">{{ date(s.currentPeriodEnd) }}</dd></div>
-                <div><dt class="text-muted">Cancels at end</dt><dd class="font-semibold" [class]="s.cancelAtPeriodEnd ? 'text-amber-700 dark:text-amber-300' : 'text-text'">{{ s.cancelAtPeriodEnd ? 'Yes' : 'No' }}</dd></div>
+                <div><dt class="text-muted">Cancels at end</dt><dd class="font-semibold" [class]="s.cancelAtPeriodEnd ? 'text-amber-800 dark:text-amber-300' : 'text-text'">{{ s.cancelAtPeriodEnd ? 'Yes' : 'No' }}</dd></div>
                 <div><dt class="text-muted">Created</dt><dd class="font-semibold text-text">{{ date(s.createdAt) }}</dd></div>
                 <div class="col-span-2 min-w-0"><dt class="text-muted">Provider id</dt><dd class="truncate font-mono text-text">{{ s.providerSubscriptionId }}</dd></div>
               </dl>
@@ -120,11 +120,11 @@ import { ADMIN_PAGE_SIZE, SubscriptionFilter, subscriptionFilterFromParams, subs
         <nav class="mt-4 flex items-center justify-between gap-3 text-sm" aria-label="Pagination">
           <p class="text-muted" aria-live="polite">{{ range() }}</p>
           <div class="flex gap-2">
-            <button type="button" beBtn variant="outline" [disabled]="p.page <= 1" (click)="patch({ page: p.page - 1 })" aria-label="Previous page">
-              <be-icon name="chevron-left" [size]="16" /> Prev
+            <button type="button" beBtn variant="outline" [disabled]="p.page <= 1" (click)="patch({ page: p.page - 1 })">
+              <be-icon name="chevron-left" [size]="16" /> Previous<span class="sr-only"> page</span>
             </button>
-            <button type="button" beBtn variant="outline" [disabled]="!hasNext(p)" (click)="patch({ page: p.page + 1 })" aria-label="Next page">
-              Next <be-icon name="chevron-right" [size]="16" />
+            <button type="button" beBtn variant="outline" [disabled]="!hasNext(p)" (click)="patch({ page: p.page + 1 })">
+              Next<span class="sr-only"> page</span> <be-icon name="chevron-right" [size]="16" />
             </button>
           </div>
         </nav>

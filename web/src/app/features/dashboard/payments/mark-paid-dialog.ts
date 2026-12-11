@@ -28,7 +28,7 @@ const METHODS: PaymentMethod[] = ['cash', 'upi', 'card', 'other'];
   host: { class: 'block rounded-3xl bg-surface-alt p-6 text-text shadow-2xl' },
   template: `
     <div class="flex gap-4">
-      <div class="grid size-11 shrink-0 place-items-center rounded-full bg-emerald-500/12 text-emerald-600"><be-icon name="banknote" /></div>
+      <div class="grid size-11 shrink-0 place-items-center rounded-full bg-emerald-500/12 text-emerald-700"><be-icon name="banknote" /></div>
       <div>
         <h2 class="font-display text-lg font-bold">Mark paid</h2>
         <p class="mt-1 text-sm text-muted">{{ data.subtitle }} · {{ money(data.due) }} due</p>

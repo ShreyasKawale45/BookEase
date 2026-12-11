@@ -37,6 +37,8 @@ services:
       Seed__DemoPassword: ${SEED_DEMO_PASSWORD:-}
       Cors__AllowedOrigins__0: http://localhost:8080
       Auth__RefreshCookieSecure: "true"
+      # The API is only reachable through the web container's nginx: trust its X-Forwarded-For (one hop).
+      ForwardedHeaders__Enabled: "true"
       # Razorpay webhook URL shown in Settings → Payments (set to your tunnel/public URL).
       Payments__PublicApiBaseUrl: ${PUBLIC_API_BASE_URL:-http://localhost:5080}
       # Keys that encrypt per-business payment secrets: keep them across container rebuilds.
@@ -72,6 +74,9 @@ services:
     build:
       context: ./web
       dockerfile: ../docker/web.Dockerfile
+      # nginx.conf lives in ./docker (needs Docker Compose 2.17+).
+      additional_contexts:
+        docker: ./docker
     depends_on:
       - api
     ports:

@@ -26,7 +26,7 @@ import { ZonedPipe } from '../shared/zoned.pipe';
               <li class="flex items-start gap-3 px-4 py-3">
                 <span
                   class="mt-0.5 grid size-8 shrink-0 place-items-center rounded-full"
-                  [class]="m.channel === 'whatsApp' ? 'bg-emerald-500/12 text-emerald-600' : 'bg-primary/10 text-primary-ink'"
+                  [class]="m.channel === 'whatsApp' ? 'bg-emerald-500/12 text-emerald-700' : 'bg-primary/10 text-primary-ink'"
                 >
                   <be-icon [name]="channel[m.channel].icon" [size]="15" />
                 </span>

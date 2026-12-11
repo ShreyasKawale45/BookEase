@@ -50,13 +50,13 @@ const BAR_COLORS = ['var(--primary)', '#10b981', '#f59e0b', '#6366f1', '#ec4899'
   providers: [UrlState],
   template: `
     <be-page-header title="Payments" [subtitle]="rangeLabel()">
-      <div class="flex flex-wrap items-center gap-2">
-        <div class="flex gap-1 rounded-theme-sm bg-muted/10 p-1" role="radiogroup" aria-label="Period">
+      <div class="flex w-full min-w-0 flex-wrap items-center gap-2 sm:w-auto">
+        <div class="flex w-full gap-1 rounded-theme-sm bg-muted/10 p-1 sm:w-auto" role="radiogroup" aria-label="Period">
           @for (r of ranges; track r.key) {
             <button
               type="button"
               role="radio"
-              class="h-9 rounded-[inherit] px-3 text-xs font-semibold whitespace-nowrap transition"
+              class="h-11 flex-1 rounded-[inherit] px-1.5 text-xs font-semibold whitespace-nowrap transition sm:h-9 sm:flex-none sm:px-3"
               [class]="preset() === r.key ? 'bg-surface-alt text-text shadow-sm' : 'text-muted hover:text-text'"
               [attr.aria-checked]="preset() === r.key"
               (click)="setPreset(r.key)"

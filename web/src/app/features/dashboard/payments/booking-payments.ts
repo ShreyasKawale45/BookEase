@@ -24,7 +24,7 @@ import { PaymentActions } from './payment-actions';
           @for (t of totals(d); track t.label) {
             <div class="px-2 py-3">
               <p class="text-[11px] font-medium text-muted">{{ t.label }}</p>
-              <p class="mt-0.5 text-sm font-bold tabular-nums" [class.text-amber-600]="t.label === 'Due' && t.value > 0">{{ t.value | money: d.currency }}</p>
+              <p class="mt-0.5 text-sm font-bold tabular-nums" [class.text-amber-700]="t.label === 'Due' && t.value > 0">{{ t.value | money: d.currency }}</p>
             </div>
           }
         </div>

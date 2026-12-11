@@ -116,7 +116,7 @@ const PLANS: SubscriptionPlan[] = ['free', 'pro'];
                         <td class="px-3 py-3">
                           <be-chip [tone]="subStatus[s.status].tone">{{ subStatus[s.status].label }}</be-chip>
                           @if (s.cancelAtPeriodEnd) {
-                            <p class="mt-1 text-[11px] whitespace-nowrap text-amber-700 dark:text-amber-300">Cancels at period end</p>
+                            <p class="mt-1 text-[11px] whitespace-nowrap text-amber-800 dark:text-amber-300">Cancels at period end</p>
                           }
                         </td>
                         <td class="px-3 py-3 whitespace-nowrap text-muted">{{ date(s.currentPeriodEnd) }}</td>
@@ -299,7 +299,7 @@ export class AdminBusinessDetail {
     primary: 'bg-primary/12 text-primary-ink',
     accent: 'bg-accent/20 text-text',
     success: 'bg-emerald-500/12 text-emerald-700 dark:text-emerald-300',
-    warning: 'bg-amber-500/15 text-amber-700 dark:text-amber-300',
+    warning: 'bg-amber-500/15 text-amber-800 dark:text-amber-300',
     danger: 'bg-rose-500/12 text-rose-700 dark:text-rose-300',
   };
 

@@ -95,7 +95,6 @@ interface Tile {
                   [routerLink]="['/admin/businesses']"
                   [queryParams]="{ trade: t.id }"
                   class="flex min-h-11 items-center gap-3 rounded-theme-sm px-2 py-1.5 transition hover:bg-primary/5"
-                  [attr.aria-label]="t.label + ': ' + t.count + (t.count === 1 ? ' business' : ' businesses')"
                 >
                   <span
                     class="grid size-9 shrink-0 place-items-center rounded-xl"
@@ -107,7 +106,7 @@ interface Tile {
                   <span class="min-w-0 flex-1">
                     <span class="flex items-center justify-between gap-2 text-sm">
                       <span class="truncate font-medium text-text">{{ t.label }}</span>
-                      <span class="font-semibold text-text tabular-nums">{{ t.count }} <span class="text-xs font-medium text-muted">{{ t.share }}%</span></span>
+                      <span class="font-semibold text-text tabular-nums">{{ t.count }}<span class="sr-only"> {{ t.count === 1 ? 'business' : 'businesses' }},</span> <span class="text-xs font-medium text-muted">{{ t.share }}%</span></span>
                     </span>
                     <span class="mt-1.5 block h-1.5 rounded-full bg-muted/10">
                       <span class="block h-full rounded-full transition-[width] duration-500" [style.width.%]="t.bar" [style.background]="t.color"></span>
