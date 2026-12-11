@@ -14,12 +14,19 @@ using BookEase.Infrastructure.Persistence.Seed;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Hosting.WindowsServices;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi.Models;
 using Serilog;
 
-var builder = WebApplication.CreateBuilder(args);
+// As a Windows service (deploy/windows) the working folder is System32: use the app's own folder instead.
+var builder = WebApplication.CreateBuilder(new WebApplicationOptions
+{
+    Args = args,
+    ContentRootPath = WindowsServiceHelpers.IsWindowsService() ? AppContext.BaseDirectory : default
+});
+builder.Host.UseWindowsService(o => o.ServiceName = "BookEase");
 
 builder.Host.UseSerilog((ctx, services, log) => log
     .ReadFrom.Configuration(ctx.Configuration)
@@ -120,6 +127,8 @@ if (forwarded)
     {
         o.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
         o.ForwardLimit = builder.Configuration.GetValue("ForwardedHeaders:ForwardLimit", 1);
+        // Behind a Cloudflare tunnel use "CF-Connecting-IP": Cloudflare sets it to the visitor's IP.
+        if (builder.Configuration["ForwardedHeaders:ForHeaderName"] is { Length: > 0 } forHeader) o.ForwardedForHeaderName = forHeader;
         o.KnownNetworks.Clear();
         o.KnownProxies.Clear();
     });
@@ -151,6 +160,7 @@ var app = builder.Build();
 
 if (forwarded) app.UseForwardedHeaders();
 app.UseExceptionHandler();
+SpaHosting.UseStaticSite(app);
 app.UseStatusCodePages();
 app.UseSerilogRequestLogging();
 
@@ -166,6 +176,7 @@ app.UseAuthentication();
 app.UseAuthorization();
 app.MapControllers();
 app.MapHealthChecks("/health");
+SpaHosting.Map(app);
 
 await InitializeDatabaseAsync(app);
 

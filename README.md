@@ -73,6 +73,8 @@ docker compose up --build
 
 This is the local stack (Development, demo data, Mailpit). For a real server use `docker-compose.prod.yml`; see [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).
 
+**No budget?** [deploy/windows](deploy/windows/README.md) runs BookEase from a Windows PC as a service behind a free Cloudflare tunnel (SQL Server Express, nightly backups, `.cmd` scripts only).
+
 ## Demo accounts
 
 Seeded when `Seed:Enabled` is true (Development, Docker). The password is `Seed:DemoPassword` — `Demo@12345` in `appsettings.Development.json` / `.env.example`. **Demo data only; never enable seeding in production.**

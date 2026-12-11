@@ -1,5 +1,7 @@
 # Deploying BookEase
 
+> **No budget yet?** [deploy/windows/README.md](../deploy/windows/README.md) runs BookEase from a Windows PC as a service, put online with a free Cloudflare tunnel. Use it for a pilot, then move here; backups restore on either.
+
 This guide covers a production install on **one Linux VM with Docker**: the simplest setup and the cheapest one that holds up. A 2 vCPU / 4 GB machine serves hundreds of businesses. Everything used is free: Docker, SQL Server Express, Caddy with Let's Encrypt, and nginx. Running without Docker, and scaling out, are covered at the end.
 
 ```
@@ -183,10 +185,10 @@ Already in place: HSTS (Caddy), and nosniff, frame and referrer headers (nginx).
    - `Email__*`
    - `Billing__*`
    - `ForwardedHeaders__Enabled=true`
-   - `ForwardedHeaders__ForwardLimit` (number of proxies in front)
+   - `ForwardedHeaders__ForwardLimit` (number of proxies in front); behind Cloudflare, `ForwardedHeaders__ForHeaderName=CF-Connecting-IP`
    - `Seed__PromoteSuperAdminEmail`
 
-**Web.** Build it with `cd web && npm ci && npx ng build --configuration production`, and serve `web/dist/web/browser` from nginx, IIS or Caddy. Use an SPA fallback to `index.html` and proxy `/api/` to the API on the **same host name**. See `docker/nginx.conf`.
+**Web.** Either set `SpaHost__RootPath` to the built `web/dist/web/browser` folder so the API serves the app itself on one port (what the Windows kit does), or build it with `cd web && npm ci && npx ng build --configuration production`, and serve `web/dist/web/browser` from nginx, IIS or Caddy. Use an SPA fallback to `index.html` and proxy `/api/` to the API on the **same host name**. See `docker/nginx.conf`.
 
 **Managed hosting** (Azure App Service, Azure SQL, Static Web Apps, or similar) works with the same settings. Keep `/api` on the web's origin through the platform's reverse proxy or linked backend; otherwise the refresh cookie needs `SameSite=None` and a cross-site setup.
 
