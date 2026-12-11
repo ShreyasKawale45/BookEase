@@ -66,7 +66,7 @@ On its first start the API creates the `BookEase` database, applies every migrat
 
 ## 4. First admin
 
-1. Sign up at `https://SITE_DOMAIN/signup` with the address in `SUPERADMIN_EMAIL`. You don't need to finish onboarding.
+1. Sign up at `https://SITE_DOMAIN/auth/register` with the address in `SUPERADMIN_EMAIL`. You don't need to finish onboarding.
 2. Restart the API: `docker compose -f docker-compose.prod.yml restart api`. The log shows `Granted SuperAdmin to …`.
 3. Log in again. `/admin` now shows the platform overview, businesses (suspend and plan overrides) and subscriptions.
 
